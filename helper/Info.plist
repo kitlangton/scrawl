@@ -6,6 +6,13 @@
   <string>dev.kitlangton.scrawl.helper</string>
   <key>CFBundleName</key>
   <string>Scrawl Helper</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsArbitraryLoadsInWebContent</key>
+    <true/>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
   <key>NSCameraUsageDescription</key>
   <string>Scrawl mirrors and records a cabled iPhone's screen.</string>
   <key>NSMicrophoneUsageDescription</key>
