@@ -21,6 +21,8 @@ use crate::model::{
 };
 
 const SCRIPT: &str = include_str!("browse.js");
+/// Scrawl's icon, which the helper badges with a compass for the Dock.
+const ICON: &[u8] = include_bytes!("../assets/app-icon.png");
 /// What the summary calls the recorded "device".
 const NAME: &str = "Scrawl Browser";
 const MAX_LABEL: usize = 420;
@@ -468,12 +470,14 @@ struct HelperEvent {
 }
 
 /// Opens the browser on `url` and builds a bundle from each recording until the window closes.
-pub fn run(url: &str, clipboard: bool) -> Result<()> {
+pub fn run(url: &str, clipboard: bool, background: bool) -> Result<()> {
     let captures = crate::handoff::default_captures_dir();
     let work = captures.with_file_name("browse");
     std::fs::create_dir_all(&work)?;
     let script = work.join("browse.js");
     std::fs::write(&script, SCRIPT)?;
+    let icon = work.join("icon.png");
+    std::fs::write(&icon, ICON)?;
     let mut command = Command::new(helper::path()?);
     command
         .arg("browse")
@@ -482,7 +486,12 @@ pub fn run(url: &str, clipboard: bool) -> Result<()> {
         .arg("--out-dir")
         .arg(&work)
         .arg("--script")
-        .arg(&script);
+        .arg(&script)
+        .arg("--icon")
+        .arg(&icon);
+    if background {
+        command.arg("--background");
+    }
     if let Some(choice) = crate::mic::choice() {
         command.args(["--microphone", &choice.id]);
     }

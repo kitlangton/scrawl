@@ -45,6 +45,10 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
       address: address, outDir: URL(filePath: outDir), script: script,
       microphone: option("--microphone", in: arguments))
     browser.renderDir = option("--render", in: arguments).map { URL(filePath: $0) }
+    browser.iconPath = option("--icon", in: arguments)
+    browser.background = arguments.contains("--background")
+    // Who was in front (the terminal), to hand focus back to with --background.
+    browser.previousApp = NSWorkspace.shared.frontmostApplication
     app.setActivationPolicy(.regular)
     app.delegate = browser
     withExtendedLifetime(browser) { app.run() }
@@ -72,12 +76,21 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   var session: RecordingSession?
   var recorder: PageRecorder?
   var busy = false
+  /// Between pressing Record and the movie's first frame.
+  var starting = false
+  /// Held while this window records: one microphone, one recording at a time across windows.
+  var lock: Int32 = -1
   var timer: Timer?
   let sourceMaps = SourceMaps()
   /// --render DIR: snapshot the window, run a scripted Element and Region pick, write PNGs and
   /// the resolved picks there, and quit (for checking the UI without Screen Recording).
   var renderDir: URL?
   var rendered = false
+  /// Scrawl's app icon, which the Dock shows with a browser badge.
+  var iconPath: String?
+  /// --background: open the window without taking focus from the terminal.
+  var background = false
+  var previousApp: NSRunningApplication?
 
   init(address: String, outDir: URL, script: String, microphone: String?) {
     self.address = address
@@ -90,6 +103,15 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
 
   func applicationDidFinishLaunching(_: Notification) {
     buildMenu()
+    if let icon = Browser.dockIcon(base: iconPath.flatMap { NSImage(contentsOfFile: $0) }) {
+      NSApp.applicationIconImage = icon
+      if let renderDir, let tiff = icon.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+        let png = rep.representation(using: .png, properties: [:])
+      {
+        try? FileManager.default.createDirectory(at: renderDir, withIntermediateDirectories: true)
+        try? png.write(to: renderDir.appending(path: "icon.png"))
+      }
+    }
     let configuration = WKWebViewConfiguration()
     configuration.applicationNameForUserAgent = "Version/18.0 Safari/605.1.15"
     configuration.preferences.isElementFullscreenEnabled = true
@@ -147,11 +169,35 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
     }
     readCommands()
     load(address)
-    window.makeKeyAndOrderFront(nil)
-    NSApp.activate()
+    if background {
+      // AppKit activates a newly launched app by itself; give focus back to the terminal.
+      window.orderFront(nil)
+      for delay in [0.0, 0.3] {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+          guard let self, NSApp.isActive, let previous = self.previousApp, previous != NSRunningApplication.current else { return }
+          previous.activate()
+        }
+      }
+    } else {
+      bringToFront()
+    }
     refreshRecordButton()
     refreshNavigation()
     emitBrowse(["event": "ready"])
+  }
+
+  /// A process started from a terminal isn't let in front by a plain activate() (macOS 14's
+  /// cooperative activation), so this asks the old way too, and once more after launch.
+  func bringToFront() {
+    window.makeKeyAndOrderFront(nil)
+    window.orderFrontRegardless()
+    NSRunningApplication.current.activate(options: [.activateAllWindows])
+    NSApp.activate(ignoringOtherApps: true)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+      guard !NSApp.isActive else { return }
+      NSApp.activate(ignoringOtherApps: true)
+      self.window.makeKeyAndOrderFront(nil)
+    }
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { true }
@@ -161,6 +207,43 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
     // Finish the recording first, so it isn't lost; the window closes once it's written.
     stopRecording { [weak self] in self?.window.close() }
     return false
+  }
+
+  /// Scrawl's icon with a compass badge at its bottom right, like a document badge in Finder,
+  /// so the browser is told apart from Scrawl in the Dock and the app switcher.
+  static func dockIcon(base: NSImage?) -> NSImage? {
+    guard let base else { return nil }
+    let size = NSSize(width: 512, height: 512)
+    let image = NSImage(size: size)
+    image.lockFocus()
+    defer { image.unlockFocus() }
+    NSGraphicsContext.current?.imageInterpolation = .high
+    base.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .sourceOver, fraction: 1)
+    // The badge: a white disc with a soft shadow, holding a blue compass.
+    let diameter: CGFloat = 184
+    let disc = NSRect(x: size.width - diameter - 40, y: 40, width: diameter, height: diameter)
+    NSGraphicsContext.saveGraphicsState()
+    let shadow = NSShadow()
+    shadow.shadowColor = NSColor.black.withAlphaComponent(0.35)
+    shadow.shadowBlurRadius = 14
+    shadow.shadowOffset = NSSize(width: 0, height: -5)
+    shadow.set()
+    NSColor.white.setFill()
+    NSBezierPath(ovalIn: disc).fill()
+    NSGraphicsContext.restoreGraphicsState()
+    let config = NSImage.SymbolConfiguration(pointSize: diameter * 0.72, weight: .regular)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [.white, .systemBlue]))
+    if let compass = NSImage(systemSymbolName: "safari.fill", accessibilityDescription: "Browser")?
+      .withSymbolConfiguration(config)
+    {
+      let glyph = compass.size
+      let scale = min((diameter - 20) / glyph.width, (diameter - 20) / glyph.height)
+      let drawn = NSSize(width: glyph.width * scale, height: glyph.height * scale)
+      compass.draw(in: NSRect(
+        x: disc.midX - drawn.width / 2, y: disc.midY - drawn.height / 2,
+        width: drawn.width, height: drawn.height))
+    }
+    return image
   }
 
   func buildMenu() {
@@ -332,7 +415,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
     let title: String
     if busy {
       symbol = "hourglass"
-      title = session == nil && recorder == nil ? "Saving…" : "Stopping…"
+      title = starting ? "Starting…" : "Saving…"
     } else if let session {
       symbol = "stop.circle.fill"
       let seconds = max(0, Int(Double(epochMs() - session.started) / 1000))
@@ -561,7 +644,12 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   }
 
   func startRecording() {
+    guard takeLock() else {
+      toast.show("Another Scrawl Browser window is recording. Stop it first", error: true)
+      return
+    }
     busy = true
+    starting = true
     refreshRecordButton()
     AVCaptureDevice.requestAccess(for: .audio) { granted in
       DispatchQueue.main.async {
@@ -598,7 +686,13 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
     Task { @MainActor in
       do {
         let started = try await recorder.start(windowID: windowID, rect: rect, scale: scale, movie: movie, microphone: mic)
+        self.starting = false
         self.recorder = recorder
+        recorder.onInterrupted = { [weak self] in
+          guard let self, self.session != nil, !self.busy else { return }
+          self.toast.show("macOS stopped the recording; saving what was filmed", error: true)
+          self.stopRecording(then: nil)
+        }
         self.session = RecordingSession(
           started: started, movie: movie, viewport: viewport, video: video,
           url: self.webView.url?.absoluteString ?? "", title: self.webView.title ?? "")
@@ -615,6 +709,8 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
         self.prefetchScripts()
       } catch {
         self.busy = false
+        self.starting = false
+        self.releaseLock()
         self.refreshRecordButton()
         let message = error.localizedDescription
         emitBrowse(["event": "error", "message": message])
@@ -639,6 +735,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
         failure = error.localizedDescription
       }
       let ended = epochMs()
+      self.releaseLock()
       self.recorder = nil
       self.session = nil
       self.window.styleMask.insert(.resizable)
@@ -666,6 +763,25 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
       self.refreshRecordButton()
       done?()
     }
+  }
+
+  func takeLock() -> Bool {
+    try? FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+    let fd = open(outDir.appending(path: "recording.lock").path, O_CREAT | O_RDWR, 0o600)
+    guard fd >= 0 else { return true }
+    if flock(fd, LOCK_EX | LOCK_NB) != 0 {
+      close(fd)
+      return false
+    }
+    lock = fd
+    return true
+  }
+
+  func releaseLock() {
+    guard lock >= 0 else { return }
+    flock(lock, LOCK_UN)
+    close(lock)
+    lock = -1
   }
 
   func scriptURLs() async -> [String] {
@@ -916,6 +1032,10 @@ final class PageRecorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate 
   var beganAt: Int64?
   var finished = false
   var failure: Error?
+  /// macOS stopped the stream on its own (another capture took over, the window server
+  /// restarted): the browser saves what was filmed.
+  var onInterrupted: (() -> Void)?
+  var stopping = false
 
   /// Starts filming; returns the epoch ms of the movie's first frame.
   @MainActor
@@ -951,7 +1071,29 @@ final class PageRecorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate 
     try stream.addRecordingOutput(output)
     self.stream = stream
     self.output = output
-    try await stream.startCapture()
+    trace("start: starting the stream (microphone \(microphone.map { $0.isEmpty ? "default" : $0 } ?? "off"))")
+    // startCapture can wait forever (another app holding the stream or the microphone); give up
+    // after a while rather than leave Record spinning.
+    var started = false
+    var startError: Error?
+    stream.startCapture { error in
+      DispatchQueue.main.async {
+        started = true
+        startError = error
+      }
+    }
+    let startDeadline = Date().addingTimeInterval(8)
+    while !started && failure == nil && Date() < startDeadline {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    if let startError { throw startError }
+    if !started && failure == nil {
+      stream.stopCapture { _ in }
+      self.stream = nil
+      self.output = nil
+      throw HelperError("Recording didn't start within 8 seconds. Is another app recording the screen or the microphone?")
+    }
+    trace("start: stream started")
     // Clicks and strokes are timed from the movie's first frame; without word from macOS
     // within a few seconds, from now.
     let deadline = Date().addingTimeInterval(5)
@@ -968,6 +1110,7 @@ final class PageRecorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate 
   /// stopCapture's completion doesn't always come, so nothing waits on it.
   @MainActor
   func stop(movie: URL) async throws {
+    stopping = true
     guard let stream, let output else { return }
     _ = output
     trace("stop: stopping the stream")
@@ -978,17 +1121,21 @@ final class PageRecorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate 
     while !finished && failure == nil && Date() < deadline {
       try await Task.sleep(for: .milliseconds(50))
     }
-    if let failure { throw failure }
     trace("stop: finished=\(finished) failure=\(failure.map { "\($0)" } ?? "none")")
+    let size = (try? movie.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+    if let failure, size == 0 { throw failure }
     if !finished {
-      // No word from macOS; a movie on disk is good enough (Scrawl reads it or says why not).
-      let size = (try? movie.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+      // No word from macOS, or the stream broke; a movie on disk is good enough (Scrawl reads
+      // it or says why not).
       if size == 0 { throw HelperError("The recording didn't finish") }
     }
   }
 
   func stream(_: SCStream, didStopWithError error: Error) {
     trace("stream stopped: \(error)")
+    DispatchQueue.main.async {
+      if !self.stopping { self.onInterrupted?() }
+    }
   }
 
   func recordingOutputDidStartRecording(_: SCRecordingOutput) {

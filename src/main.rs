@@ -270,6 +270,9 @@ enum Command {
         /// Don't copy each capture to the clipboard.
         #[arg(long)]
         no_clipboard: bool,
+        /// Open the window behind, leaving the terminal in front.
+        #[arg(long)]
+        background: bool,
     },
     /// Build a bundle from a ScrawlKit in-app recording (`.mp4` + timeline `.json`).
     Import {
@@ -1706,14 +1709,18 @@ fn main() -> Result<()> {
             print!("{summary}");
             Ok(())
         }
-        Command::Browse { url, no_clipboard } => {
+        Command::Browse {
+            url,
+            no_clipboard,
+            background,
+        } => {
             #[cfg(target_os = "macos")]
             {
-                browse::run(&url, !no_clipboard)
+                browse::run(&url, !no_clipboard, background)
             }
             #[cfg(not(target_os = "macos"))]
             {
-                let _ = (url, no_clipboard);
+                let _ = (url, no_clipboard, background);
                 anyhow::bail!("scrawl browse is macOS only for now")
             }
         }
