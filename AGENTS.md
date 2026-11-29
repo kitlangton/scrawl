@@ -38,6 +38,37 @@ Scrawl is the human-to-agent half of a feedback loop: the agent builds, the huma
 - Tests never post to a real OpenCode session: swap the outside steps through `IngestHooks` (ScrawlKit ingest) and `routing::Hooks` (dev-site routing).
 - **Delivery recovery:** Read the original `timeline.json` before re-sending an imported capture. Its top-level `session` is the configured destination; `context.session` only names the session visible in the recorded app. Never use the latter to choose `scrawl send --session`. `scrawl send` without `--session` uses the top-level destination and refuses a different `--session` unless `--reroute` is passed (`handoff::recorded_destination`). Preserve an explicit destination during recovery, check whether it already received the capture, and ask before overriding it. If no destination is recorded and app ownership is ambiguous, ask rather than guessing from the viewed session or recent activity. Do not change a private project's endpoint or recipient as a recovery shortcut.
 
+## Test commands
+
+Run every command from the repo root. The Rust suite and the Swift suite run on macOS. `cargo test` also builds on Windows for the `src/win/` tests. Neither suite runs on Linux.
+
+**Tier 1, every change:** `taskpolicy -c utility cargo build -j 3 --offline`, then `taskpolicy -c utility cargo test -j 3 --offline <module or test name> -- --test-threads=2` for the changed module. The tests are inline `#[cfg(test)]` blocks in each `src/` file. For `Sources/ScrawlKit`, run `swift test --filter <TestName>` (see Known failures).
+
+**Tier 2, before a PR:** there is no changed-files gate and no CI. Diff base: `origin/main`. Run the suite of each area the diff touches:
+
+| Area | Owns | Command | Size, wall time on the MacBook |
+|---|---|---|---|
+| Rust app (macOS only) | every subsystem of the map below | `cargo test --locked` | 631 tests in 69 files (622 run, 9 ignored), about 20 s warm |
+| CA roots (macOS only) | the trusted roots of the binary | `cargo build --locked && scripts/check-ca-roots.sh target/debug/scrawl` | under 1 s warm |
+| ScrawlKit (macOS only) | `Sources/ScrawlKit`, the iPhone capture kit | `swift test` | 6 files |
+
+Routing rules:
+- A change in `src/` runs the Rust app suite. `cargo test feature_map` must pass when a config key or an experiment changes.
+- A change in `Sources/ScrawlKit` runs ScrawlKit, and the Rust app suite for `src/phone.rs` and `src/ingest_http.rs`.
+- A change in `Cargo.toml` or `Cargo.lock` also runs the CA roots check.
+- A change only in `docs/` or `site/` runs no tests.
+
+**Tier 3, before a release or a big merge:** all of the above, and `cargo test --locked -- --ignored` for the benchmarks and the live tests on a Mac that allows them (see Safety and recovery).
+
+**Keeper tests:** every test whose name starts with `privacy_`, and each test of `src/privacy.rs`, `src/routing/smart.rs` and `src/handoff.rs` config writes (mode 0600, other keys kept). A prune must keep them, test by test.
+
+**Known failures on main:**
+- `cargo test`: `command_transcriber::tests::a_program_that_closes_stdout_and_keeps_running_is_killed_at_the_deadline` fails in the full parallel run (the pid file is missing) and passes alone.
+- `cargo test`: `appshot::tests::appshot_cli_lists_each_keyframes_shot_without_its_tree` can fail in the full parallel run. `temp("cli")` names its folder by pid and millisecond, so 2 tests can share it. It passes alone.
+- `swift test`: does not compile with Swift 6.3.3 (type-check timeout at `Tests/ScrawlKitTests/InkTests.swift:176`). No ScrawlKit test runs.
+
+**Quarantine:** none. Each entry needs the test title, an owner and an expiry date.
+
 ## Subsystem map
 
 The docs are a Docs System corpus in `docs/` (`codecaine.docs.json`): Foundation, System Design, Implementation and Guides. Read and edit them only through the docs-system MCP tools, never by writing `doc.json`. Read the matching page before changing a subsystem, and update it in the same change. Each page holds that area's invariants, CLI tools and test commands.
