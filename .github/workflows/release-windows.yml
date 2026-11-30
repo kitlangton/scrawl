@@ -121,6 +121,7 @@ jobs:
             Where-Object { $_.reason -eq "compiler-artifact" -and $_.target.name -eq "scrawl" -and $_.profile.test } |
             Select-Object -ExpandProperty executable -First 1
           "test binary: $test"
+          $env:PATH = "$(Resolve-Path target\x86_64-pc-windows-msvc\release);$env:PATH"
           $sde = Get-ChildItem $env:SDE_PATH -Recurse -Filter sde.exe | Select-Object -First 1
           & $sde.FullName -lnl -- $test win::speech::tests::downloads_and_runs_parakeet --exact --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw "failed under SDE -lnl (exit $LASTEXITCODE)" }
