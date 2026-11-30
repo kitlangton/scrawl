@@ -3,6 +3,22 @@
     <channel>
         <title>Scrawl</title>
         <item>
+            <title>0.3.15</title>
+            <pubDate>Sun, 29 Nov 2026 19:57:34 -0800</pubDate>
+            <sparkle:version>18</sparkle:version>
+            <sparkle:shortVersionString>0.3.15</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://scrawl.kitlangton.com/releases/Scrawl-0.3.15-arm64.zip" length="11172912" type="application/octet-stream" sparkle:edSignature="ythcjTrvDo0cl35y0C5+0uLF5kmZ/zpXJxWxlp6JOF8qng9IevsJ2r7tcwN+ztqDQhp0b7AVJaDtXusxWFNiBA=="/>
+            <sparkle:deltas>
+                <enclosure url="https://scrawl.kitlangton.com/releases/Scrawl18-17.delta" sparkle:deltaFrom="17" length="1939354" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="9co60QbiBbtYKOPonKjbX0Om+1HtKLQhIBhojYqvCZziDKkROvQR4hWDRXzi676h4xF92lvU0GFL42Ed/LNCAg=="/>
+                <enclosure url="https://scrawl.kitlangton.com/releases/Scrawl18-16.delta" sparkle:deltaFrom="16" length="1987106" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="jTyc6Wyi+tv5NGQtR1690PyESSTnMV+yRdmZVL3+b9q+UlPDbVkEHn8sVLe78MRINTiUUYu/VJhf54uBA5EgAw=="/>
+                <enclosure url="https://scrawl.kitlangton.com/releases/Scrawl18-15.delta" sparkle:deltaFrom="15" length="2184278" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="giZlccggzJRPwguNnimwLCj2WYvD/YJldv0Q3469jS3ZGdp+oc81jOmRDPrjpBBqBVFqc88OgkvUqBPqLfZ4Bg=="/>
+                <enclosure url="https://scrawl.kitlangton.com/releases/Scrawl18-14.delta" sparkle:deltaFrom="14" length="2296906" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="LIYXoFeB7S5e++nvrCznhsECXQQTe0/VrQDkZgJ2/wWx/k/1YA1+JSwie6PZ1e7XQDaR0uAkhLLUBwKqD5NNBw=="/>
+                <enclosure url="https://scrawl.kitlangton.com/releases/Scrawl18-13.delta" sparkle:deltaFrom="13" length="2395086" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="FJUvkKE0JU2jXicVN1QaCl2rIOOHXPtsVXjy10LNy8a9DLEHIKTCHkds0h/JNKoibsJIVdXecqces7zgaT1hDg=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.3.14</title>
             <pubDate>Sat, 31 Oct 2026 20:42:37 -0700</pubDate>
             <sparkle:version>17</sparkle:version>
