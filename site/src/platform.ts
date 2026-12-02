@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from "react"
+import { Schema } from "effect"
 
-export type Platform =
-  | { kind: "mac"; macos?: number }
-  | { kind: "mac-intel" }
-  | { kind: "windows" }
-  | { kind: "linux" }
-  | { kind: "mobile" }
+export const Platform = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("mac"), macos: Schema.optionalKey(Schema.Number) }),
+  Schema.Struct({ kind: Schema.Literals(["mac-intel", "windows", "linux", "mobile"]) }),
+])
+export type Platform = typeof Platform.Type
 
 type UAData = {
   platform?: string
@@ -40,7 +39,8 @@ function macChip(): "arm" | "intel" | null {
 
 function override(): Platform | null {
   const value = new URLSearchParams(location.search).get("platform")
-  return KINDS.find((k) => k === value) ? ({ kind: value } as Platform) : null
+  const kind = KINDS.find((k) => k === value)
+  return kind === undefined ? null : { kind }
 }
 
 // Synchronous, so the first paint already shows the right button.
@@ -75,22 +75,17 @@ async function refine(p: Platform): Promise<Platform> {
 let first: Platform | undefined
 let refined: Promise<Platform> | undefined
 
-// The prerendered HTML shows the Mac download; the visitor's own platform
-// replaces it before the first paint after hydration.
-export function usePlatform(): Platform {
-  const [platform, setPlatform] = useState<Platform>({ kind: "mac" })
-  useLayoutEffect(() => {
-    const p = (first ??= guess())
-    setPlatform((prev) => (prev.kind === p.kind ? prev : p))
-  }, [])
-  useEffect(() => {
-    let live = true
-    ;(refined ??= refine(first ??= guess())).then((p) => {
-      if (live) setPlatform((prev) => (JSON.stringify(prev) === JSON.stringify(p) ? prev : p))
-    })
-    return () => {
-      live = false
-    }
-  }, [])
-  return platform
+// The visitor's platform: `onGuess` gets the synchronous guess at once, and `onRefine` the answer
+// of the high-entropy client hints when they differ. The prerendered HTML shows the Mac download
+// until then. Returns a cancel function.
+export function watchPlatform(onGuess: (p: Platform) => void, onRefine: (p: Platform) => void): () => void {
+  let live = true
+  const p = (first ??= guess())
+  onGuess(p)
+  ;(refined ??= refine(p)).then((next) => {
+    if (live && JSON.stringify(next) !== JSON.stringify(p)) onRefine(next)
+  })
+  return () => {
+    live = false
+  }
 }

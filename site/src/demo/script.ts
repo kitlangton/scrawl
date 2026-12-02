@@ -1,13 +1,15 @@
 import { inkPath } from "./ink"
 
-export type Mode = "mac" | "iphone"
+import type { Anchors, Mode } from "../domain/Demo.ts"
+
+export type { Anchors, Mode }
 export type Point = [number, number]
-export type Rect = { x: number; y: number; w: number; h: number }
+export type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
 
 export const STAGE = { w: 1200, h: 720 }
 export const INK = "#ff3b30"
 
-export const MENUBAR_H = 28
+const MENUBAR_H = 28
 export const MAC_WINDOW: Rect = { x: 52, y: 78, w: 684, h: 540 }
 export const PHONE: Rect = { x: 265, y: 76, w: 258, h: 556 }
 export const AGENT: Rect = { x: 760, y: 48, w: 422, h: 640 }
@@ -42,7 +44,7 @@ export const T = {
 }
 
 // `crate::shortcut::REVEAL_MS`.
-export const REVEAL_MS = 3500
+const REVEAL_MS = 3500
 
 // When the recording the capsule's clock counts began: the screen on the Mac, the phone on iPhone.
 export const recStart = (mode: Mode, t = Infinity) => (mode === "iphone" && t >= T.phoneRecord ? T.phoneRecord : T.keysUp)
@@ -149,18 +151,10 @@ export const NARRATION: Record<Mode, Narration> = {
   ]),
 }
 
-export const WORDS = NARRATION.mac.words
-
-export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v))
 export const lerp = (a: number, b: number, p: number) => a + (b - a) * p
 export const progress = (t: number, a: number, b: number) => clamp((t - a) / (b - a))
-export const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
-export const easeOut = (p: number) => 1 - Math.pow(1 - p, 3)
-export const easeOutBack = (p: number) => {
-  const c1 = 1.4
-  const c3 = c1 + 1
-  return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2)
-}
+const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
 
 export const clock = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000))
@@ -195,25 +189,24 @@ export const PILL = {
     copied: [98, 13, 62, 74, 32],
   },
 }
-export const PILL_CY = PILL.top + PILL.h / 2
+const PILL_CY = PILL.top + PILL.h / 2
 
-export const pillWidth = (items: number[]) => items.reduce((a, b) => a + b, 0) + PILL.gap * (items.length - 1) + PILL.inset * 2
+export const pillWidth = (items: ReadonlyArray<number>) => items.reduce((a, b) => a + b, 0) + PILL.gap * (items.length - 1) + PILL.inset * 2
 
 const chipCenter = (items: number[], index: number): Point => {
   let x = PILL.cx - pillWidth(items) / 2 + PILL.inset
-  for (let i = 0; i < index; i++) x += items[i] + PILL.gap
-  return [x + items[index] / 2, PILL_CY]
+  for (let i = 0; i < index; i++) x += (items[i] ?? 0) + PILL.gap
+  return [x + (items[index] ?? 0) / 2, PILL_CY]
 }
 
 // The home-screen prompt row inside the OpenCode terminal (see Terminal in stage-parts.tsx).
-export const PROMPT_AT: Point = [AGENT.x + 150, AGENT.y + 356]
+const PROMPT_AT: Point = [AGENT.x + 150, AGENT.y + 356]
 
-export type Anchors = { badge: Rect; actions: Rect; title: Rect }
 
 export type Stroke = { id: string; points: Point[]; t0: number; t1: number; fullPath: string; sheetPath: string }
-export type Pin = { n: number; t: number; at: Point }
-export type Click = { t: number; at: Point }
-export type Waypoint = { t: number; at: Point; arc?: number }
+type Pin = { n: number; t: number; at: Point }
+type Click = { t: number; at: Point }
+type Waypoint = { t: number; at: Point; arc?: number }
 
 export type Script = {
   strokes: Stroke[]
@@ -341,13 +334,13 @@ export function buildScript(mode: Mode, a: Anchors): Script {
   const restAfterPin2: Point = [pin2[0] + 28, pin2[1] + 34]
 
   path.push(
-    { t: T.circle[0] - 80, at: circle[0], arc: 0 },
-    { t: T.circle[0], at: circle[0], arc: 0 },
-    { t: T.circle[1], at: circle[circle.length - 1], arc: 0.05 },
+    { t: T.circle[0] - 80, at: circle[0]!, arc: 0 },
+    { t: T.circle[0], at: circle[0]!, arc: 0 },
+    { t: T.circle[1], at: circle[circle.length - 1]!, arc: 0.05 },
     { t: T.pin1 - 70, at: pin1, arc: 0 },
     { t: T.pin1 + 160, at: pin1, arc: -0.06 },
-    { t: T.arrow[0] - 80, at: shaft[0], arc: 0 },
-    { t: T.arrow[0], at: shaft[0], arc: 0 },
+    { t: T.arrow[0] - 80, at: shaft[0]!, arc: 0 },
+    { t: T.arrow[0], at: shaft[0]!, arc: 0 },
     { t: T.arrow[1], at: tip, arc: 0 },
     { t: T.head[0], at: tip, arc: 0 },
     { t: headMid - 15, at: wing1, arc: 0 },
@@ -379,15 +372,15 @@ export function buildScript(mode: Mode, a: Anchors): Script {
 // The tip is interpolated between samples so the stroke grows continuously every frame.
 export function strokeAt(s: Stroke, t: number) {
   if (t <= s.t0) return null
-  if (t >= s.t1) return { points: s.points, tip: s.points[s.points.length - 1], done: true, d: s.fullPath }
+  if (t >= s.t1) return { points: s.points, tip: s.points[s.points.length - 1]!, done: true, d: s.fullPath }
   const p = easeInOut(progress(t, s.t0, s.t1))
   const last = s.points.length - 1
   const at = p * last
   const i = Math.floor(at)
-  if (i >= last) return { points: s.points, tip: s.points[last], done: true, d: s.fullPath }
+  if (i >= last) return { points: s.points, tip: s.points[last]!, done: true, d: s.fullPath }
   const frac = at - i
-  const a = s.points[i]
-  const b = s.points[i + 1]
+  const a = s.points[i]!
+  const b = s.points[i + 1]!
   const tip: Point = [lerp(a[0], b[0], frac), lerp(a[1], b[1], frac)]
   const head = i > 0 && frac < 0.2 ? s.points.slice(0, i) : s.points.slice(0, i + 1)
   const pts = [...head, tip]
@@ -404,10 +397,11 @@ export function cursorAt(script: Script, t: number): Cursor {
     return { at: strokeAt(active, t)!.tip, drawing: true, pressed: true, shift: true }
   }
   const path = script.path
-  if (t <= path[0].t) return { at: path[0].at, drawing: false, pressed, shift }
+  const first = path[0]!
+  if (t <= first.t) return { at: first.at, drawing: false, pressed, shift }
   for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1]
-    const b = path[i]
+    const a = path[i - 1]!
+    const b = path[i]!
     if (t <= b.t) {
       const k = easeInOut(progress(t, a.t, b.t))
       const dx = b.at[0] - a.at[0]
@@ -432,11 +426,11 @@ export function cursorAt(script: Script, t: number): Cursor {
       }
     }
   }
-  return { at: path[path.length - 1].at, drawing: false, pressed, shift }
+  return { at: path[path.length - 1]!.at, drawing: false, pressed, shift }
 }
 
 // Splits a narration into its two keyframe clauses.
-export const clauses = (mode: Mode) => {
+const clauses = (mode: Mode) => {
   const { words, clause2 } = NARRATION[mode]
   const text = (ws: typeof words) => ws.map(([w]) => w).join(" ")
   return [text(words.slice(0, clause2)), text(words.slice(clause2))]

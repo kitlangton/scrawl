@@ -180,8 +180,8 @@ while (t < from - 1e-6) {
   const dt = Math.min(prerollStep, from - t)
   t += dt
   await page.evaluate(
-    ([ms, d]) => {
-      window.__scrawlDemo!.seek(ms)
+    async ([ms, d]) => {
+      await window.__scrawlDemo!.seek(ms)
       ;(window as unknown as { __drive: (d: number) => void }).__drive(d)
     },
     [t, dt] as const,
@@ -192,8 +192,8 @@ const trace: { t: number; frame: number; scale: number; els: unknown[] }[] = []
 let frame = 0
 for (t = from; t <= to + 1e-6; t += step, frame++) {
   const snap = await page.evaluate(
-    ([ms, d, first]) => {
-      window.__scrawlDemo!.seek(ms)
+    async ([ms, d, first]) => {
+      await window.__scrawlDemo!.seek(ms)
       const w = window as unknown as { __drive: (d: number) => void; __trace: () => { scale: number; els: unknown[] } }
       w.__drive(first ? 0 : d)
       return w.__trace()

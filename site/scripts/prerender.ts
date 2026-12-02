@@ -1,9 +1,7 @@
 // Renders the page to static HTML after `vite build`, so crawlers, link
 // previews and agents get the copy without running JavaScript, and the first
-// paint doesn't wait for the bundle. The client still mounts with createRoot
-// and replaces this markup in one commit.
-// The build script runs it with NODE_ENV=production, so the SSR bundle loads
-// React's production build.
+// paint doesn't wait for the bundle. The client hydrates this markup from the
+// state the render embeds.
 import { BunRuntime, BunServices } from "@effect/platform-bun"
 import { Console, Data, Effect, FileSystem, Path, Runtime } from "effect"
 import { audit, MAP_DIR, type Audit } from "./feature-audit.ts"
@@ -14,7 +12,7 @@ class PrerenderFailed extends Data.TaggedError("PrerenderFailed")<{ readonly mes
 }
 
 // The SSR bundle that `vite build --ssr src/entry-server.tsx` writes.
-type EntryServer = { readonly render: () => string; readonly mapPage: (report: Audit) => string }
+type EntryServer = { readonly render: (template: string) => Promise<string>; readonly mapPage: (report: Audit) => Promise<string> }
 const isEntryServer = (module: unknown): module is EntryServer =>
   typeof module === "object" && module !== null &&
   typeof (module as Record<string, unknown>)["render"] === "function" &&
@@ -34,8 +32,11 @@ const program = Effect.gen(function* () {
   })
   if (!isEntryServer(entry)) return yield* new PrerenderFailed({ message: "prerender: entry-server.js has no render and mapPage" })
   const template = yield* fs.readFileString(path.join(dist, "index.html"))
-  if (!template.includes("<!--app-->")) return yield* new PrerenderFailed({ message: "prerender: no <!--app--> in dist/index.html" })
-  let html = template.replace("<!--app-->", entry.render())
+  if (!template.includes("<!--app-html-->")) return yield* new PrerenderFailed({ message: "prerender: no <!--app-html--> in dist/index.html" })
+  let html = yield* Effect.tryPromise({
+    try: () => entry.render(template),
+    catch: (cause) => new PrerenderFailed({ message: "prerender: the page did not render", cause }),
+  })
 
   // One small stylesheet: inline it so the first paint needs one request.
   const [link, href] = /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/.exec(html) ?? []
@@ -50,7 +51,11 @@ const program = Effect.gen(function* () {
   const report = audit()
   if (report.errors.length) return yield* new PrerenderFailed({ message: `feature map:\n${report.errors.join("\n")}` })
   yield* fs.makeDirectory(path.join(dist, MAP_DIR), { recursive: true })
-  yield* fs.writeFileString(path.join(dist, MAP_DIR, "index.html"), entry.mapPage(report))
+  const map = yield* Effect.tryPromise({
+    try: () => entry.mapPage(report),
+    catch: (cause) => new PrerenderFailed({ message: "prerender: the feature map did not render", cause }),
+  })
+  yield* fs.writeFileString(path.join(dist, MAP_DIR, "index.html"), map)
   yield* Console.log(`feature map: /${MAP_DIR}/ (${report.issues.length} to look at)`)
   yield* fs.remove(ssr, { recursive: true, force: true })
   yield* Console.log(`prerendered dist/index.html (${(html.length / 1024).toFixed(1)} kB)`)
