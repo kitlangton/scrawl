@@ -1,27 +1,26 @@
 // The page: the hero with its 3D brush and download, the stage demo, the iPhone and "How it works"
 // sections, the controls and the install commands.
-import { Component, Mount, UiSchema, type View } from "@effect/ui"
+import { Command, Component, Mount, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { BrushFallback } from "./brush/paths"
-import { Copy } from "./Copy"
 import { Demo } from "./demo/Demo"
 import { Download, downloadHref } from "./Download"
-import { HowItWorks } from "./how/HowItWorks"
-import { IPhoneSection } from "./IPhone"
+import { sectionsWanted, wantSections } from "./idle"
 import { DetectPlatform, WaitForLoad } from "./mounts"
 import { Platform } from "./platform"
-import { BREW, MAC_ZIP, SKILL } from "./release"
 
 // three.js is in the brush's own chunk, loaded once the page is idle.
 const Brush3D = Component.lazy("Brush3D", () => import("./brush/Brush3D").then((module) => module.Brush3D))
 
-const REPO = "https://github.com/kitlangton/scrawl"
-const ZIP = `https://scrawl.kitlangton.com${MAC_ZIP}`
+// The sections below the demo load from chunks of their own, so the first load parses and hydrates
+// only the hero and the demo. They keep their prerendered markup while their chunks load, which
+// starts once the page is idle, or sooner when a pointer or focus reaches a nav link to a section.
+const IPhone = Component.lazy("IPhone", () => sectionsWanted().then(() => import("./IPhone")).then((module) => module.IPhone))
+const HowItWorks = Component.lazy("HowItWorks", () => sectionsWanted().then(() => import("./how/HowItWorks")).then((module) => module.HowItWorks))
+const Install = Component.lazy("Install", () => sectionsWanted().then(() => import("./Install")).then((module) => module.Install))
 
-const INSTALL = `curl -LO ${ZIP}
-unzip Scrawl-latest-arm64.zip -d /Applications
-open /Applications/Scrawl.app`
+const REPO = "https://github.com/kitlangton/scrawl"
 
 const CONTROLS: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
   [["⌥", "⇧", "S"], "Start or finish"],
@@ -36,12 +35,20 @@ const CONTROLS: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
 export const AppMessage = UiSchema.TaggedEnum({
   CompletedWaitForLoad: {},
   DetectedPlatform: { platform: Platform, canShare: Schema.Boolean },
+  PointedAtSectionLink: {},
+  CompletedLoadSections: {},
 })
 
-const CodeBlock = <M, C extends View.Input<M>>(h: Html.H<M>, title: string, copy: C) =>
-  h.div.class("code-block").children(h.div.class("code-head").children(h.span(title), copy))
+/** Starts loading the sections below the demo now, for a visitor about to jump to one. */
+const LoadSections = Command.make("LoadSections", {}, () =>
+  Effect.sync(() => {
+    wantSections()
+    return AppMessage.CompletedLoadSections()
+  }),
+)
 
-const Prompt = <M>(h: Html.H<M>, line: string) => h.div.children(h.span.class("dim").children("$ "), line)
+const SectionLink = <M>(h: Html.H<M>, href: string, label: string, intent: M) =>
+  h.a.attr("href", href).on("pointerenter", intent).on("focus", intent).children(label)
 
 export const App = Html.component({
   name: "App",
@@ -53,6 +60,8 @@ export const App = Html.component({
   update: {
     CompletedWaitForLoad: ($) => $.evolve({ brush: true }),
     DetectedPlatform: ($, { platform, canShare }) => $.evolve({ platform, canShare }),
+    PointedAtSectionLink: ($) => $.run(LoadSections.make()),
+    CompletedLoadSections: ($) => $.model,
   },
   view: (h, model) => {
     const { platform, canShare } = model
@@ -66,9 +75,9 @@ export const App = Html.component({
             "Scrawl",
           ),
           h.nav(
-            h.a.attr("href", "#iphone").children("iPhone"),
-            h.a.attr("href", "#how").children("How it works"),
-            h.a.attr("href", "#install").children("Install"),
+            SectionLink(h, "#iphone", "iPhone", AppMessage.PointedAtSectionLink()),
+            SectionLink(h, "#how", "How it works", AppMessage.PointedAtSectionLink()),
+            SectionLink(h, "#install", "Install", AppMessage.PointedAtSectionLink()),
             h.a.attr("href", REPO).children("GitHub"),
             h.a.class("nav-dl").attr("href", downloadHref(platform)).children("Download"),
           ),
@@ -84,7 +93,7 @@ export const App = Html.component({
             Download(h, { key: "hero", props: { platform, canShare, brew: true } }),
           ),
         h.section.class("demo-section").children(Demo(h, {})),
-        IPhoneSection(h),
+        IPhone(h, {}),
         HowItWorks(h, {}),
         h.section.class("split").children(
           h.div(h.h2("Controls")),
@@ -94,23 +103,7 @@ export const App = Html.component({
             ),
           ),
         ),
-        h.section.attr("id", "install").class("split").children(
-          h.div(h.h2("Install"), Download(h, { key: "install", props: { platform, canShare, brew: false } })),
-          h.div.class("code-blocks").children(
-            CodeBlock(h, "Homebrew", Copy(h, { key: "brew", props: { text: BREW } })).children(h.pre(Prompt(h, BREW))),
-            CodeBlock(h, "Terminal", Copy(h, { key: "terminal", props: { text: INSTALL } })).children(
-              h.pre(INSTALL.split("\n").map((l) => Prompt(h, l).key(l))),
-            ),
-            CodeBlock(h, "For agents", Copy(h, { key: "agents", props: { text: SKILL } })).children(
-              h.pre(Prompt(h, SKILL)),
-              h.p.class("code-note").children(
-                "With the skill, an agent that gets a Scrawl paste reads the contact sheet and transcript, opens the keyframes the narration points at, and uses the ",
-                h.code("scrawl"),
-                " command to look closer.",
-              ),
-            ),
-          ),
-        ),
+        Install(h, { props: { platform, canShare } }),
       ),
       h.footer.class("foot").children(
         h.img.attrs({ src: "/app-icon-64.png", width: "20", height: "20", decoding: "async", alt: "" }),

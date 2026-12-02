@@ -447,3 +447,14 @@ export const summaryText = (mode: Mode, short = false) => {
     `- #2 (${clock(T.pin2 - start)}) “${second}”`,
   ]
 }
+
+// The script follows the measured layout; one per mode and measurement.
+const scripts = new WeakMap<Anchors, Map<string, Script>>()
+export const scriptFor = (mode: Mode, anchors: Anchors | null): Script | null => {
+  if (anchors === null) return null
+  let byMode = scripts.get(anchors)
+  if (byMode === undefined) scripts.set(anchors, (byMode = new Map()))
+  let script = byMode.get(mode)
+  if (script === undefined) byMode.set(mode, (script = buildScript(mode, anchors)))
+  return script
+}
