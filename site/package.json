@@ -7,11 +7,13 @@
     "dev": "vite",
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && NODE_ENV=production bun scripts/prerender.ts",
     "preview": "vite preview",
-    "generate:og-video": "node scripts/og-video/capture.mjs"
+    "generate:og-video": "node scripts/og-video/capture.mjs",
+    "mirror": "gh release download effect-ui-9a74c82 -R Codecaine-AI/stack-port -D .mirror --skip-existing && shasum -a 256 -c mirror.sha256"
   },
   "dependencies": {
+    "@effect/ui": "file:.mirror/effect-ui-0.0.0-9a74c82.tgz",
     "effect": "4.1.6",
-    "knobs": "file:/Users/kit/code/open-source/knobs",
+    "knobs": "npm:@kitlangton/knobs@0.4.0-next.23",
     "perfect-freehand": "^1.2.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
@@ -19,6 +21,8 @@
   },
   "devDependencies": {
     "@effect/platform-bun": "4.1.6",
+    "@effect/ui-devtools": "file:.mirror/effect-ui-devtools-0.0.0-9a74c82.tgz",
+    "@effect/ui-kit": "file:.mirror/effect-ui-kit-0.0.0-9a74c82.tgz",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.186.0",
@@ -27,5 +31,9 @@
     "playwright-core": "1.63.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"
+  },
+  "overrides": {
+    "@effect/ui": "file:.mirror/effect-ui-0.0.0-9a74c82.tgz",
+    "@effect/ui-kit": "file:.mirror/effect-ui-kit-0.0.0-9a74c82.tgz"
   }
 }
