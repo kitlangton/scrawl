@@ -1,0 +1,341 @@
+{
+  "candidates": [
+    {
+      "component": "Apple",
+      "file": "src/Download.tsx",
+      "line": 9
+    },
+    {
+      "component": "Windows",
+      "file": "src/Download.tsx",
+      "line": 17
+    },
+    {
+      "component": "Share",
+      "file": "src/Download.tsx",
+      "line": 25
+    },
+    {
+      "component": "Chevron",
+      "file": "src/Download.tsx",
+      "line": 33
+    },
+    {
+      "component": "Unavailable",
+      "file": "src/Download.tsx",
+      "line": 41
+    },
+    {
+      "component": "Primary",
+      "file": "src/Download.tsx",
+      "line": 72
+    },
+    {
+      "component": "Soon",
+      "file": "src/Download.tsx",
+      "line": 118
+    },
+    {
+      "component": "Platforms",
+      "file": "src/Download.tsx",
+      "line": 122
+    },
+    {
+      "component": "Thumb",
+      "file": "src/HowItWorks.tsx",
+      "line": 155
+    },
+    {
+      "component": "MomentsDiagram",
+      "file": "src/HowItWorks.tsx",
+      "line": 195
+    },
+    {
+      "component": "WordsDiagram",
+      "file": "src/HowItWorks.tsx",
+      "line": 264
+    },
+    {
+      "component": "CropDiagram",
+      "file": "src/HowItWorks.tsx",
+      "line": 369
+    },
+    {
+      "component": "ZoomCell",
+      "file": "src/HowItWorks.tsx",
+      "line": 423
+    },
+    {
+      "component": "ZoomDiagram",
+      "file": "src/HowItWorks.tsx",
+      "line": 444
+    },
+    {
+      "component": "Screen",
+      "file": "src/IPhone.tsx",
+      "line": 3
+    },
+    {
+      "component": "MirrorVisual",
+      "file": "src/IPhone.tsx",
+      "line": 42
+    },
+    {
+      "component": "ScrawlKitVisual",
+      "file": "src/IPhone.tsx",
+      "line": 67
+    },
+    {
+      "component": "IPhoneSection",
+      "file": "src/IPhone.tsx",
+      "line": 93
+    },
+    {
+      "component": "ReplayIcon",
+      "file": "src/demo/Demo.tsx",
+      "line": 743
+    },
+    {
+      "component": "MacIcon",
+      "file": "src/demo/Demo.tsx",
+      "line": 750
+    },
+    {
+      "component": "PhoneIcon",
+      "file": "src/demo/Demo.tsx",
+      "line": 757
+    },
+    {
+      "component": "ModeSwitch",
+      "file": "src/demo/Demo.tsx",
+      "line": 764
+    },
+    {
+      "component": "TrafficLights",
+      "file": "src/demo/apps.tsx",
+      "line": 17
+    },
+    {
+      "component": "Sheen",
+      "file": "src/demo/apps.tsx",
+      "line": 33
+    },
+    {
+      "component": "DeployCard",
+      "file": "src/demo/apps.tsx",
+      "line": 38
+    },
+    {
+      "component": "Spark",
+      "file": "src/demo/apps.tsx",
+      "line": 110
+    },
+    {
+      "component": "MacWindow",
+      "file": "src/demo/apps.tsx",
+      "line": 121
+    },
+    {
+      "component": "PhoneStatus",
+      "file": "src/demo/apps.tsx",
+      "line": 211
+    },
+    {
+      "component": "PhoneMirror",
+      "file": "src/demo/apps.tsx",
+      "line": 234
+    },
+    {
+      "component": "InkPath",
+      "file": "src/demo/ink.tsx",
+      "line": 39
+    },
+    {
+      "component": "PinMark",
+      "file": "src/demo/ink.tsx",
+      "line": 47
+    },
+    {
+      "component": "MenuBarInner",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 35
+    },
+    {
+      "component": "MenuBar",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 84
+    },
+    {
+      "component": "Chip",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 88
+    },
+    {
+      "component": "Divider",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 113
+    },
+    {
+      "component": "CloseChip",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 133
+    },
+    {
+      "component": "RecordingContent",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 143
+    },
+    {
+      "component": "IslandContent",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 188
+    },
+    {
+      "component": "IslandInner",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 228
+    },
+    {
+      "component": "Island",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 260
+    },
+    {
+      "component": "EdgeGlow",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 285
+    },
+    {
+      "component": "Ink",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 296
+    },
+    {
+      "component": "Ripples",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 317
+    },
+    {
+      "component": "Cursor",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 333
+    },
+    {
+      "component": "Keys",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 366
+    },
+    {
+      "component": "Caption",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 399
+    },
+    {
+      "component": "KeyframeScene",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 492
+    },
+    {
+      "component": "FrameBadge",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 524
+    },
+    {
+      "component": "ContactSheet",
+      "file": "src/demo/stage-parts.tsx",
+      "line": 535
+    },
+    {
+      "component": "LogoLine",
+      "file": "src/demo/terminal.tsx",
+      "line": 17
+    },
+    {
+      "component": "Logo",
+      "file": "src/demo/terminal.tsx",
+      "line": 27
+    },
+    {
+      "component": "Cursor",
+      "file": "src/demo/terminal.tsx",
+      "line": 41
+    },
+    {
+      "component": "Spinner",
+      "file": "src/demo/terminal.tsx",
+      "line": 49
+    },
+    {
+      "component": "Braille",
+      "file": "src/demo/terminal.tsx",
+      "line": 71
+    },
+    {
+      "component": "Prompt",
+      "file": "src/demo/terminal.tsx",
+      "line": 98
+    },
+    {
+      "component": "Diff",
+      "file": "src/demo/terminal.tsx",
+      "line": 240
+    },
+    {
+      "component": "StreamedResponse",
+      "file": "src/demo/terminal.tsx",
+      "line": 280
+    },
+    {
+      "component": "Session",
+      "file": "src/demo/terminal.tsx",
+      "line": 317
+    },
+    {
+      "component": "Home",
+      "file": "src/demo/terminal.tsx",
+      "line": 404
+    },
+    {
+      "component": "TerminalInner",
+      "file": "src/demo/terminal.tsx",
+      "line": 423
+    },
+    {
+      "component": "StatusBadge",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 54
+    },
+    {
+      "component": "Platforms",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 65
+    },
+    {
+      "component": "Row",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 77
+    },
+    {
+      "component": "ByVersion",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 128
+    },
+    {
+      "component": "Board",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 157
+    },
+    {
+      "component": "References",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 215
+    },
+    {
+      "component": "FeatureMap",
+      "file": "src/map/FeatureMap.tsx",
+      "line": 290
+    }
+  ],
+  "classifier": "classify@0.1.0",
+  "unit": "codecaine/utilities/annotator/site"
+}

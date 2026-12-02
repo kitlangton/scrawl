@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && bun scripts/prerender.ts",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && NODE_ENV=production bun scripts/prerender.ts",
     "preview": "vite preview",
     "generate:og-video": "node scripts/og-video/capture.mjs"
   },
   "dependencies": {
+    "effect": "4.1.6",
     "knobs": "file:/Users/kit/code/open-source/knobs",
     "perfect-freehand": "^1.2.3",
     "react": "^19.3.0",
@@ -17,6 +18,7 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@effect/platform-bun": "4.1.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.186.0",

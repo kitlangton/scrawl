@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
+import { Result } from "effect"
 import { agentFiles, jsonLd } from "./scripts/agent-files.ts"
 import { MAP_DIR } from "./scripts/feature-audit.ts"
 
@@ -12,16 +13,21 @@ function forAgents(): Plugin {
     transformIndexHtml: () => [{ tag: "script", attrs: { type: "application/ld+json" }, children: jsonLd(), injectTo: "head" }],
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const name = req.url?.split("?")[0].slice(1) ?? ""
-        const file = agentFiles()[name]
+        const name = req.url?.split("?")[0]?.slice(1) ?? ""
+        const files = agentFiles()
+        if (Result.isFailure(files)) return next(files.failure)
+        const file = files.success[name]
         if (file === undefined) return next()
-        res.setHeader("Content-Type", TYPES[name.slice(name.lastIndexOf("."))])
+        res.setHeader("Content-Type", TYPES[name.slice(name.lastIndexOf("."))] ?? "text/plain; charset=utf-8")
         res.end(file)
       })
     },
     generateBundle() {
       if (this.environment?.config.build.ssr) return
-      for (const [fileName, source] of Object.entries(agentFiles())) this.emitFile({ type: "asset", fileName, source })
+      const files = agentFiles()
+      // A missing README section fails the build with its message.
+      if (Result.isFailure(files)) return this.error(files.failure.message)
+      for (const [fileName, source] of Object.entries(files.success)) this.emitFile({ type: "asset", fileName, source })
     },
   }
 }

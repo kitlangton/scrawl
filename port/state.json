@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "file": "scripts/autocrop-corpus.mjs",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/autocrop-gallery.mjs",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/bench-processing.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/bench-start.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/sdk.js",
+      "state": "no-react"
+    }
+  ],
+  "lanes": {
+    "effect": "React-era",
+    "ui": "Done"
+  },
+  "rule": "CLS-STATE-PKG",
+  "unit": "codecaine/utilities/annotator"
+}

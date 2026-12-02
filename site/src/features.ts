@@ -1,6 +1,7 @@
 // The feature map's data (features.json) with its types. The map page renders
 // only from this; src/feature_map.rs checks it against the config keys and
 // experiments the Rust code reads.
+import { Data, Result } from "effect"
 import data from "./features.json" with { type: "json" }
 
 export const PLATFORMS = ["mac", "windows", "linux"] as const
@@ -45,18 +46,32 @@ export const FEATURES = data.features as Feature[]
 
 export const STATUS_KINDS = ["stable", "main", "experiment", "branch", "review"] as const
 
-export function parseStatus(status: string): Status {
-  if (status === "main") return { kind: "main" }
-  const stable = status.match(/^stable@(\d+\.\d+\.\d+)$/)
-  if (stable) return { kind: "stable", version: stable[1] }
-  const experiment = status.match(/^experiment:([A-Za-z][A-Za-z0-9]*)$/)
-  if (experiment) return { kind: "experiment", flag: experiment[1] }
-  const branch = status.match(/^branch:([\w./-]+)$/)
-  if (branch) return { kind: "branch", branch: branch[1] }
-  const review = status.match(/^review:#(\d+)$/)
-  if (review) return { kind: "review", pr: Number(review[1]) }
-  throw new Error(`unknown status "${status}"`)
+/** A status string in features.json that matches no status kind. */
+export class UnknownStatus extends Data.TaggedError("UnknownStatus")<{ readonly status: string }> {
+  override get message() {
+    return `unknown status "${this.status}"`
+  }
 }
+
+export function decodeStatus(status: string): Result.Result<Status, UnknownStatus> {
+  if (status === "main") return Result.succeed({ kind: "main" })
+  const [, version] = status.match(/^stable@(\d+\.\d+\.\d+)$/) ?? []
+  if (version) return Result.succeed({ kind: "stable", version })
+  const [, flag] = status.match(/^experiment:([A-Za-z][A-Za-z0-9]*)$/) ?? []
+  if (flag) return Result.succeed({ kind: "experiment", flag })
+  const [, branch] = status.match(/^branch:([\w./-]+)$/) ?? []
+  if (branch) return Result.succeed({ kind: "branch", branch })
+  const [, pr] = status.match(/^review:#(\d+)$/) ?? []
+  if (pr) return Result.succeed({ kind: "review", pr: Number(pr) })
+  return Result.fail(new UnknownStatus({ status }))
+}
+
+/**
+ * The React map's facade, under its old name: the status, or the UnknownStatus
+ * thrown as before. shapeErrors reports every unknown status first, and the
+ * build fails on it, so the deployed map never reaches the throw.
+ */
+export const parseStatus = (status: string): Status => Result.getOrThrow(decodeStatus(status))
 
 /** Whether the feature's code is on main (so its config keys and flags must exist there). */
 export const onMain = (s: Status) => s.kind === "stable" || s.kind === "main" || s.kind === "experiment"
@@ -73,12 +88,9 @@ export function shapeErrors(features: Feature[] = FEATURES, groups: Group[] = GR
     ids.add(f.id)
     if (!groupIds.has(f.group)) errors.push(`${at}: unknown group "${f.group}"`)
     if (!f.name || !f.says) errors.push(`${at}: needs a name and says`)
-    let status: Status | null = null
-    try {
-      status = parseStatus(f.status)
-    } catch (e) {
-      errors.push(`${at}: ${(e as Error).message}`)
-    }
+    const decoded = decodeStatus(f.status)
+    if (Result.isFailure(decoded)) errors.push(`${at}: ${decoded.failure.message}`)
+    const status = Result.isSuccess(decoded) ? decoded.success : null
     if (!f.platforms?.length || f.platforms.some((p) => !PLATFORMS.includes(p))) errors.push(`${at}: platforms must be some of ${PLATFORMS.join(", ")}`)
     if (f.added !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(f.added)) errors.push(`${at}: added must be YYYY-MM-DD`)
     if (status && status.kind !== "stable" && !f.added) errors.push(`${at}: a ${status.kind} feature needs "added"`)

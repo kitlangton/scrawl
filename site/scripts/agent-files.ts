@@ -4,6 +4,7 @@
 // into dist and serves them in dev.
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { Data, Result } from "effect"
 import { latestRelease } from "../src/appcast.ts"
 
 const SITE = "https://scrawl.kitlangton.com"
@@ -30,7 +31,14 @@ function mapProse(md: string, f: (line: string) => string): string {
     .join("\n")
 }
 
-function section(md: string, heading: string): string {
+/** A README section that llms-full.txt copies is missing. vite.config.ts fails the build on it. */
+export class MissingSection extends Data.TaggedError("MissingSection")<{ readonly heading: string }> {
+  override get message() {
+    return `agent-files: no "${this.heading}" section`
+  }
+}
+
+function section(md: string, heading: string): Result.Result<string, MissingSection> {
   const level = heading.match(/^#+/)![0].length
   const out: string[] = []
   let inside = false
@@ -38,12 +46,12 @@ function section(md: string, heading: string): string {
   for (const line of md.split("\n")) {
     if (line.startsWith("```")) fenced = !fenced
     const h = !fenced && line.match(/^(#+) /)
-    if (h && inside && h[1].length <= level) break
+    if (h && inside && (h[1] ?? "").length <= level) break
     if (inside) out.push(line)
     if (line === heading) inside = true
   }
-  if (!inside) throw new Error(`agent-files: no "${heading}" section`)
-  return out.join("\n").trim()
+  if (!inside) return Result.fail(new MissingSection({ heading }))
+  return Result.succeed(out.join("\n").trim())
 }
 
 const shift = (md: string, by: number) => mapProse(md, (l) => (/^#+ /.test(l) ? "#".repeat(by) + l : l))
@@ -66,19 +74,21 @@ function commands(skill: string): string[] {
   for (const line of skill.split("\n")) {
     if (line.startsWith("```")) fenced = !fenced
     const m = fenced && line.match(/^(scrawl (\w+)[^#]*?)\s*(?:#\s*(.+))?$/)
-    if (m && !seen.has(m[2])) seen.set(m[2], `- \`${m[1]}\`: ${SAYS[m[2]] ?? m[3] ?? ""}`.replace(/: $/, ""))
+    if (!m) continue
+    const [, command = "", name = "", comment] = m
+    if (!seen.has(name)) seen.set(name, `- \`${command}\`: ${SAYS[name] ?? comment ?? ""}`.replace(/: $/, ""))
   }
   if (!seen.has("skill")) seen.set("skill", `- \`scrawl skill\`: ${SAYS.skill}`)
   return [...seen.values()]
 }
 
-export function agentFiles(): Record<string, string> {
+export function agentFiles(): Result.Result<Record<string, string>, MissingSection> {
   const readme = repo("README.md")
   const skill = repo("skills/scrawl/SKILL.md")
   const { version, macos } = release()
   const requires = `Apple silicon Mac, macOS ${macos} or later`
   const tagline = readme.split("\n").find((l) => l && !l.startsWith("#"))!.trim()
-  const intro = readme.split(/\n## /)[0].split("\n\n").slice(2).join("\n\n").trim()
+  const intro = (readme.split(/\n## /)[0] ?? "").split("\n\n").slice(2).join("\n\n").trim()
   const summary = `> ${tagline} Scrawl is a Mac and Windows app that records your screen, voice, clicks and drawings and packs them into a bundle an AI coding agent can read. Version ${version}, for an ${requires}, with a preview for Windows 10 and 11 (x64).`
 
   const llms = `# Scrawl
@@ -116,7 +126,15 @@ ${commands(skill).join("\n")}
 - [Appcast](${SITE}/appcast.xml): the Sparkle update feed.
 `
 
-  const full = `# Scrawl
+  const sections = Result.all([
+    section(readme, "## Install"),
+    section(readme, "## Agents"),
+    section(readme, "## Capture Controls"),
+    section(readme, "## Export as video"),
+    section(readme, "## Keeping captures small"),
+  ])
+  return Result.map(sections, ([install, agents, controls, video, small]) => {
+    const full = `# Scrawl
 
 ${summary}
 
@@ -128,23 +146,23 @@ Download: ${DMG} (Mac), ${WINDOWS_ZIP} (Windows preview)
 
 ## Install
 
-${section(readme, "## Install")}
+${install}
 
 ## Agents
 
-${section(readme, "## Agents")}
+${agents}
 
 ## Capture controls
 
-${section(readme, "## Capture Controls")}
+${controls}
 
 ## Export as video
 
-${section(readme, "## Export as video")}
+${video}
 
 ## Keeping captures small
 
-${section(readme, "## Keeping captures small")}
+${small}
 
 ## The agent skill
 
@@ -153,7 +171,8 @@ This is the skill that \`bunx skills add kitlangton/scrawl\` installs, also serv
 ${shift(unfrontmatter(skill), 2).trim()}
 `
 
-  return { "llms.txt": llms, "llms-full.txt": full, "skill.md": skill }
+    return { "llms.txt": llms, "llms-full.txt": full, "skill.md": skill }
+  })
 }
 
 export function jsonLd(): string {

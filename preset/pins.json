@@ -1,0 +1,37 @@
+{
+  "effect": "4.1.6",
+  "@effect/platform-bun": "4.1.6",
+  "typescript": "7.0.2",
+  "@effect/tsgo": "0.73.4",
+  "vite": "8.3.6",
+  "vitest": "5.1.1",
+  "ts-morph": "28.0.0",
+  "@effect/platform-node": "4.1.6",
+  "@effect/vitest": "4.1.6",
+  "@effect/ui": {
+    "repo": "Effect-TS/ui",
+    "branch": "main",
+    "commit": "9a74c8278e18ceea2ef0aa153d1b78fb69a8694a",
+    "commitDate": "2026-11-30T23:28:44Z",
+    "selection": "Newest main commit before 2026-12-01 UTC. Main had no commit dated 2026-12-01 UTC when pinned at 2026-12-01T13:23Z.",
+    "version": "0.0.0-9a74c82",
+    "release": {
+      "repo": "Codecaine-AI/stack-port",
+      "tag": "effect-ui-9a74c82"
+    },
+    "tarballs": {
+      "@effect/ui": {
+        "file": "effect-ui-0.0.0-9a74c82.tgz",
+        "sha256": "b89d701e920e9d3dec7ebf06a677c3055144c5cb08728bd8cbbeca2b83aa7928"
+      },
+      "@effect/ui-devtools": {
+        "file": "effect-ui-devtools-0.0.0-9a74c82.tgz",
+        "sha256": "f1685ae4bbd81a70305c656a10cefa7d56925d39699695142dfdcf5601bae548"
+      },
+      "@effect/ui-kit": {
+        "file": "effect-ui-kit-0.0.0-9a74c82.tgz",
+        "sha256": "693a7abf4b332261b95247468dfed049a1adc51415ceb916df651f54e89ba091"
+      }
+    }
+  }
+}

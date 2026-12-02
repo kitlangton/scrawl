@@ -1,0 +1,29 @@
+{
+  "classifier": "classify@0.1.0",
+  "components": [],
+  "hooks": [],
+  "libs": [],
+  "next": [],
+  "parseErrors": [],
+  "signals": [],
+  "summary": {
+    "buckets": {},
+    "components": 0,
+    "effectTags": {},
+    "effects": 0,
+    "effectsWithRule": 0,
+    "files": 5,
+    "hookKinds": {},
+    "hooks": 0,
+    "layoutEffects": 0,
+    "libSites": 0,
+    "parseErrors": 0,
+    "reactHooks": 0,
+    "reactSites": 0,
+    "tests": 0,
+    "unmappedLibs": []
+  },
+  "tests": [],
+  "unit": "codecaine/utilities/annotator",
+  "unresolved": []
+}

@@ -2,34 +2,63 @@
 // previews and agents get the copy without running JavaScript, and the first
 // paint doesn't wait for the bundle. The client still mounts with createRoot
 // and replaces this markup in one commit.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
-import { audit, MAP_DIR } from "./feature-audit.ts"
+// The build script runs it with NODE_ENV=production, so the SSR bundle loads
+// React's production build.
+import { BunRuntime, BunServices } from "@effect/platform-bun"
+import { Console, Data, Effect, FileSystem, Path, Runtime } from "effect"
+import { audit, MAP_DIR, type Audit } from "./feature-audit.ts"
 
-process.env.NODE_ENV ??= "production"
+/** A build output prerender needs is missing or wrong. The runner prints the message and exits 1. */
+class PrerenderFailed extends Data.TaggedError("PrerenderFailed")<{ readonly message: string; readonly cause?: unknown }> {
+  override readonly [Runtime.errorReported] = false
+}
 
-const site = join(import.meta.dir, "..")
-const dist = join(site, "dist")
-const ssr = join(site, "dist-ssr")
+// The SSR bundle that `vite build --ssr src/entry-server.tsx` writes.
+type EntryServer = { readonly render: () => string; readonly mapPage: (report: Audit) => string }
+const isEntryServer = (module: unknown): module is EntryServer =>
+  typeof module === "object" && module !== null &&
+  typeof (module as Record<string, unknown>)["render"] === "function" &&
+  typeof (module as Record<string, unknown>)["mapPage"] === "function"
 
-const { render, mapPage } = await import(join(ssr, "entry-server.js"))
-let html = readFileSync(join(dist, "index.html"), "utf8")
-if (!html.includes("<!--app-->")) throw new Error("prerender: no <!--app--> in dist/index.html")
-html = html.replace("<!--app-->", render())
+const program = Effect.gen(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
 
-// One small stylesheet: inline it so the first paint needs one request.
-html = html.replace(/<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/, (_, href: string) => {
-  const css = readFileSync(join(dist, href), "utf8").replaceAll("</style", "<\\/style")
-  return `<style>${css}</style>`
+  const site = path.join(import.meta.dir, "..")
+  const dist = path.join(site, "dist")
+  const ssr = path.join(site, "dist-ssr")
+
+  const entry = yield* Effect.tryPromise({
+    try: () => import(path.join(ssr, "entry-server.js")),
+    catch: (cause) => new PrerenderFailed({ message: `prerender: cannot load ${path.join(ssr, "entry-server.js")}`, cause }),
+  })
+  if (!isEntryServer(entry)) return yield* new PrerenderFailed({ message: "prerender: entry-server.js has no render and mapPage" })
+  const template = yield* fs.readFileString(path.join(dist, "index.html"))
+  if (!template.includes("<!--app-->")) return yield* new PrerenderFailed({ message: "prerender: no <!--app--> in dist/index.html" })
+  let html = template.replace("<!--app-->", entry.render())
+
+  // One small stylesheet: inline it so the first paint needs one request.
+  const [link, href] = /<link rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"[^>]*>/.exec(html) ?? []
+  if (link !== undefined && href !== undefined) {
+    const css = (yield* fs.readFileString(path.join(dist, href))).replaceAll("</style", "<\\/style")
+    html = html.replace(link, () => `<style>${css}</style>`)
+  }
+
+  yield* fs.writeFileString(path.join(dist, "index.html"), html)
+
+  // The feature map: unlinked, noindex, and left out of the sitemap and llms.txt.
+  const report = audit()
+  if (report.errors.length) return yield* new PrerenderFailed({ message: `feature map:\n${report.errors.join("\n")}` })
+  yield* fs.makeDirectory(path.join(dist, MAP_DIR), { recursive: true })
+  yield* fs.writeFileString(path.join(dist, MAP_DIR, "index.html"), entry.mapPage(report))
+  yield* Console.log(`feature map: /${MAP_DIR}/ (${report.issues.length} to look at)`)
+  yield* fs.remove(ssr, { recursive: true, force: true })
+  yield* Console.log(`prerendered dist/index.html (${(html.length / 1024).toFixed(1)} kB)`)
 })
 
-writeFileSync(join(dist, "index.html"), html)
-
-// The feature map: unlinked, noindex, and left out of the sitemap and llms.txt.
-const report = audit()
-if (report.errors.length) throw new Error(`feature map:\n${report.errors.join("\n")}`)
-mkdirSync(join(dist, MAP_DIR), { recursive: true })
-writeFileSync(join(dist, MAP_DIR, "index.html"), mapPage(report))
-console.log(`feature map: /${MAP_DIR}/ (${report.issues.length} to look at)`)
-rmSync(ssr, { recursive: true, force: true })
-console.log(`prerendered dist/index.html (${(html.length / 1024).toFixed(1)} kB)`)
+// The one runner: a PrerenderFailed prints its message; anything else gets runMain's report. Both exit 1.
+program.pipe(
+  Effect.tapErrorTag("PrerenderFailed", (error) => Console.error(error.message)),
+  Effect.provide(BunServices.layer),
+  BunRuntime.runMain,
+)

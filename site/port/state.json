@@ -1,0 +1,166 @@
+{
+  "files": [
+    {
+      "file": "scripts/agent-files.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/feature-audit.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/motion/capture.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/motion/detect.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/motion/hitches.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/og-video/capture.mjs",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/og-video/common.js",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/og-video/scrawl-fix.js",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/og-video/scrawl-lasso.js",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/og-video/scrawl-pile.js",
+      "state": "no-react"
+    },
+    {
+      "file": "scripts/prerender.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/App.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/Brush3D.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/Copy.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/Download.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/HowItWorks.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/IPhone.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/appcast.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/brush-paths.ts",
+      "state": "react"
+    },
+    {
+      "file": "src/demo/Demo.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/demo/apps.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/demo/gpu-fx.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/demo/ink.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/demo/measure.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/demo/motion.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/demo/script.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/demo/sfx.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/demo/stage-parts.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/demo/terminal.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/entry-server.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/features.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "src/idle.ts",
+      "state": "react"
+    },
+    {
+      "file": "src/main.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/map/FeatureMap.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/map/page.tsx",
+      "state": "react"
+    },
+    {
+      "file": "src/platform.ts",
+      "state": "react"
+    },
+    {
+      "file": "src/release.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "vite.config.ts",
+      "state": "no-react"
+    },
+    {
+      "file": "worker.ts",
+      "state": "no-react"
+    }
+  ],
+  "lanes": {
+    "effect": "React-era",
+    "ui": "React"
+  },
+  "rule": "CLS-STATE-PKG",
+  "unit": "codecaine/utilities/annotator/site"
+}

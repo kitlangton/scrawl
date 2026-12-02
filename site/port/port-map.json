@@ -1,0 +1,2992 @@
+{
+  "classifier": "classify@0.1.0",
+  "components": [
+    {
+      "bubbles": [],
+      "bucket": "E2-judgment",
+      "children": [
+        "Brush3D",
+        "BrushFallback",
+        "Copy",
+        "Demo",
+        "Download",
+        "HowItWorks",
+        "IPhoneSection",
+        "Suspense"
+      ],
+      "component": "App",
+      "effects": [
+        {
+          "cleanup": false,
+          "confidence": "none",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 33,
+          "tag": "FX-UNKNOWN"
+        }
+      ],
+      "events": [],
+      "exported": true,
+      "file": "src/App.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [
+        "useDownloadHref"
+      ],
+      "line": 30,
+      "reasons": [
+        "custom-hook",
+        "effect",
+        "state",
+        "suspense"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 32,
+          "name": "brush",
+          "setter": "setBrush",
+          "type": null,
+          "writers": [
+            "effect:33"
+          ]
+        }
+      ],
+      "todos": [
+        "FX-UNKNOWN"
+      ],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [
+        "BrushFallback",
+        "BrushIcon"
+      ],
+      "component": "Brush3D",
+      "effects": [
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 609,
+          "tag": "FX-RAF"
+        },
+        {
+          "cleanup": false,
+          "confidence": "rule",
+          "deps": [
+            "values"
+          ],
+          "hook": "useEffect",
+          "line": 925,
+          "tag": "FX-REF"
+        },
+        {
+          "cleanup": true,
+          "confidence": "none",
+          "deps": [
+            "failed"
+          ],
+          "hook": "useEffect",
+          "line": 927,
+          "tag": "FX-UNKNOWN"
+        }
+      ],
+      "events": [],
+      "exported": true,
+      "file": "src/Brush3D.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [
+        "useBrushControls"
+      ],
+      "line": 600,
+      "reasons": [
+        "custom-hook",
+        "effect",
+        "ref",
+        "state"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 607,
+          "name": "failed",
+          "setter": "setFailed",
+          "type": null,
+          "writers": [
+            "effect:609"
+          ]
+        }
+      ],
+      "todos": [
+        "FX-UNKNOWN"
+      ],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [],
+      "component": "Copy",
+      "effects": [],
+      "events": [
+        {
+          "element": "button",
+          "event": "click",
+          "line": 8,
+          "supported": true
+        }
+      ],
+      "exported": true,
+      "file": "src/Copy.tsx",
+      "handlers": [
+        {
+          "async": false,
+          "calls": [],
+          "event": "onClick",
+          "line": 8,
+          "name": "inline:onClick@8",
+          "rule": "none",
+          "writes": [
+            "setDone"
+          ]
+        }
+      ],
+      "hole": "none",
+      "hooks": [],
+      "line": 3,
+      "reasons": [
+        "state"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 4,
+          "name": "done",
+          "setter": "setDone",
+          "type": null,
+          "writers": [
+            "handler:inline:onClick@8"
+          ]
+        }
+      ],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Apple",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 9,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Windows",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 17,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Share",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 25,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Chevron",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 33,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Unavailable",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "slots",
+      "hooks": [],
+      "line": 41,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [
+        "Share"
+      ],
+      "component": "SendLink",
+      "effects": [],
+      "events": [
+        {
+          "element": "button",
+          "event": "click",
+          "line": 56,
+          "supported": true
+        }
+      ],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [
+        {
+          "async": true,
+          "calls": [],
+          "event": "onClick",
+          "line": 56,
+          "name": "inline:onClick@56",
+          "rule": "ST-UPD-ASYNC",
+          "writes": [
+            "setCopied"
+          ]
+        }
+      ],
+      "hole": "none",
+      "hooks": [],
+      "line": 50,
+      "reasons": [
+        "async-handler",
+        "state"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 51,
+          "name": "copied",
+          "setter": "setCopied",
+          "type": null,
+          "writers": [
+            "handler:inline:onClick@56"
+          ]
+        }
+      ],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Apple",
+        "SendLink",
+        "Unavailable",
+        "Windows"
+      ],
+      "component": "Primary",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 72,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Soon",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 118,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Copy",
+        "Soon"
+      ],
+      "component": "Platforms",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/Download.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 122,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [
+        "Chevron",
+        "Platforms",
+        "Primary"
+      ],
+      "component": "Download",
+      "effects": [],
+      "events": [
+        {
+          "element": "button",
+          "event": "click",
+          "line": 181,
+          "supported": true
+        }
+      ],
+      "exported": true,
+      "file": "src/Download.tsx",
+      "handlers": [
+        {
+          "async": false,
+          "calls": [],
+          "event": "onClick",
+          "line": 181,
+          "name": "inline:onClick@181",
+          "rule": "ST-UPD-SET",
+          "writes": [
+            "setOpen",
+            "setTouched"
+          ]
+        }
+      ],
+      "hole": "none",
+      "hooks": [
+        "usePlatform"
+      ],
+      "line": 166,
+      "reasons": [
+        "custom-hook",
+        "state",
+        "useId"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 168,
+          "name": "open",
+          "setter": "setOpen",
+          "type": null,
+          "writers": [
+            "handler:inline:onClick@181"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 169,
+          "name": "touched",
+          "setter": "setTouched",
+          "type": null,
+          "writers": [
+            "handler:inline:onClick@181"
+          ]
+        }
+      ],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [],
+      "component": "Visual",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [
+        "useAfterLoad",
+        "useLoop"
+      ],
+      "line": 97,
+      "reasons": [
+        "custom-hook"
+      ],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Thumb",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "slots",
+      "hooks": [],
+      "line": 155,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Thumb"
+      ],
+      "component": "MomentsDiagram",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 195,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "FrameBadge",
+        "KeyframeScene"
+      ],
+      "component": "WordsDiagram",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 264,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "FrameBadge",
+        "InkPath",
+        "MacWindow",
+        "MenuBar",
+        "Terminal"
+      ],
+      "component": "CropDiagram",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 369,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "ZoomCell",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 423,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "ZoomCell"
+      ],
+      "component": "ZoomDiagram",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 444,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [
+        "CropDiagram",
+        "MomentsDiagram",
+        "Visual",
+        "WordsDiagram",
+        "ZoomDiagram"
+      ],
+      "component": "HowItWorks",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/HowItWorks.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [
+        "useMacScript"
+      ],
+      "line": 486,
+      "reasons": [
+        "custom-hook",
+        "ref"
+      ],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Screen",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/IPhone.tsx",
+      "handlers": [],
+      "hole": "nested",
+      "hooks": [],
+      "line": 3,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Screen"
+      ],
+      "component": "MirrorVisual",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/IPhone.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 42,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Screen"
+      ],
+      "component": "ScrawlKitVisual",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/IPhone.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 67,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "MirrorVisual",
+        "ScrawlKitVisual"
+      ],
+      "component": "IPhoneSection",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/IPhone.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 93,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [
+        {
+          "event": "pointerdown",
+          "inner": {
+            "element": "button",
+            "line": 543
+          },
+          "innerStops": true,
+          "outer": {
+            "element": "div",
+            "line": 497
+          }
+        },
+        {
+          "event": "pointerdown",
+          "inner": {
+            "element": "button",
+            "line": 558
+          },
+          "innerStops": true,
+          "outer": {
+            "element": "div",
+            "line": 497
+          }
+        },
+        {
+          "event": "pointerdown",
+          "inner": {
+            "element": "div",
+            "line": 580
+          },
+          "innerStops": true,
+          "outer": {
+            "element": "div",
+            "line": 497
+          }
+        }
+      ],
+      "bucket": "E2-judgment",
+      "children": [
+        "Caption",
+        "Controls",
+        "Cursor",
+        "EdgeGlow",
+        "GpuOverlay",
+        "Ink",
+        "InkPath",
+        "Island",
+        "Keys",
+        "MacIcon",
+        "MacWindow",
+        "MenuBar",
+        "ModeSwitch",
+        "PhoneIcon",
+        "PhoneMirror",
+        "ReplayIcon",
+        "Ripples",
+        "Terminal"
+      ],
+      "component": "Demo",
+      "effects": [
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 200,
+          "tag": "FX-QUERY"
+        },
+        {
+          "cleanup": true,
+          "confidence": "none",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 214,
+          "tag": "FX-UNKNOWN"
+        },
+        {
+          "cleanup": false,
+          "confidence": "none",
+          "deps": [
+            "sound",
+            "mode",
+            "playing",
+            "tRef"
+          ],
+          "hook": "useEffect",
+          "line": 222,
+          "tag": "FX-UNKNOWN"
+        },
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useLayoutEffect",
+          "line": 251,
+          "tag": "FX-OBS"
+        },
+        {
+          "cleanup": true,
+          "confidence": "none",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 275,
+          "tag": "FX-UNKNOWN"
+        },
+        {
+          "cleanup": false,
+          "confidence": "rule",
+          "deps": [
+            "mode",
+            "broken",
+            "ready"
+          ],
+          "hook": "useLayoutEffect",
+          "line": 289,
+          "tag": "FX-QUERY"
+        },
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 300,
+          "tag": "FX-LISTEN"
+        },
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 321,
+          "tag": "FX-LISTEN"
+        },
+        {
+          "cleanup": false,
+          "confidence": "none",
+          "deps": [
+            "pause",
+            "play",
+            "seek",
+            "tRef"
+          ],
+          "hook": "useEffect",
+          "line": 339,
+          "tag": "FX-UNKNOWN"
+        },
+        {
+          "cleanup": false,
+          "confidence": "none",
+          "deps": [
+            "t",
+            "playing",
+            "sound",
+            "cues",
+            "cursor",
+            "mode"
+          ],
+          "hook": "useEffect",
+          "line": 447,
+          "tag": "FX-UNKNOWN"
+        }
+      ],
+      "events": [
+        {
+          "element": "div",
+          "event": "keydown",
+          "line": 501,
+          "supported": true
+        },
+        {
+          "element": "div",
+          "event": "pointerdown",
+          "line": 502,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "pointermove",
+          "line": 503,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "pointerup",
+          "line": 504,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "pointercancel",
+          "line": 505,
+          "supported": false
+        },
+        {
+          "element": "button",
+          "event": "pointerdown",
+          "line": 545,
+          "supported": false
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 549,
+          "supported": true
+        },
+        {
+          "element": "button",
+          "event": "pointerdown",
+          "line": 560,
+          "supported": false
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 564,
+          "supported": true
+        },
+        {
+          "element": "div",
+          "event": "pointerdown",
+          "line": 580,
+          "supported": false
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 581,
+          "supported": true
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 585,
+          "supported": true
+        }
+      ],
+      "exported": true,
+      "file": "src/demo/Demo.tsx",
+      "handlers": [
+        {
+          "async": false,
+          "calls": [],
+          "event": "onMode",
+          "line": 496,
+          "name": "switchMode",
+          "rule": "none",
+          "writes": [
+            "setMode",
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onKeyDown",
+          "line": 501,
+          "name": "onKeyDown",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerDown",
+          "line": 502,
+          "name": "onPointerDown",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerMove",
+          "line": 503,
+          "name": "onPointerMove",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerUp",
+          "line": 504,
+          "name": "onPointerUp",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerCancel",
+          "line": 505,
+          "name": "onPointerUp",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerDown",
+          "line": 545,
+          "name": "inline:onPointerDown@545",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onClick",
+          "line": 549,
+          "name": "inline:onClick@549",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerDown",
+          "line": 560,
+          "name": "inline:onPointerDown@560",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onClick",
+          "line": 564,
+          "name": "inline:onClick@564",
+          "rule": "none",
+          "writes": [
+            "setSound"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerDown",
+          "line": 580,
+          "name": "inline:onPointerDown@580",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onClick",
+          "line": 581,
+          "name": "replay",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onClick",
+          "line": 585,
+          "name": "inline:onClick@585",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onToggle",
+          "line": 599,
+          "name": "inline:onToggle@599",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onSound",
+          "line": 607,
+          "name": "inline:onSound@607",
+          "rule": "none",
+          "writes": [
+            "setSound"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onReplay",
+          "line": 617,
+          "name": "replay",
+          "rule": "none",
+          "writes": [
+            "setUser"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onSeek",
+          "line": 618,
+          "name": "seek",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onBeat",
+          "line": 619,
+          "name": "inline:onBeat@619",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onDraw",
+          "line": 624,
+          "name": "inline:onDraw@624",
+          "rule": "none",
+          "writes": [
+            "setDrawMode"
+          ]
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPause",
+          "line": 628,
+          "name": "pause",
+          "rule": "none",
+          "writes": []
+        }
+      ],
+      "hole": "none",
+      "hooks": [
+        "useAfterLoad",
+        "useHydrated",
+        "usePlayback"
+      ],
+      "line": 159,
+      "reasons": [
+        "custom-hook",
+        "effect",
+        "imperative-dom",
+        "ref",
+        "state",
+        "useSyncExternalStore"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 160,
+          "name": "mode",
+          "setter": "setMode",
+          "type": "Mode",
+          "writers": [
+            "handler:mode",
+            "handler:switchMode"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 161,
+          "name": "sound",
+          "setter": "setSound",
+          "type": null,
+          "writers": [
+            "handler:inline:onClick@564",
+            "handler:inline:onSound@607",
+            "handler:play",
+            "handler:start"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 162,
+          "name": "started",
+          "setter": "setStarted",
+          "type": null,
+          "writers": [
+            "handler:play",
+            "handler:seek",
+            "handler:start"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 163,
+          "name": "soundPulse",
+          "setter": "setSoundPulse",
+          "type": null,
+          "writers": [
+            "handler:id",
+            "handler:triggerSoundPulse"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 189,
+          "name": "scale",
+          "setter": "setScale",
+          "type": null,
+          "writers": [
+            "effect:251",
+            "handler:update"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 192,
+          "name": "anchors",
+          "setter": "setAnchors",
+          "type": "Anchors | null",
+          "writers": [
+            "handler:measure"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 193,
+          "name": "user",
+          "setter": "setUser",
+          "type": "UserStroke[]",
+          "writers": [
+            "handler:onKeyDown",
+            "handler:onPointerDown",
+            "handler:onPointerMove",
+            "handler:onPointerUp",
+            "handler:replay",
+            "handler:switchMode"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 194,
+          "name": "shiftDown",
+          "setter": "setShiftDown",
+          "type": null,
+          "writers": [
+            "handler:blur",
+            "handler:key"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 195,
+          "name": "drawMode",
+          "setter": "setDrawMode",
+          "type": null,
+          "writers": [
+            "handler:inline:onDraw@624"
+          ]
+        },
+        {
+          "hook": "useState",
+          "line": 196,
+          "name": "GpuOverlay",
+          "setter": "setGpuOverlay",
+          "type": "ComponentType<Parameters<typeof StageGpuOverlayType>[0]> | null",
+          "writers": [
+            "handler:cancel"
+          ]
+        }
+      ],
+      "todos": [
+        "EV-UNSUP",
+        "FX-UNKNOWN"
+      ],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [
+        "ReplayIcon"
+      ],
+      "component": "Controls",
+      "effects": [],
+      "events": [
+        {
+          "element": "button",
+          "event": "click",
+          "line": 662,
+          "supported": true
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 674,
+          "supported": true
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 679,
+          "supported": true
+        },
+        {
+          "element": "div",
+          "event": "pointerdown",
+          "line": 701,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "pointermove",
+          "line": 707,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "pointerup",
+          "line": 708,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "pointercancel",
+          "line": 709,
+          "supported": false
+        },
+        {
+          "element": "div",
+          "event": "lostpointer",
+          "line": 710,
+          "supported": false
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 726,
+          "supported": true
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 735,
+          "supported": true
+        }
+      ],
+      "exported": false,
+      "file": "src/demo/Demo.tsx",
+      "handlers": [
+        {
+          "async": false,
+          "calls": [
+            "props.onToggle"
+          ],
+          "event": "onClick",
+          "line": 662,
+          "name": "props.onToggle",
+          "rule": "ST-EVENTS",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [
+            "props.onReplay"
+          ],
+          "event": "onClick",
+          "line": 674,
+          "name": "props.onReplay",
+          "rule": "ST-EVENTS",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [
+            "props.onSound"
+          ],
+          "event": "onClick",
+          "line": 679,
+          "name": "props.onSound",
+          "rule": "ST-EVENTS",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [
+            "props.onPause"
+          ],
+          "event": "onPointerDown",
+          "line": 701,
+          "name": "inline:onPointerDown@701",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerMove",
+          "line": 707,
+          "name": "inline:onPointerMove@707",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerUp",
+          "line": 708,
+          "name": "inline:onPointerUp@708",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onPointerCancel",
+          "line": 709,
+          "name": "inline:onPointerCancel@709",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [],
+          "event": "onLostPointerCapture",
+          "line": 710,
+          "name": "inline:onLostPointerCapture@710",
+          "rule": "none",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [
+            "props.onBeat"
+          ],
+          "event": "onClick",
+          "line": 726,
+          "name": "inline:onClick@726",
+          "rule": "ST-EVENTS",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [
+            "props.onDraw"
+          ],
+          "event": "onClick",
+          "line": 735,
+          "name": "props.onDraw",
+          "rule": "ST-EVENTS",
+          "writes": []
+        }
+      ],
+      "hole": "none",
+      "hooks": [],
+      "line": 634,
+      "reasons": [
+        "ref"
+      ],
+      "state": [],
+      "todos": [
+        "EV-UNSUP"
+      ],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "ReplayIcon",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/Demo.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 743,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "MacIcon",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/Demo.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 750,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "PhoneIcon",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/Demo.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 757,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "MacIcon",
+        "PhoneIcon"
+      ],
+      "component": "ModeSwitch",
+      "effects": [],
+      "events": [
+        {
+          "element": "button",
+          "event": "click",
+          "line": 768,
+          "supported": true
+        },
+        {
+          "element": "button",
+          "event": "click",
+          "line": 772,
+          "supported": true
+        }
+      ],
+      "exported": false,
+      "file": "src/demo/Demo.tsx",
+      "handlers": [
+        {
+          "async": false,
+          "calls": [
+            "onMode"
+          ],
+          "event": "onClick",
+          "line": 768,
+          "name": "inline:onClick@768",
+          "rule": "ST-EVENTS",
+          "writes": []
+        },
+        {
+          "async": false,
+          "calls": [
+            "onMode"
+          ],
+          "event": "onClick",
+          "line": 772,
+          "name": "inline:onClick@772",
+          "rule": "ST-EVENTS",
+          "writes": []
+        }
+      ],
+      "hole": "none",
+      "hooks": [],
+      "line": 764,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "TrafficLights",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 17,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Sheen",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 33,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Sheen"
+      ],
+      "component": "DeployCard",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 38,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Spark",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 110,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "DeployCard",
+        "Spark",
+        "TrafficLights"
+      ],
+      "component": "MacWindow",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 121,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "PhoneStatus",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 211,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "DeployCard",
+        "PhoneStatus"
+      ],
+      "component": "PhoneMirror",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/apps.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 234,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [],
+      "component": "StageGpuOverlay",
+      "effects": [
+        {
+          "cleanup": true,
+          "confidence": "none",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 330,
+          "tag": "FX-UNKNOWN"
+        },
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 342,
+          "tag": "FX-QUERY"
+        },
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [
+            "stageRef",
+            "backend"
+          ],
+          "hook": "useEffect",
+          "line": 367,
+          "tag": "FX-OBS"
+        },
+        {
+          "cleanup": false,
+          "confidence": "none",
+          "deps": [
+            "t",
+            "script",
+            "intensity"
+          ],
+          "hook": "useEffect",
+          "line": 389,
+          "tag": "FX-UNKNOWN"
+        }
+      ],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/gpu-fx.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 309,
+      "reasons": [
+        "effect",
+        "ref",
+        "state"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 322,
+          "name": "backend",
+          "setter": "setBackend",
+          "type": "GpuBackend",
+          "writers": [
+            "effect:342"
+          ]
+        }
+      ],
+      "todos": [
+        "FX-UNKNOWN"
+      ],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "InkPath",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/ink.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 39,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "PinMark",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/ink.tsx",
+      "handlers": [],
+      "hole": "slots",
+      "hooks": [],
+      "line": 47,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "MenuBarInner",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 35,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "MenuBarInner"
+      ],
+      "component": "MenuBar",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 84,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Chip",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "root",
+      "hooks": [],
+      "line": 88,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Divider",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 113,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Chip"
+      ],
+      "component": "CloseChip",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 133,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Chip",
+        "CloseChip",
+        "Divider"
+      ],
+      "component": "RecordingContent",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "slots",
+      "hooks": [],
+      "line": 143,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Chip",
+        "CloseChip",
+        "Divider",
+        "RecordingContent"
+      ],
+      "component": "IslandContent",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 188,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "IslandContent"
+      ],
+      "component": "IslandInner",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 228,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "IslandInner"
+      ],
+      "component": "Island",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 260,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "EdgeGlow",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 285,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "InkPath",
+        "PinMark"
+      ],
+      "component": "Ink",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 296,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Ripples",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 317,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Cursor",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 333,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Keys",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 366,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Caption",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 399,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "InkPath",
+        "MacWindow",
+        "PhoneMirror",
+        "PinMark"
+      ],
+      "component": "KeyframeScene",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 492,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "FrameBadge",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "slots",
+      "hooks": [],
+      "line": 524,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "FrameBadge",
+        "KeyframeScene"
+      ],
+      "component": "ContactSheet",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/stage-parts.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 535,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "LogoLine",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 17,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "LogoLine"
+      ],
+      "component": "Logo",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 27,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Cursor",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 41,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Spinner",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 49,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Braille",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 71,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "AutoHeight",
+        "Cursor",
+        "Spinner"
+      ],
+      "component": "Prompt",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 98,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [],
+      "component": "AutoHeight",
+      "effects": [
+        {
+          "cleanup": false,
+          "confidence": "rule",
+          "deps": [
+            "watch"
+          ],
+          "hook": "useLayoutEffect",
+          "line": 192,
+          "tag": "FX-DERIVE"
+        }
+      ],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "nested",
+      "hooks": [],
+      "line": 189,
+      "reasons": [
+        "effect",
+        "ref",
+        "state"
+      ],
+      "state": [
+        {
+          "hook": "useState",
+          "line": 191,
+          "name": "height",
+          "setter": "setHeight",
+          "type": "number | null",
+          "writers": [
+            "effect:192"
+          ]
+        }
+      ],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Diff",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 240,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "StreamedResponse",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 280,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Braille",
+        "ContactSheet",
+        "Diff",
+        "StreamedResponse"
+      ],
+      "component": "Session",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "nested",
+      "hooks": [],
+      "line": 317,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Logo"
+      ],
+      "component": "Home",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "nested",
+      "hooks": [],
+      "line": 404,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Home",
+        "Prompt",
+        "Session",
+        "TrafficLights"
+      ],
+      "component": "TerminalInner",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 423,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": [
+        "memo"
+      ]
+    },
+    {
+      "bubbles": [],
+      "bucket": "E2-skeleton",
+      "children": [
+        "TerminalInner"
+      ],
+      "component": "Terminal",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/demo/terminal.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [
+        "useScrollFollow"
+      ],
+      "line": 537,
+      "reasons": [
+        "custom-hook",
+        "ref"
+      ],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "StatusBadge",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 54,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "Platforms",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 65,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Platforms",
+        "StatusBadge"
+      ],
+      "component": "Row",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 77,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [],
+      "component": "ByVersion",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 128,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "ByVersion"
+      ],
+      "component": "Board",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 157,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "StatusBadge"
+      ],
+      "component": "References",
+      "effects": [],
+      "events": [],
+      "exported": false,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 215,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    },
+    {
+      "bubbles": [],
+      "bucket": "E1",
+      "children": [
+        "Board",
+        "References",
+        "Row"
+      ],
+      "component": "FeatureMap",
+      "effects": [],
+      "events": [],
+      "exported": true,
+      "file": "src/map/FeatureMap.tsx",
+      "handlers": [],
+      "hole": "none",
+      "hooks": [],
+      "line": 290,
+      "reasons": [],
+      "state": [],
+      "todos": [],
+      "wrappers": []
+    }
+  ],
+  "hooks": [
+    {
+      "customHooks": [],
+      "effects": [],
+      "exported": false,
+      "file": "src/Brush3D.tsx",
+      "hook": "useBrushControls",
+      "kind": "subscription",
+      "line": 598,
+      "reactHooks": [
+        "useSyncExternalStore"
+      ],
+      "rule": "H-SUB",
+      "shows": [
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [
+        "usePlatform"
+      ],
+      "effects": [],
+      "exported": true,
+      "file": "src/Download.tsx",
+      "hook": "useDownloadHref",
+      "kind": "query",
+      "line": 198,
+      "reactHooks": [],
+      "rule": "H-QUERY",
+      "shows": [
+        "query"
+      ]
+    },
+    {
+      "customHooks": [
+        "useReducedMotion"
+      ],
+      "effects": [
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useLayoutEffect",
+          "line": 58,
+          "tag": "FX-OBS"
+        },
+        {
+          "cleanup": true,
+          "confidence": "none",
+          "deps": [
+            "live",
+            "reduced",
+            "length"
+          ],
+          "hook": "useEffect",
+          "line": 83,
+          "tag": "FX-UNKNOWN"
+        }
+      ],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "hook": "useLoop",
+      "kind": "mixed",
+      "line": 50,
+      "reactHooks": [
+        "useEffect",
+        "useLayoutEffect",
+        "useRef",
+        "useState"
+      ],
+      "rule": "H-MIXED",
+      "shows": [
+        "effect:FX-UNKNOWN",
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [
+        "useAfterLoad"
+      ],
+      "effects": [
+        {
+          "cleanup": false,
+          "confidence": "rule",
+          "deps": [
+            "live"
+          ],
+          "hook": "useLayoutEffect",
+          "line": 117,
+          "tag": "FX-QUERY"
+        }
+      ],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "hook": "useMacScript",
+      "kind": "mixed",
+      "line": 109,
+      "reactHooks": [
+        "useLayoutEffect",
+        "useMemo",
+        "useRef",
+        "useState"
+      ],
+      "rule": "H-MIXED",
+      "shows": [
+        "query",
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [],
+      "effects": [],
+      "exported": false,
+      "file": "src/HowItWorks.tsx",
+      "hook": "useReducedMotion",
+      "kind": "subscription",
+      "line": 48,
+      "reactHooks": [
+        "useSyncExternalStore"
+      ],
+      "rule": "H-SUB",
+      "shows": [
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [],
+      "effects": [
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [
+            "playing",
+            "duration"
+          ],
+          "hook": "useEffect",
+          "line": 96,
+          "tag": "FX-RAF"
+        }
+      ],
+      "exported": false,
+      "file": "src/demo/Demo.tsx",
+      "hook": "usePlayback",
+      "kind": "subscription",
+      "line": 85,
+      "reactHooks": [
+        "useCallback",
+        "useEffect",
+        "useRef",
+        "useState"
+      ],
+      "rule": "H-SUB",
+      "shows": [
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [],
+      "effects": [
+        {
+          "cleanup": false,
+          "confidence": "rule",
+          "deps": null,
+          "hook": "useLayoutEffect",
+          "line": 506,
+          "tag": "FX-NODEPS"
+        }
+      ],
+      "exported": false,
+      "file": "src/demo/terminal.tsx",
+      "hook": "useScrollFollow",
+      "kind": "mixed",
+      "line": 504,
+      "reactHooks": [
+        "useLayoutEffect",
+        "useRef"
+      ],
+      "rule": "H-MIXED",
+      "shows": [
+        "effect:FX-NODEPS"
+      ]
+    },
+    {
+      "customHooks": [],
+      "effects": [
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [
+            "near"
+          ],
+          "hook": "useEffect",
+          "line": 35,
+          "tag": "FX-OBS"
+        }
+      ],
+      "exported": true,
+      "file": "src/idle.ts",
+      "hook": "useAfterLoad",
+      "kind": "subscription",
+      "line": 33,
+      "reactHooks": [
+        "useEffect",
+        "useState"
+      ],
+      "rule": "H-SUB",
+      "shows": [
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [],
+      "effects": [],
+      "exported": true,
+      "file": "src/idle.ts",
+      "hook": "useHydrated",
+      "kind": "subscription",
+      "line": 28,
+      "reactHooks": [
+        "useSyncExternalStore"
+      ],
+      "rule": "H-SUB",
+      "shows": [
+        "subscription"
+      ]
+    },
+    {
+      "customHooks": [],
+      "effects": [
+        {
+          "cleanup": false,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useLayoutEffect",
+          "line": 82,
+          "tag": "FX-DERIVE"
+        },
+        {
+          "cleanup": true,
+          "confidence": "rule",
+          "deps": [],
+          "hook": "useEffect",
+          "line": 86,
+          "tag": "FX-QUERY"
+        }
+      ],
+      "exported": true,
+      "file": "src/platform.ts",
+      "hook": "usePlatform",
+      "kind": "query",
+      "line": 80,
+      "reactHooks": [
+        "useEffect",
+        "useLayoutEffect",
+        "useState"
+      ],
+      "rule": "H-QUERY",
+      "shows": [
+        "query"
+      ]
+    }
+  ],
+  "libs": [
+    {
+      "file": "src/demo/Demo.tsx",
+      "line": 2,
+      "names": [
+        "flushSync"
+      ],
+      "pack": "L-UNMAPPED",
+      "package": "react-dom"
+    },
+    {
+      "file": "src/entry-server.tsx",
+      "line": 1,
+      "names": [
+        "renderToString"
+      ],
+      "pack": "L-UNMAPPED",
+      "package": "react-dom/server"
+    },
+    {
+      "file": "src/main.tsx",
+      "line": 2,
+      "names": [
+        "createRoot",
+        "hydrateRoot"
+      ],
+      "pack": "F-ENTRY",
+      "package": "react-dom/client"
+    },
+    {
+      "file": "src/map/page.tsx",
+      "line": 1,
+      "names": [
+        "renderToStaticMarkup"
+      ],
+      "pack": "L-UNMAPPED",
+      "package": "react-dom/server"
+    },
+    {
+      "file": "vite.config.ts",
+      "line": 2,
+      "names": [
+        "react"
+      ],
+      "pack": "L-UNMAPPED",
+      "package": "@vitejs/plugin-react"
+    }
+  ],
+  "next": [],
+  "parseErrors": [],
+  "signals": [],
+  "summary": {
+    "buckets": {
+      "E1": 67,
+      "E2-judgment": 2,
+      "E2-skeleton": 10
+    },
+    "components": 79,
+    "effectTags": {
+      "FX-DERIVE": 2,
+      "FX-LISTEN": 2,
+      "FX-NODEPS": 1,
+      "FX-OBS": 4,
+      "FX-QUERY": 5,
+      "FX-RAF": 2,
+      "FX-REF": 1,
+      "FX-UNKNOWN": 10
+    },
+    "effects": 20,
+    "effectsWithRule": 17,
+    "files": 39,
+    "hookKinds": {
+      "mixed": 3,
+      "query": 2,
+      "subscription": 5
+    },
+    "hooks": 10,
+    "layoutEffects": 7,
+    "libSites": 5,
+    "parseErrors": 0,
+    "reactHooks": 10,
+    "reactSites": 19,
+    "tests": 0,
+    "unmappedLibs": [
+      "@vitejs/plugin-react",
+      "react-dom",
+      "react-dom/server"
+    ]
+  },
+  "tests": [],
+  "unit": "codecaine/utilities/annotator/site",
+  "unresolved": []
+}

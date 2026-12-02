@@ -1,0 +1,54 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": [
+      "bun"
+    ],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "allowedUnstableApis": [
+          "@effect/platform-bun",
+          "@effect/platform-node",
+          "@effect/sql",
+          "@effect/sql-d1",
+          "@effect/sql-sqlite-node",
+          "@effect/ui",
+          "@effect/vitest",
+          "effect/ConfigProvider#fromDotEnv",
+          "effect/FileSystem",
+          "effect/Path",
+          "effect/cli",
+          "effect/encoding/Sse#decode",
+          "effect/http",
+          "effect/observability/OtlpLogger#layer",
+          "effect/observability/OtlpSerialization#layerJson",
+          "effect/observability/OtlpTracer#layer",
+          "effect/process",
+          "effect/reactivity",
+          "effect/sql"
+        ],
+        "allowedExperimentalApis": [
+          "@effect/ui",
+          "@effect/ui-kit",
+          "@effect/ui-devtools"
+        ]
+      }
+    ]
+  }
+}
