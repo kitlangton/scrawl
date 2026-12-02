@@ -4,3 +4,4 @@ dist
 dist-ssr
 .wrangler/state
 .wrangler/tmp
+.mirror

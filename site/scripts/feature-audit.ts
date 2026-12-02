@@ -11,15 +11,15 @@ import { decodeStatus, FEATURES, shapeErrors, type Feature } from "../src/featur
 export const MAP_DIR = "map-tyyxsf5b"
 
 /** An experiment older than this should be shipped or dropped. */
-export const EXPERIMENT_WEEKS = 6
+const EXPERIMENT_WEEKS = 6
 /** A PR open longer than this needs a decision. */
-export const REVIEW_DAYS = 14
+const REVIEW_DAYS = 14
 
-export const Issue = Schema.Struct({
+const Issue = Schema.Struct({
   feature: Schema.mutableKey(Schema.optionalKey(Schema.String)),
   text: Schema.mutableKey(Schema.String)
 })
-export type Issue = typeof Issue.Type
+type Issue = typeof Issue.Type
 export const Audit = Schema.Struct({
   release: Schema.mutableKey(Schema.Struct({ version: Schema.mutableKey(Schema.String), date: Schema.mutableKey(Schema.String) })),
   today: Schema.mutableKey(Schema.String),
@@ -32,7 +32,7 @@ const repoPath = (path: string) => fileURLToPath(new URL(`../../${path}`, import
 const DAY = 86_400_000
 
 // The newest appcast item: its version and the day it was published.
-export function latestRelease(xml: string): { version: string; date: string } {
+function latestRelease(xml: string): { version: string; date: string } {
   let best = { build: -1, version: "", date: "" }
   for (const item of xml.split("<item>").slice(1)) {
     const build = Number(item.match(/<sparkle:version>(\d+)</)?.[1] ?? -1)
@@ -63,7 +63,7 @@ function compareVersions(a: string, b: string): number {
 }
 
 // GitHub's heading anchors: lower case, punctuation dropped, spaces to hyphens.
-export function anchors(markdown: string): Set<string> {
+function anchors(markdown: string): Set<string> {
   const out = new Set<string>()
   let fenced = false
   for (const line of markdown.split("\n")) {
@@ -121,4 +121,3 @@ export function audit(now = new Date()): Audit {
   return { release, today, errors, issues }
 }
 
-export { days }

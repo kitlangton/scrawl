@@ -1,5 +1,4 @@
 import { defineConfig, type Plugin } from "vite"
-import react from "@vitejs/plugin-react"
 import { Result } from "effect"
 import { agentFiles, jsonLd } from "./scripts/agent-files.ts"
 import { MAP_DIR } from "./scripts/feature-audit.ts"
@@ -41,16 +40,16 @@ function featureMap(): Plugin {
         const path = req.url?.split("?")[0] ?? ""
         if (path !== `/${MAP_DIR}` && path !== `/${MAP_DIR}/`) return next()
         const { audit } = await server.ssrLoadModule("/scripts/feature-audit.ts")
-        const { mapPage } = await server.ssrLoadModule("/src/map/page.tsx")
+        const { mapPage } = await server.ssrLoadModule("/src/entry-server.ts")
         res.setHeader("Content-Type", "text/html; charset=utf-8")
-        res.end(mapPage(audit()))
+        res.end(await mapPage(audit()))
       })
     },
   }
 }
 
 export default defineConfig({
-  plugins: [react(), forAgents(), featureMap()],
+  plugins: [forAgents(), featureMap()],
   // three.js lives in the lazily loaded hero brush chunk.
   build: { chunkSizeWarningLimit: 700 },
   // Previews are shared over Tailscale (studio.*.ts.net).

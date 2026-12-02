@@ -1,4 +1,3 @@
-import { type RefObject, useEffect, useRef, useState } from "react"
 import { type Script, STAGE } from "./script"
 
 // Wet-ink sheen: while a red stroke is being drawn, the fresh ink carries a soft specular highlight
@@ -10,9 +9,9 @@ import { type Script, STAGE } from "./script"
 // a backend (`css` turns the sheen off). Skipped under reduced motion and when the stage is drawn
 // so small that strokes are under ~2.5 px wide.
 
-export type GpuBackend = "webgpu" | "webgl2" | "css" | "initializing"
+type GpuBackend = "webgpu" | "webgl2" | "css" | "initializing"
 
-export type GpuDiagnostics = {
+type GpuDiagnostics = {
   backend: GpuBackend
   drawCalls: number
   points: number
@@ -279,7 +278,7 @@ function wetPoints(script: Script, t: number, out: Float32Array) {
         break
       }
       const age = t - at
-      if (age < WET_WINDOW) pts.push([s.points[i][0], s.points[i][1], Math.exp(-age / WET_TAU) * Math.min(1, (WET_WINDOW - age) / 200)])
+      if (age < WET_WINDOW) pts.push([s.points[i]![0], s.points[i]![1], Math.exp(-age / WET_TAU) * Math.min(1, (WET_WINDOW - age) / 200)])
     }
     if (pts.length < 2) continue
     const room = MAX_POINTS - n
@@ -306,114 +305,86 @@ function wetPoints(script: Script, t: number, out: Float32Array) {
   return n
 }
 
-export function StageGpuOverlay({
-  t,
-  script,
-  intensity,
-  stageRef,
-}: {
-  t: number
-  script: Script | null
-  intensity: number
-  stageRef: RefObject<HTMLDivElement | null>
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const rendererRef = useRef<Renderer | null>(null)
-  const [backend, setBackend] = useState<GpuBackend>("initializing")
-  const uniforms = useRef(new Float32Array(VEC4S * 4))
-  const cleared = useRef(false)
-  const reduced = useRef(false)
-  const tooSmall = useRef(false)
-  const samples = useRef<number[]>([])
-  const diag = useRef<GpuDiagnostics>({ backend: "initializing", drawCalls: 0, points: 0, avgRenderMs: 0, reducedMotion: false, lastT: 0 })
-
-  useEffect(() => {
-    window.__scrawlGpu = () => diag.current
-    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)")
-    const onMq = () => {
-      reduced.current = !!mq?.matches
-      diag.current.reducedMotion = reduced.current
-    }
-    onMq()
-    mq?.addEventListener?.("change", onMq)
-    return () => mq?.removeEventListener?.("change", onMq)
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    const canvas = canvasRef.current
-    if (!canvas) return
-    void (async () => {
-      const forced = forcedBackend()
-      let r: Renderer | null = null
-      if (forced !== "css") {
-        if (forced !== "webgl2") r = await createWebGpu(canvas)
-        if (!r && forced !== "webgpu") r = createWebGl2(canvas)
-      }
-      if (cancelled) return r?.dispose()
-      rendererRef.current = r
-      const b = r?.backend ?? "css"
-      setBackend(b)
-      diag.current.backend = b
-    })()
-    return () => {
-      cancelled = true
-      rendererRef.current?.dispose()
-      rendererRef.current = null
-    }
-  }, [])
-
-  // Backing store matches the stage's drawn size (DPR capped at 2) so the highlight stays crisp.
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const stage = stageRef.current
-    if (!canvas || !stage) return
-    const sync = () => {
-      const scale = stage.getBoundingClientRect().width / STAGE.w
-      tooSmall.current = scale < 0.55
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const w = Math.max(1, Math.round(STAGE.w * scale * dpr))
-      const h = Math.max(1, Math.round(STAGE.h * scale * dpr))
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w
-        canvas.height = h
-        cleared.current = false
-      }
-    }
-    sync()
-    const ro = new ResizeObserver(sync)
-    ro.observe(stage)
-    return () => ro.disconnect()
-  }, [stageRef, backend])
-
-  useEffect(() => {
-    diag.current.lastT = t
-    const r = rendererRef.current
-    if (!r) return
-    const u = uniforms.current
-    const n = !script || reduced.current || tooSmall.current || intensity <= 0 ? 0 : wetPoints(script, t, u)
-    diag.current.points = n
-    if (n < 2) {
-      if (!cleared.current) r.clear()
-      cleared.current = true
-      return
-    }
-    cleared.current = false
-    u[0] = STAGE.w
-    u[1] = STAGE.h
-    u[2] = intensity
-    u[3] = n
-    const t0 = performance.now()
-    r.render(u)
-    const s = samples.current
-    s.push(performance.now() - t0)
-    if (s.length > 120) s.shift()
-    diag.current.avgRenderMs = +(s.reduce((a, b) => a + b, 0) / s.length).toFixed(3)
-    diag.current.drawCalls++
-  }, [t, script, intensity])
-
-  if (backend === "css") return null
-  return <canvas ref={canvasRef} className="stage-gpu-canvas" aria-hidden />
+export interface InkSheen {
+  /** Draws the wet ink of `script` at `t`, or clears the canvas. */
+  readonly draw: (t: number, script: Script | null, intensity: number) => void
+  readonly dispose: () => void
 }
 
-export default StageGpuOverlay
+/**
+ * Starts the sheen on `canvas`, sized to `stage`: WebGPU, then WebGL2. Resolves to null when
+ * neither works or `?fx=css` turns it off; the canvas is then hidden.
+ */
+export async function createInkSheen(canvas: HTMLCanvasElement, stage: HTMLElement): Promise<InkSheen | null> {
+  const diag: GpuDiagnostics = { backend: "initializing", drawCalls: 0, points: 0, avgRenderMs: 0, reducedMotion: false, lastT: 0 }
+  window.__scrawlGpu = () => diag
+  const forced = forcedBackend()
+  let r: Renderer | null = null
+  if (forced !== "css") {
+    if (forced !== "webgl2") r = await createWebGpu(canvas)
+    if (!r && forced !== "webgpu") r = createWebGl2(canvas)
+  }
+  diag.backend = r?.backend ?? "css"
+  if (!r) {
+    canvas.hidden = true
+    return null
+  }
+  const renderer = r
+  const uniforms = new Float32Array(VEC4S * 4)
+  const samples: Array<number> = []
+  let cleared = false
+  let tooSmall = false
+
+  const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)")
+  const onMq = () => {
+    diag.reducedMotion = !!mq?.matches
+  }
+  onMq()
+  mq?.addEventListener?.("change", onMq)
+
+  // Backing store matches the stage's drawn size (DPR capped at 2) so the highlight stays crisp.
+  const sync = () => {
+    const scale = stage.getBoundingClientRect().width / STAGE.w
+    tooSmall = scale < 0.55
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const w = Math.max(1, Math.round(STAGE.w * scale * dpr))
+    const h = Math.max(1, Math.round(STAGE.h * scale * dpr))
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+      cleared = false
+    }
+  }
+  sync()
+  const ro = new ResizeObserver(sync)
+  ro.observe(stage)
+
+  return {
+    draw(t, script, intensity) {
+      diag.lastT = t
+      const n = !script || diag.reducedMotion || tooSmall || intensity <= 0 ? 0 : wetPoints(script, t, uniforms)
+      diag.points = n
+      if (n < 2) {
+        if (!cleared) renderer.clear()
+        cleared = true
+        return
+      }
+      cleared = false
+      uniforms[0] = STAGE.w
+      uniforms[1] = STAGE.h
+      uniforms[2] = intensity
+      uniforms[3] = n
+      const t0 = performance.now()
+      renderer.render(uniforms)
+      samples.push(performance.now() - t0)
+      if (samples.length > 120) samples.shift()
+      diag.avgRenderMs = +(samples.reduce((a, b) => a + b, 0) / samples.length).toFixed(3)
+      diag.drawCalls++
+    },
+    dispose() {
+      ro.disconnect()
+      mq?.removeEventListener?.("change", onMq)
+      renderer.dispose()
+    },
+  }
+}

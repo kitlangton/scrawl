@@ -15,7 +15,7 @@ const WINDOWS_ZIP = `${SITE}/releases/Scrawl-latest-windows-x64.zip`
 
 const repo = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8")
 
-export function release() {
+function release() {
   return latestRelease(repo("site/public/appcast.xml"))
 }
 

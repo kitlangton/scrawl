@@ -1,4 +1,4 @@
-import { createElement, type CSSProperties } from "react"
+import type { Html } from "@effect/ui/html"
 
 // Outlines of assets/icon.svg, simplified from its potrace paths to their true corners
 // (icon pixels, 1024 viewBox, y down). Brush3D fillets and extrudes them; BrushIcon projects the
@@ -38,10 +38,10 @@ export const BRISTLE_SLAB = { radius: 16, depth: 30, bevel: 14 }
 export const TAPER = 0.4
 const HALF_LENGTH = 2.15
 
-export const BRUSH_BOX: CSSProperties = {
+export const BRUSH_BOX: Html.Style = {
   position: "relative",
-  width: VIEW.width,
-  height: VIEW.height,
+  width: `${VIEW.width}px`,
+  height: `${VIEW.height}px`,
   margin: "-26px auto -18px",
 }
 
@@ -60,16 +60,16 @@ export function fillet(outline: Outline, radius: number): Point[] {
   const n = pts.length
   const out: Point[] = []
   pts.forEach(([px, py], i) => {
-    const [ax, ay] = pts[(i + n - 1) % n]
-    const [bx, by] = pts[(i + 1) % n]
+    const [ax, ay] = pts[(i + n - 1) % n]!
+    const [bx, by] = pts[(i + 1) % n]!
     const la = Math.hypot(ax - px, ay - py)
     const lb = Math.hypot(bx - px, by - py)
-    const da = [(ax - px) / la, (ay - py) / la]
-    const db = [(bx - px) / lb, (by - py) / lb]
+    const da = [(ax - px) / la, (ay - py) / la] as const
+    const db = [(bx - px) / lb, (by - py) / lb] as const
     const half = Math.acos(Math.min(1, Math.max(-1, da[0] * db[0] + da[1] * db[1]))) / 2
     const d = Math.min(radius / Math.tan(half), la * 0.45, lb * 0.45)
     const r = d * Math.tan(half)
-    const bis = [da[0] + db[0], da[1] + db[1]]
+    const bis = [da[0] + db[0], da[1] + db[1]] as const
     const bl = Math.hypot(bis[0], bis[1])
     const cx = px + (bis[0] / bl) * (r / Math.sin(half))
     const cy = py + (bis[1] / bl) * (r / Math.sin(half))
@@ -146,22 +146,11 @@ const BRISTLES_PATH = project(
   (p) => (BRISTLE_SLAB.depth / 2) * (1 - (TAPER * (BRUSH.base - along(p))) / (BRUSH.base - BRUSH.tip)),
 )
 
-export function BrushIcon({ style }: { style?: CSSProperties }) {
-  return createElement(
-    "svg",
-    {
-      width: VIEW.width,
-      height: VIEW.height,
-      viewBox: `0 0 ${VIEW.width} ${VIEW.height}`,
-      "aria-hidden": true,
-      style: { position: "absolute", inset: 0, display: "block", pointerEvents: "none", ...style },
-    },
-    createElement("path", { d: HANDLE_PATH, fill: "#d4d6dc" }),
-    createElement("path", { d: BRISTLES_PATH, fill: "#9ea2ae" }),
-  )
-}
+export const BrushIcon = <M>(h: Html.H<M>) =>
+  h.svg
+    .attrs({ width: String(VIEW.width), height: String(VIEW.height), viewBox: `0 0 ${VIEW.width} ${VIEW.height}`, "aria-hidden": "true" })
+    .style({ position: "absolute", inset: "0", display: "block", pointerEvents: "none" })
+    .children(h.path.attrs({ d: HANDLE_PATH, fill: "#d4d6dc" }), h.path.attrs({ d: BRISTLES_PATH, fill: "#9ea2ae" }))
 
 // The flat icon in the 3D brush's place, light enough to render before three.js loads.
-export function BrushFallback() {
-  return createElement("div", { style: BRUSH_BOX, role: "img", "aria-label": "Scrawl" }, createElement(BrushIcon))
-}
+export const BrushFallback = <M>(h: Html.H<M>) => h.div.style(BRUSH_BOX).attr("role", "img").attr("aria-label", "Scrawl").children(BrushIcon(h))

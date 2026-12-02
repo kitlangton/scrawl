@@ -14,8 +14,8 @@ export type Status =
   | { kind: "branch"; branch: string }
   | { kind: "review"; pr: number }
 
-export type Shortcut = { keys: string; does: string }
-export type ConfigKey = { key: string; value: string; does: string }
+type Shortcut = { keys: string; does: string }
+type ConfigKey = { key: string; value: string; does: string }
 
 export type Feature = {
   id: string
@@ -66,15 +66,6 @@ export function decodeStatus(status: string): Result.Result<Status, UnknownStatu
   return Result.fail(new UnknownStatus({ status }))
 }
 
-/**
- * The React map's facade, under its old name: the status, or the UnknownStatus
- * thrown as before. shapeErrors reports every unknown status first, and the
- * build fails on it, so the deployed map never reaches the throw.
- */
-export const parseStatus = (status: string): Status => Result.getOrThrow(decodeStatus(status))
-
-/** Whether the feature's code is on main (so its config keys and flags must exist there). */
-export const onMain = (s: Status) => s.kind === "stable" || s.kind === "main" || s.kind === "experiment"
 
 /** Shape problems that would make the page wrong. The build fails on any. */
 export function shapeErrors(features: Feature[] = FEATURES, groups: Group[] = GROUPS): string[] {

@@ -432,10 +432,10 @@ function applyMuteWindows(buffer: AudioBuffer, windows: [number, number][]) {
       for (let i = start; i < end; i++) {
         if (i < start + fade) {
           const k = (i - start) / fade
-          data[i] *= 0.5 * (1 + Math.cos(Math.PI * k))
+          data[i]! *= 0.5 * (1 + Math.cos(Math.PI * k))
         } else if (i > end - fade) {
           const k = (end - i) / fade
-          data[i] *= 0.5 * (1 + Math.cos(Math.PI * k))
+          data[i]! *= 0.5 * (1 + Math.cos(Math.PI * k))
         } else {
           data[i] = 0
         }
@@ -609,7 +609,7 @@ export function syncNarration(mode: Mode, tMs: number, playing: boolean, sound: 
   return masterMs
 }
 
-export type AudioDiagnostics = {
+type AudioDiagnostics = {
   ctxState: AudioContextState | "uninitialized"
   ctxCurrentTime: number
   narrationPlaying: boolean
@@ -623,7 +623,7 @@ export type AudioDiagnostics = {
   playedSounds: { sound: Sound; at: number }[]
 }
 
-export function getDiagnostics(): AudioDiagnostics {
+function getDiagnostics(): AudioDiagnostics {
   const c = ctx
   const active = activeNarration && !activeNarration.ended && c ? activeNarration : null
   const narrationCurrentTime = active && c ? active.offsetSec + (c.currentTime - active.startCtxTime) : 0

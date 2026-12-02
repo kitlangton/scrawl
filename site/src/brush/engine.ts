@@ -1,25 +1,8 @@
 import { choice, defineControls, knob, toggle } from "knobs"
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
 import * as THREE from "three"
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js"
-import {
-  BRISTLE_SLAB,
-  BRISTLES,
-  BRUSH,
-  BRUSH_BOX,
-  BrushFallback,
-  BrushIcon,
-  fillet,
-  HANDLE,
-  HANDLE_SLAB,
-  TAPER,
-  toLocal,
-  VIEW,
-  type Outline,
-} from "./brush-paths"
-
-export { BrushFallback }
+import { BRISTLE_SLAB, BRISTLES, BRUSH, fillet, HANDLE, HANDLE_SLAB, TAPER, toLocal, VIEW, type Outline } from "./paths"
 
 const TAU = Math.PI * 2
 const AXIS = new THREE.Vector3(1, 1, 0).normalize()
@@ -30,6 +13,8 @@ const FLICK_EVERY = 5000
 const REVEAL_DELAY = 180
 const REVEAL_MS = 650
 const REVEAL_EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
+/** How the flat icon and the 3D brush cross-fade as the brush reveals. */
+export const REVEAL_FADE = ["opacity", "filter", "transform"].map((p) => `${p} ${REVEAL_MS}ms ${REVEAL_EASE}`).join(", ")
 const SETTLE_K = 38
 const SETTLE_C = 2 * Math.sqrt(SETTLE_K) * 0.5
 const ROLL_K = 46
@@ -48,7 +33,7 @@ const DEG = Math.PI / 180
 // Hover the brush for the ⚙ knobs chip, or press 1–5 for a finish. Dev server only: the deployed
 // site uses knobs' production build, which is always disabled and renders these locked defaults
 // (Kit's chosen look).
-export const brushControls = defineControls(
+const brushControls = defineControls(
   "brush",
   {
     handle: choice("brushed", ["brushed", "chrome", "titanium", "anodized", "ribbed"], { label: "Finish", group: "Handle" }),
@@ -142,7 +127,7 @@ function buildBrush() {
   }
   const brushTip = new THREE.Vector3(...toLocal(TIP), 0).sub(center).multiplyScalar(scale)
   // The ferrule ends at the handle's shoulders, where the outline steps in to the shaft.
-  const shoulder = (alongAxis(HANDLE[3]) + alongAxis(HANDLE[6])) / 2
+  const shoulder = (alongAxis(HANDLE[3]!) + alongAxis(HANDLE[6]!)) / 2
   return {
     handle,
     bristles,
@@ -175,12 +160,12 @@ function roundEdges(
   const cap = new THREE.Vector3()
   const side = new THREE.Vector3()
   for (let i = 0; i < pos.count; i++) {
-    const z = Math.abs(z0[i])
+    const z = Math.abs(z0[i]!)
     if (z < depth / 2 - 1e-4) continue
     const theta = Math.acos(THREE.MathUtils.clamp((z - depth / 2) / bevel, 0, 1))
     p.fromBufferAttribute(pos, i)
     cap
-      .set(0, 0, Math.sign(z0[i]))
+      .set(0, 0, Math.sign(z0[i]!))
       .addScaledVector(AXIS, -slope)
       .addScaledVector(PERP, (p.dot(PERP) - center) * curve)
       .normalize()
@@ -466,15 +451,15 @@ function paintTrail() {
 
   const update = (tip: THREE.Vector3, ink: number, now: number) => {
     if (ink > 0.01) samples.push({ p: tip.clone(), t: now, ink })
-    while (samples.length && (now - samples[0].t > TRAIL_LIFE || samples.length > TRAIL_MAX)) samples.shift()
+    while (samples.length && (now - samples[0]!.t > TRAIL_LIFE || samples.length > TRAIL_MAX)) samples.shift()
     const n = samples.length
     if (n === 0 && !hadSamples) return
     hadSamples = n > 0
     const pos = geometry.getAttribute("position") as THREE.BufferAttribute
     const col = geometry.getAttribute("color") as THREE.BufferAttribute
     samples.forEach((s, i) => {
-      const a = samples[Math.max(0, i - 1)].p
-      const b = samples[Math.min(n - 1, i + 1)].p
+      const a = samples[Math.max(0, i - 1)]!.p
+      const b = samples[Math.min(n - 1, i + 1)]!.p
       side.set(a.y - b.y, b.x - a.x)
       if (side.lengthSq() > 1e-10) side.normalize()
       const age = Math.min(1, (now - s.t) / TRAIL_LIFE)
@@ -511,7 +496,7 @@ function droplets() {
   let next = 0
   let hadActive = true
   const emit = (at: THREE.Vector3, vel: THREE.Vector3) => {
-    const d = drops[next]
+    const d = drops[next]!
     next = (next + 1) % DROPS
     d.p.copy(at)
     d.v
@@ -525,7 +510,7 @@ function droplets() {
   const update = (dt: number) => {
     let anyActive = false
     for (let i = 0; i < drops.length; i++) {
-      if (drops[i].life > 0) {
+      if (drops[i]!.life > 0) {
         anyActive = true
         break
       }
@@ -556,68 +541,27 @@ function droplets() {
   return { mesh, emit, update, dispose }
 }
 
-const hostStyle: CSSProperties = {
-  ...BRUSH_BOX,
-  cursor: "grab",
-  touchAction: "none",
-  userSelect: "none",
-  WebkitUserSelect: "none",
+export interface BrushNodes {
+  /** The box: it takes the knobs chip and the drag cursor. */
+  readonly host: HTMLElement
+  /** The flat icon under the 3D brush, faded out once the brush has drawn. */
+  readonly flat: HTMLElement
+  /** The layer the WebGL canvas goes in. */
+  readonly live: HTMLElement
+  /** The soft glow under the bristles. */
+  readonly glow: HTMLElement | null
 }
 
-const fade = ["opacity", "filter", "transform"].map((p) => `${p} ${REVEAL_MS}ms ${REVEAL_EASE}`).join(", ")
-
-const flatStyle: CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  pointerEvents: "none",
-  transition: fade,
-}
-
-const liveStyle: CSSProperties = {
-  position: "absolute",
-  inset: 0,
-  opacity: 0,
-  filter: "blur(10px)",
-  transform: "scale(0.96)",
-  transition: fade,
-}
-
-const glowStyle: CSSProperties = {
-  position: "absolute",
-  left: "44%",
-  bottom: 24,
-  width: 70,
-  height: 12,
-  marginLeft: -35,
-  borderRadius: "50%",
-  background: "radial-gradient(closest-side, rgba(255, 59, 48, 0.2), transparent)",
-  filter: "blur(4px)",
-  pointerEvents: "none",
-}
-
-const useBrushControls = () => useSyncExternalStore(brushControls.subscribe, brushControls.get, brushControls.getServerSnapshot)
-
-export function Brush3D() {
-  const values = useBrushControls()
-  const applyRef = useRef<(values: BrushValues) => void>(null)
-  const hostRef = useRef<HTMLDivElement>(null)
-  const flatRef = useRef<HTMLDivElement>(null)
-  const liveRef = useRef<HTMLDivElement>(null)
-  const glowRef = useRef<HTMLDivElement>(null)
-  const [failed, setFailed] = useState(false)
-
-  useEffect(() => {
-    const host = hostRef.current
-    const flat = flatRef.current
-    const live = liveRef.current
-    if (!host || !flat || !live) return
-
+/**
+ * Starts the brush in `nodes`. Returns null when WebGL is not available, else the function that
+ * stops it and frees every GPU resource. The knob values apply as they change.
+ */
+export function startBrush({ host, flat, live, glow: glowNode }: BrushNodes): (() => void) | null {
     let renderer: THREE.WebGLRenderer
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" })
     } catch {
-      setFailed(true)
-      return
+      return null
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.toneMapping = THREE.NeutralToneMapping
@@ -728,7 +672,7 @@ export function Brush3D() {
     const ro = new ResizeObserver(resize)
     let pixelScale = 1
 
-    applyRef.current = (v) => {
+    const apply = (v: BrushValues) => {
       const finish = FINISHES[v.handle]
       metal.color.setHex(finish.color)
       metal.roughness = v.handleRough
@@ -754,7 +698,14 @@ export function Brush3D() {
         resize()
       }
     }
-    applyRef.current(brushControls.get())
+    // Dev server only: the knobs change the look live, and the scale knob scales the box.
+    const applyKnobs = () => {
+      const v = brushControls.get()
+      apply(v)
+      host.style.transform = v.scale === 1 ? "" : `scale(${v.scale})`
+    }
+    applyKnobs()
+    const unsubscribe = brushControls.subscribe(applyKnobs)
     ro.observe(host)
 
     const frame = (now: number) => {
@@ -824,7 +775,7 @@ export function Brush3D() {
       }
       drops.update(dt)
 
-      const glow = glowRef.current
+      const glow = glowNode
       if (glow) {
         const lift = Math.min(1, hop * 2.5)
         glow.style.opacity = String(1 - lift * 0.6)
@@ -842,7 +793,7 @@ export function Brush3D() {
 
     const io = new IntersectionObserver(([entry]) => {
       const was = visible
-      visible = entry.isIntersecting && !document.hidden
+      visible = (entry?.isIntersecting ?? false) && !document.hidden
       if (visible && !was) {
         last = performance.now()
         nextFlick = Math.max(nextFlick, last + 600)
@@ -897,8 +848,20 @@ export function Brush3D() {
     canvas.addEventListener("pointerup", onUp)
     canvas.addEventListener("pointercancel", onUp)
 
+    // Hover the brush for the ⚙ knobs chip, or press 1–5 for a finish (dev server only).
+    const detachKnobs = brushControls.enabled ? brushControls.attach(host) : () => {}
+    let detachSwitcher: (() => void) | undefined
+    let disposed = false
+    if (import.meta.env.DEV && brushControls.enabled)
+      void import("knobs/panel").then(({ attachVariantSwitcher }) => {
+        if (!disposed) detachSwitcher = attachVariantSwitcher(host, brushControls)
+      })
+
     return () => {
-      applyRef.current = null
+      disposed = true
+      detachKnobs()
+      detachSwitcher?.()
+      unsubscribe()
       cancelAnimationFrame(raf)
       clearTimeout(revealTimer)
       visible = false
@@ -920,37 +883,4 @@ export function Brush3D() {
       renderer.dispose()
       canvas.remove()
     }
-  }, [])
-
-  useEffect(() => applyRef.current?.(values), [values])
-
-  useEffect(() => {
-    const host = hostRef.current
-    if (!host || !brushControls.enabled) return
-    const detach = brushControls.attach(host)
-    let detachSwitcher: (() => void) | undefined
-    let disposed = false
-    if (import.meta.env.DEV)
-      void import("knobs/panel").then(({ attachVariantSwitcher }) => {
-        if (!disposed) detachSwitcher = attachVariantSwitcher(host, brushControls)
-      })
-    return () => {
-      disposed = true
-      detach()
-      detachSwitcher?.()
-    }
-  }, [failed])
-
-  if (failed) return <BrushFallback />
-
-  return (
-    <div ref={hostRef} style={values.scale === 1 ? hostStyle : { ...hostStyle, transform: `scale(${values.scale})` }} role="img" aria-label="Scrawl">
-      <div ref={flatRef} style={flatStyle}>
-        <BrushIcon />
-      </div>
-      <div ref={liveRef} style={liveStyle}>
-        <div ref={glowRef} style={glowStyle} />
-      </div>
-    </div>
-  )
 }
