@@ -4,16 +4,13 @@ import { Command, Component, Mount, Subscription, UiSchema } from "@effect/ui"
 import { Html, HtmlSubscription } from "@effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { Anchors, ControlSound, Mode, PenPoint, UserStroke } from "../domain/Demo.ts"
-import { MacWindow, PhoneMirror } from "./apps"
 import { runClock } from "./clock"
-import { AttachInkSheen, FillGlassFilter, MeasureStage, PrepareDemo, TrackPen, TrackScrub } from "./DemoMounts"
+import { FillGlassFilter, MeasureStage, PrepareDemo, TrackPen, TrackScrub } from "./DemoMounts"
 import { exposeHook } from "./hook"
-import { INK_SHADOW, inkPath } from "./ink"
 import { motion, motionControls } from "./motion"
-import { AGENT, BEATS, buildScript, cursorAt, INK, type Script, STAGE, T } from "./script"
+import { BEATS, type Script, scriptFor, STAGE, T } from "./script"
 import { Sfx } from "./Sounds"
-import { Caption, Cursor, EdgeGlow, fixState, Ink, Island, Keys, MenuBar, phoneLive, px, Ripples, terminalActive } from "./stage"
-import { Terminal } from "./terminal"
+import { StageLive } from "./StageLiveLazy"
 
 /* ---------- messages and commands ---------- */
 
@@ -103,17 +100,6 @@ const DemoModel = Schema.Struct({
 type DemoModel = typeof DemoModel.Type
 
 const DemoDef = Html.component({ name: "Demo", model: DemoModel, message: DemoMessage })
-
-// The script follows the measured layout; one per mode and measurement.
-const scripts = new WeakMap<Anchors, Map<string, Script>>()
-const scriptFor = (mode: Mode, anchors: Anchors | null): Script | null => {
-  if (anchors === null) return null
-  let byMode = scripts.get(anchors)
-  if (byMode === undefined) scripts.set(anchors, (byMode = new Map()))
-  let script = byMode.get(mode)
-  if (script === undefined) byMode.set(mode, (script = buildScript(mode, anchors)))
-  return script
-}
 
 const beatIndex = (t: number) => {
   let i = 0
@@ -307,46 +293,9 @@ const Controls = (h: Html.H<DemoMessage>, model: DemoModel) => {
 const GlassFilter = (h: Html.H<DemoMessage>, lens: string) =>
   h.svg.class("liquid-glass-defs").attr("aria-hidden", "true").onMount(FillGlassFilter({ lens }))
 
-const UserInk = <M>(h: Html.H<M>, _key: "user-ink", user: ReadonlyArray<UserStroke>) =>
-  h.svg
-    .class("ink")
-    .attr("viewBox", `0 0 ${STAGE.w} ${STAGE.h}`)
-    .style({ filter: INK_SHADOW.filter })
-    .children(user.map((s, i) => h.lazy(StrokePath, s, i)))
-
-const StrokePath = <M>(h: Html.H<M>, s: UserStroke, i: number) =>
-  h.path.key(String(i)).attr("d", inkPath(s.points, 4.5, 0.5) || undefined).attr("fill", INK)
-
-const StageLive = (h: Html.H<DemoMessage>, model: DemoModel, script: Script | null) => {
-  const { t, mode } = model
-  const look = motion()
-  const fix = fixState(t)
-  const cursor = script ? cursorAt(script, t) : null
-  const overTerminal =
-    !!cursor && cursor.at[0] > AGENT.x && cursor.at[0] < AGENT.x + AGENT.w && cursor.at[1] > AGENT.y + 28 && cursor.at[1] < AGENT.y + AGENT.h
-  return h.div.class("stage-live").children(
-    MenuBar(h, t),
-    mode === "mac" ? MacWindow(h, fix, look.sheen, terminalActive(t)) : PhoneMirror(h, fix, look.sheen, phoneLive(t)),
-    script && Terminal(h, t, mode, script),
-    EdgeGlow(h, t),
-    script && Ink(h, t, script),
-    script && Caption(h, t, script),
-    Keys(h, t, mode),
-    Island(h, t, mode),
-    script && Ripples(h, t, script),
-    model.user.length > 0 && h.lazy(UserInk, "user-ink", model.user),
-    h.canvas
-      .class("stage-gpu-canvas")
-      .attr("aria-hidden", "true")
-      .onMount(AttachInkSheen({ t, intensity: look.inkSheen, script })),
-    cursor && Cursor(h, cursor, overTerminal && t >= T.promptClick - 400 && t < T.paste + 120),
-  )
-}
-
 const DemoView = DemoDef.view((h, model) => {
   const { mode, sound, started, playing, t, lens } = model
   const look = motion()
-  const script = scriptFor(mode, model.anchors)
   const ended = started && !playing && t >= T.end - 50
   const other: Mode = mode === "mac" ? "iphone" : "mac"
   const drawing = model.shiftDown || model.drawMode
@@ -384,21 +333,21 @@ const DemoView = DemoDef.view((h, model) => {
         .children(
           h.div
             .class("stage wallpaper")
-            .style({ width: px(STAGE.w), height: px(STAGE.h), transform: `scale(${model.scale})` })
+            .style({ width: `${STAGE.w}px`, height: `${STAGE.h}px`, transform: `scale(${model.scale})` })
             .attr("aria-hidden", "true")
             .attr("inert", "")
             .onMount(
-              MeasureStage({ mode, broken: t < T.fix[0], ready: model.ready }).pipe(
-                Mount.map((e) =>
-                  e._tag === "Scaled"
-                    ? DemoMessage.ScaledStage({ scale: e.scale })
-                    : e._tag === "Reached"
-                      ? DemoMessage.ReachedStage()
-                      : DemoMessage.MeasuredAnchors({ anchors: e.anchors }),
-                ),
+              MeasureStage().pipe(
+                Mount.map((e) => (e._tag === "Scaled" ? DemoMessage.ScaledStage({ scale: e.scale }) : DemoMessage.ReachedStage())),
               ),
             )
-            .children(model.ready && StageLive(h, model, script)),
+            .children(
+              model.ready &&
+                StageLive(h, {
+                  props: { t, mode, anchors: model.anchors, user: model.user, tuned: model.tuned },
+                  onEmit: { MeasuredAnchors: ({ anchors }) => DemoMessage.MeasuredAnchors({ anchors }) },
+                }),
+            ),
           !started &&
             h.button
               .class("stage-play liquid-glass")
@@ -534,6 +483,7 @@ export const DemoNoDeps = DemoDef.make({
   view: DemoView,
   subscriptions: ({ model }) => {
     const script = scriptFor(model.mode, model.anchors)
+    const knobs = motionControls
     return [
       model.playing &&
         Subscription.direct<{ readonly t: number; readonly mode: Mode; readonly sound: boolean; readonly script: Script | null }, DemoMessage>(
@@ -559,9 +509,9 @@ export const DemoNoDeps = DemoDef.make({
             play: () => controls.emit(DemoMessage.RequestedPlay()),
           }),
       ),
-      motionControls.enabled &&
+      knobs?.enabled &&
         Subscription.direct<null, DemoMessage>("WatchMotionKnobs", undefined, null, (_, controls) =>
-          motionControls.subscribe(() => controls.emit(DemoMessage.TunedMotion())),
+          knobs.subscribe(() => controls.emit(DemoMessage.TunedMotion())),
         ),
       HtmlSubscription.onDocument("keydown", ({ shift }) => (shift && !model.shiftDown ? DemoMessage.PressedShift() : undefined)),
       HtmlSubscription.onDocument("keyup", ({ shift }) => (!shift && model.shiftDown ? DemoMessage.ReleasedShift() : undefined)),

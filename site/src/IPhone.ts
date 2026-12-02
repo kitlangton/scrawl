@@ -1,6 +1,7 @@
 // The iPhone section: mirroring a cabled iPhone, and ScrawlKit inside an iOS app.
 import type { View } from "@effect/ui"
-import type { Html } from "@effect/ui/html"
+import { Html } from "@effect/ui/html"
+import { Schema } from "effect"
 
 const Screen = <M, C extends View.Children<M>>(h: Html.H<M>, children: C) =>
   h.div.class("ip-bezel").children(
@@ -57,23 +58,32 @@ const ScrawlKitVisual = <M>(h: Html.H<M>) =>
     ),
   )
 
-export const IPhoneSection = <M>(h: Html.H<M>) =>
-  h.section.attr("id", "iphone").class("iphone-section").children(
-    h.h2("iPhone"),
-    h.div.class("feature-cards").children(
-      h.article.class("feature-card").children(
-        MirrorVisual(h),
-        h.div.class("feature-copy").children(
-          h.h3("Plug it into your Mac"),
-          h.p("Your iPhone’s screen appears in a window on the Mac, and you talk and draw over it as it records."),
+// A component, so the page can load it from a chunk of its own.
+export const IPhone = Html.component({
+  name: "IPhone",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: {},
+  view: (h) =>
+    h.section.attr("id", "iphone").class("iphone-section").children(
+      h.h2("iPhone"),
+      h.div.class("feature-cards").children(
+        h.article.class("feature-card").children(
+          MirrorVisual(h),
+          h.div.class("feature-copy").children(
+            h.h3("Plug it into your Mac"),
+            h.p("Your iPhone’s screen appears in a window on the Mac, and you talk and draw over it as it records."),
+          ),
         ),
-      ),
-      h.article.class("feature-card").children(
-        ScrawlKitVisual(h),
-        h.div.class("feature-copy").children(
-          h.h3("Record inside your own app"),
-          h.p("Add ScrawlKit to your iOS app to record on the phone itself, with every tap and swipe drawn on the frames."),
+        h.article.class("feature-card").children(
+          ScrawlKitVisual(h),
+          h.div.class("feature-copy").children(
+            h.h3("Record inside your own app"),
+            h.p("Add ScrawlKit to your iOS app to record on the phone itself, with every tap and swipe drawn on the frames."),
+          ),
         ),
       ),
     ),
-  )
+})

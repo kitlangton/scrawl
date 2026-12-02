@@ -14,6 +14,20 @@ const DevLive = import.meta.env.DEV
   ? (await import("@effect/ui-devtools")).DevTools.layer({ server: "http://127.0.0.1:4774" })
   : Layer.empty
 
+// The sections below the demo, and the brush, load from chunks of their own. A browser can keep a
+// failed chunk request and fail each later load of it, so a failed load reloads the page, at most
+// once in 10 s so a chunk that stays broken can't loop.
+window.addEventListener("vite:preloadError", () => {
+  try {
+    const last = Number(sessionStorage.getItem("preload-reload") ?? 0)
+    if (Date.now() - last < 10_000) return
+    sessionStorage.setItem("preload-reload", String(Date.now()))
+  } catch {
+    return
+  }
+  window.location.reload()
+})
+
 const root = document.getElementById("root")!
 const state = document.getElementById("state")?.textContent
 const Main = state ? HtmlHydrate.hydrate(App, {}, root, JSON.parse(state) as Renderer.State) : BrowserHost.mount(App, {}, root)

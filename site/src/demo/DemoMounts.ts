@@ -5,11 +5,12 @@
 import { Mount } from "@effect/ui"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Anchors, Mode, type PenPoint } from "../domain/Demo.ts"
-import { afterLoad, afterLoadNear } from "../idle"
+import { afterLoad, afterLoadNear, onLoaded, sectionsWanted } from "../idle"
 import { fillGlassFilter, lensDataUrl, watchPresses } from "./glass"
 import { measureAnchors, sameAnchors } from "./measure"
 import { type Script, STAGE } from "./script"
 import * as sfx from "./sfx"
+import { StageLive } from "./StageLiveLazy"
 
 const ScriptArg = Schema.NullOr(Schema.declare((u: unknown): u is Script => typeof u === "object" && u !== null))
 
@@ -114,36 +115,45 @@ export const TrackScrub = Mount.makeStream("TrackScrub", {}, (node: HTMLElement)
 
 /* ---------- the stage ---------- */
 
-export type StageEvent =
-  | { readonly _tag: "Scaled"; readonly scale: number }
-  | { readonly _tag: "Reached" }
-  | { readonly _tag: "Measured"; readonly anchors: Anchors }
+export type StageEvent = { readonly _tag: "Scaled"; readonly scale: number } | { readonly _tag: "Reached" }
 
 /**
- * Follows the stage: its scale to the width of the box around it, the first time it comes near
- * the viewport after load, and where the broken card's badge, button row and title sit. The
- * strokes target the broken layout, so it measures only while nothing has been fixed.
+ * Follows the stage: its scale to the width of the box around it, and the first time it comes
+ * near the viewport after load.
  */
-export const MeasureStage = Mount.makeStream(
-  "MeasureStage",
-  { args: { mode: Mode, broken: Schema.Boolean, ready: Schema.Boolean } },
+export const MeasureStage = Mount.makeStream("MeasureStage", {}, (node: HTMLElement) =>
+  Stream.callback<StageEvent>(
+    Effect.fnUntraced(function* (queue) {
+      const wrap = node.parentElement ?? node
+      const scale = (width: number) => {
+        if (width > 0) Queue.offerUnsafe(queue, { _tag: "Scaled", scale: width / STAGE.w })
+      }
+      scale(wrap.clientWidth)
+      const ro = new ResizeObserver(([entry]) => scale(entry?.contentRect.width ?? 0))
+      yield* Effect.acquireRelease(
+        Effect.sync(() => ro.observe(wrap)),
+        () => Effect.sync(() => ro.disconnect()),
+      )
+      yield* Effect.acquireRelease(
+        Effect.sync(() => afterLoadNear(wrap, () => Queue.offerUnsafe(queue, { _tag: "Reached" }))),
+        (cancel) => Effect.sync(cancel),
+      )
+    }),
+  ),
+)
+
+/**
+ * Where the broken card's badge, button row and title sit on the stage, measured on the stage's
+ * live layer once it has rendered. The strokes target the broken layout, so it measures only while
+ * nothing has been fixed.
+ */
+export const MeasureAnchors = Mount.makeStream(
+  "MeasureAnchors",
+  { args: { mode: Mode, broken: Schema.Boolean } },
   (node: HTMLElement, args, changes) =>
-    Stream.callback<StageEvent>(
+    Stream.callback<Anchors>(
       Effect.fnUntraced(function* (queue) {
-        const wrap = node.parentElement ?? node
-        const scale = (width: number) => {
-          if (width > 0) Queue.offerUnsafe(queue, { _tag: "Scaled", scale: width / STAGE.w })
-        }
-        scale(wrap.clientWidth)
-        const ro = new ResizeObserver(([entry]) => scale(entry?.contentRect.width ?? 0))
-        yield* Effect.acquireRelease(
-          Effect.sync(() => ro.observe(wrap)),
-          () => Effect.sync(() => ro.disconnect()),
-        )
-        yield* Effect.acquireRelease(
-          Effect.sync(() => afterLoadNear(wrap, () => Queue.offerUnsafe(queue, { _tag: "Reached" }))),
-          (cancel) => Effect.sync(cancel),
-        )
+        const stage = node.parentElement ?? node
         let current = args
         let last: Anchors | null = null
         const measure = () => {
@@ -152,11 +162,13 @@ export const MeasureStage = Mount.makeStream(
           const actions = node.querySelector(".actions")
           const title = node.querySelector(".card-title")
           if (!badge || !actions || !title) return
-          const next = measureAnchors(node, badge, actions, title)
+          const next = measureAnchors(stage, badge, actions, title)
           if (last && sameAnchors(last, next)) return
           last = next
-          Queue.offerUnsafe(queue, { _tag: "Measured", anchors: next })
+          Queue.offerUnsafe(queue, next)
         }
+        measure()
+        void document.fonts?.ready.then(measure)
         yield* Stream.runForEach(changes, (next) =>
           Effect.sync(() => {
             current = next
@@ -268,14 +280,18 @@ export const AttachInkSheen = Mount.makeStream(
 /* ---------- the demo as a whole ---------- */
 
 /**
- * Readies the demo: the glass lens (null where the browser can't use it), the pressed look of the
- * glass buttons, and the audio. A press on one of the demo's controls unlocks WebAudio inside the
+ * Readies the demo: the glass lens just after the load event (null where the browser can't use it),
+ * the pressed look of the glass buttons, and the audio. A press on one of the demo's controls unlocks WebAudio inside the
  * gesture, as Safari needs, and the narration preloads once the page is idle.
  */
 export const PrepareDemo = Mount.makeStream("PrepareDemo", {}, (node: HTMLElement) =>
   Stream.callback<string | null>(
     Effect.fnUntraced(function* (queue) {
-      Queue.offerUnsafe(queue, lensDataUrl())
+      // The lens is drawn on a canvas, so it waits for the load event and stays off the first load.
+      yield* Effect.acquireRelease(
+        Effect.sync(() => onLoaded(() => Queue.offerUnsafe(queue, lensDataUrl()))),
+        (cancel) => Effect.sync(cancel),
+      )
       yield* Effect.acquireRelease(Effect.sync(watchPresses), (detach) => Effect.sync(detach))
       const unlock = (e: PointerEvent | MouseEvent) => {
         const target = e.target as Element | null
@@ -284,7 +300,11 @@ export const PrepareDemo = Mount.makeStream("PrepareDemo", {}, (node: HTMLElemen
       yield* listen(node, "pointerdown", unlock, { capture: true })
       yield* listen(node, "click", unlock, { capture: true })
       yield* Effect.acquireRelease(
-        Effect.sync(() => afterLoad(() => sfx.preloadNarration())),
+        Effect.sync(() => {
+          // The stage's chunk loads with the page's other sections, ahead of the brush's larger chunk.
+          void sectionsWanted().then(() => StageLive.preload())
+          return afterLoad(() => sfx.preloadNarration())
+        }),
         (cancel) =>
           Effect.sync(() => {
             cancel()
