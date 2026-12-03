@@ -45,6 +45,22 @@
       "docs": ["README.md#links-macos"]
     },
     {
+      "id": "browse",
+      "group": "start",
+      "name": "Record a web page (scrawl browse)",
+      "says": "scrawl browse URL opens the page in a WebKit window. Record films the page with your voice and ⇧ ink; Element and Region pick parts of it. The capture names each element clicked, drawn on or picked by selector, text, component and source file, read from the page's own source maps.",
+      "status": "main",
+      "platforms": ["mac"],
+      "added": "2026-11-28",
+      "shortcuts": [
+        { "keys": "⇧⌘R", "does": "Start or stop recording the page" },
+        { "keys": "⇧⌘E", "does": "Pick elements: hover to highlight, click to pick" },
+        { "keys": "⇧⌘D", "does": "Pick a region: drag over the page" },
+        { "keys": "⇧", "does": "While recording, hold to draw on the page" }
+      ],
+      "docs": ["docs/capture.md#browser-scrawl-browse", "README.md#usage"]
+    },
+    {
       "id": "switch-chips",
       "group": "start",
       "name": "Switch target as it starts",

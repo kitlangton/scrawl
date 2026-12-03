@@ -16,6 +16,8 @@
 //   scrawl-helper permission-panel --permission P [--from X,Y,W,H]   drag-to-allow card (PermissionPanel.swift)
 //   scrawl-helper onboarding [--shortcut L] [--render DIR]   the welcome window (Onboarding.swift)
 //   scrawl-helper settings [--pane P] [--render DIR]         the Settings window (Settings.swift)
+//   scrawl-helper browse --url URL --out-dir DIR --script FILE [--microphone UID]   a WebKit window that records the page (Browser.swift)
+//   scrawl-helper source-maps TIMELINE.json [SCRIPT_URL…]   fill in a browse timeline's source files (SourceMaps.swift)
 //
 // Every timestamp in the output is integer milliseconds. Scrawl drives the long-running
 // `mirror` command over stdin (`stop`, `cancel`) and reads its events from stdout.
@@ -163,11 +165,24 @@ case "playback-volume":
   runPlaybackVolume(arguments: Array(arguments.dropFirst()))
 case "settings":
   SettingsWindow.run(arguments: arguments)
+case "browse":
+  Browser.run(arguments: arguments)
+case "source-maps":
+  // A browse timeline with its elements' sources filled in, for testing SourceMaps.swift.
+  guard arguments.count >= 2, let data = FileManager.default.contents(atPath: arguments[1]),
+    let timeline = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+  else { fail("source-maps needs TIMELINE.json [SCRIPT_URL…]") }
+  runAsync {
+    let resolved = await SourceMaps().resolved(
+      timeline, scripts: Array(arguments.dropFirst(2)), cookies: [], deadline: Date().addingTimeInterval(20))
+    let out = try JSONSerialization.data(withJSONObject: resolved, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+    FileHandle.standardOutput.write(out + Data("\n".utf8))
+  }
 case "qr":
   guard arguments.count >= 2, let qr = renderQR(arguments[1]) else {
     fail("qr needs a text argument")
   }
   emit(["qr": qr])
 default:
-  fail("usage: scrawl-helper devices|mirror|transcribe|transcribe-stream|speech-model|frames|audio|probe|export|shrink|permission-panel|permissions|sck-probe|onboarding|settings|qr …")
+  fail("usage: scrawl-helper devices|mirror|transcribe|transcribe-stream|speech-model|frames|audio|probe|export|shrink|permission-panel|permissions|sck-probe|onboarding|settings|browse|qr …")
 }

@@ -1,6 +1,8 @@
 mod agent_context;
 mod audio;
 mod autocrop;
+#[cfg(target_os = "macos")]
+mod browse;
 // Windows looks elements up through UI Automation (`win/uia.rs`); other systems have no lookup.
 mod autocrop_lab;
 #[cfg_attr(
@@ -258,6 +260,19 @@ enum Command {
         /// Output `.scrawl` bundle directory.
         #[arg(long)]
         out: Option<PathBuf>,
+    },
+    /// Open URL in a WebKit window that records the page: Record films it with your voice, ⇧
+    /// draws, Element and Region pick parts of it. Each recording becomes a bundle naming the
+    /// elements (selector, text, component, source files from the page's source maps).
+    Browse {
+        /// The page to open (`localhost:5173`, `example.com`, a full URL or a file path).
+        url: String,
+        /// Don't copy each capture to the clipboard.
+        #[arg(long)]
+        no_clipboard: bool,
+        /// Open the window behind, leaving the terminal in front.
+        #[arg(long)]
+        background: bool,
     },
     /// Build a bundle from a ScrawlKit in-app recording (`.mp4` + timeline `.json`).
     Import {
@@ -1693,6 +1708,21 @@ fn main() -> Result<()> {
             )?;
             print!("{summary}");
             Ok(())
+        }
+        Command::Browse {
+            url,
+            no_clipboard,
+            background,
+        } => {
+            #[cfg(target_os = "macos")]
+            {
+                browse::run(&url, !no_clipboard, background)
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = (url, no_clipboard, background);
+                anyhow::bail!("scrawl browse is macOS only for now")
+            }
         }
         Command::Import {
             recording,
