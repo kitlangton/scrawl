@@ -7,15 +7,7 @@
 //!    that directory's git root, and the most recently active root session in it.
 //! 3. Otherwise nothing: the capture stays on the clipboard.
 //!
-//! With `"experiments": {"smartRouting": true}`, [`smart`] decides instead, from clues
-//! [`look`] gathers (`docs/10-system-design/50-routing-and-delivery`).
-
-pub mod look;
-pub mod served;
-pub mod smart;
-
-/// The experiment that routes Mac captures with [`smart`] (`handoff::experiment`).
-pub const SMART_ROUTING: &str = "smartRouting";
+//! See `docs/10-system-design/50-routing-and-delivery`.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -301,6 +293,11 @@ pub fn project_root(dir: &Path) -> (PathBuf, bool) {
     (dir.to_path_buf(), false)
 }
 
+/// The home folder or `/`: too broad to name one project.
+fn is_home_or_root(path: &Path) -> bool {
+    path == Path::new("/") || dirs::home_dir().is_some_and(|home| path == home)
+}
+
 /// The most recently active open root session for `root`. Inside a repository a session in any
 /// folder of it counts; outside one, only a session in that very folder, so a server started
 /// from the home folder doesn't claim every session.
@@ -314,7 +311,7 @@ pub fn session_for_directory(
     whole_tree: bool,
 ) -> Result<Option<OpenCodeSession>> {
     use crate::handoff::{ROOT_SEARCH_PAGES, Scan, find_root_session, query_escape};
-    if smart::is_home_or_root(root) {
+    if is_home_or_root(root) {
         return Ok(None);
     }
     let directory = format!("&directory={}", query_escape(&root.to_string_lossy()));
@@ -459,134 +456,6 @@ pub fn route_capture(
             None
         }
     }
-}
-
-/// Smart routing's first half for a capture that just finished: the tab, terminal and sessions,
-/// or `None` when routing is off.
-pub fn look_capture(
-    front_bundle_id: Option<&str>,
-    target_bundle_id: Option<&str>,
-) -> Option<look::Live> {
-    routing_enabled()
-        .then(|| look::look_live(front_bundle_id, target_bundle_id, &look::Senses::default()))
-}
-
-/// Smart routing's second half, once the bundle is built: decides, saves the evidence beside
-/// the bundle (`RECORD`), and logs the outcome.
-pub fn judge_capture(
-    dir: &Path,
-    bundle: &ScrawlBundle,
-    live: look::Live,
-) -> (smart::Judgement, Option<String>) {
-    let url = live.url.clone().map(String::from);
-    if let Some(error) = &live.error {
-        scrawl_log(format!("routing: {error}"));
-    }
-    let evidence = look::evidence_for(bundle, dir, live);
-    let judgement = smart::decide(&evidence, smart::Policy::Weigh);
-    if let Err(err) = write_record(dir, &evidence, &judgement) {
-        scrawl_log(format!("routing: couldn't save {RECORD}: {err:#}"));
-    }
-    let outcome = match &judgement.decision {
-        smart::Decision::Send { to, .. } => {
-            format!("send to {} ({})", to.candidate.label(), to.candidate.id)
-        }
-        smart::Decision::Offer { choices } => format!(
-            "offer {}",
-            choices
-                .iter()
-                .map(|c| c.candidate.label())
-                .collect::<Vec<_>>()
-                .join(" or ")
-        ),
-        smart::Decision::Keep { reason } => format!("clipboard only: {reason}"),
-    };
-    scrawl_log(format!(
-        "routing (smart): {} clues, {} sessions → {outcome}",
-        evidence.clues.len(),
-        evidence.candidates.len()
-    ));
-    (judgement, url)
-}
-
-/// `scrawl route --explain`: what smart routing sees for a bundle and what it decides, beside
-/// what the ladder (smart routing off) does. Read-only.
-pub fn explain_bundle(bundle: &Path, url: Option<&str>) -> Result<String> {
-    use std::fmt::Write as _;
-    let dir = crate::handoff::resolve_bundle_dir(bundle)?;
-    let (_, loaded) = crate::handoff::load_bundle(&dir)?;
-    let (evidence, error, replayed) =
-        look::evidence_for_bundle(&dir, &loaded, url, &look::Senses::default());
-    let judgement = smart::decide(&evidence, smart::Policy::Weigh);
-    let mut out = String::new();
-    let target = &loaded.target;
-    let _ = writeln!(
-        out,
-        "Capture   {} · {}{} · {}:{:02}",
-        dir.file_name()
-            .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
-        target.app.as_deref().unwrap_or("?"),
-        target
-            .window_title
-            .as_deref()
-            .map(|t| format!(" “{t}”"))
-            .unwrap_or_default(),
-        loaded.duration_ms / 60_000,
-        loaded.duration_ms / 1000 % 60
-    );
-    let recorded = || loaded.destination.as_ref().and_then(|d| d.url.clone());
-    let tab = url
-        .and_then(WholeUrl::new)
-        .or_else(|| recorded().map(WholeUrl::from));
-    if replayed {
-        let _ = writeln!(
-            out,
-            "Evidence  saved at capture time ({RECORD}); the bundle's clues read again with today's rules"
-        );
-    } else {
-        let _ = writeln!(
-            out,
-            "Evidence  gathered now: sessions as they are today{}",
-            if tab.is_none() {
-                "; no tab URL (pass --url)"
-            } else {
-                ""
-            }
-        );
-    }
-    if let Some(error) = error {
-        let _ = writeln!(out, "Warning   {error}");
-    }
-    out.push_str(&smart::explain(&evidence, &judgement));
-    let today = match &tab {
-        Some(tab) => match route_tab(tab, &Hooks::default()) {
-            Ok(dest) => format!("send to {} ({}) via {}", dest.title, dest.session, dest.via),
-            Err(reason) => format!("clipboard only: {reason}"),
-        },
-        None => "clipboard only: not a browser tab".into(),
-    };
-    let _ = writeln!(out, "Flag off  {today}");
-    Ok(out)
-}
-
-/// The evidence and decision behind a capture's routing, saved beside it so
-/// `scrawl route --explain` replays the same decision.
-pub const RECORD: &str = "routing.json";
-
-pub fn write_record(
-    dir: &Path,
-    evidence: &smart::Evidence,
-    judgement: &smart::Judgement,
-) -> Result<()> {
-    let body = serde_json::json!({ "evidence": evidence, "decision": judgement.decision });
-    std::fs::write(dir.join(RECORD), serde_json::to_vec_pretty(&body)?)?;
-    Ok(())
-}
-
-pub fn read_record(dir: &Path) -> Option<smart::Evidence> {
-    let value: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(dir.join(RECORD)).ok()?).ok()?;
-    serde_json::from_value(value.get("evidence")?.clone()).ok()
 }
 
 /// Writes `dest` into the bundle's `scrawl.json` and `summary.md`.
@@ -811,20 +680,19 @@ mod tests {
         let mut requests = 0;
         let mut api = within(slow, budget);
         let started = Instant::now();
-        let result = crate::routing::look::read_candidates(
+        let result = session_for_directory(
             &mut |path: &str| {
                 requests += 1;
                 api(path)
             },
-            &[PathBuf::from("/p/app"), PathBuf::from("/p/other")],
-            &[],
-            look::SESSION_PAGES,
+            Path::new("/p/app"),
+            true,
         );
         assert!(result.is_err());
-        // Two pages answer, the first folder's read gets the last 100 ms and fails, and the
-        // second is never asked: 500 ms, not the 800 ms four requests take.
+        // The exact folder and the first page of the scan answer, the second page gets the last
+        // 100 ms and fails, and the third is never asked: 500 ms, not the 800 ms four take.
         let took = started.elapsed();
-        assert!((2..4).contains(&requests), "{requests}");
+        assert_eq!(requests, 3);
         assert!(took < Duration::from_millis(700), "{took:?}");
 
         // A server that answers in time routes as usual.
@@ -935,16 +803,6 @@ mod tests {
             let stored = std::fs::read_to_string(dir.join(file)).unwrap();
             assert!(!stored.contains("SECRET-MARKER"), "{file}: {stored}");
         }
-        // The evidence beside the bundle (`routing.json`).
-        let evidence = smart::Evidence {
-            url: Some(tab.into()),
-            ..smart::Evidence::default()
-        };
-        let judgement = smart::decide(&evidence, smart::Policy::Weigh);
-        write_record(&dir, &evidence, &judgement).unwrap();
-        let stored = std::fs::read_to_string(dir.join(RECORD)).unwrap();
-        assert!(!stored.contains("SECRET-MARKER"), "{stored}");
-        assert!(stored.contains("http://localhost:5173/page"), "{stored}");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

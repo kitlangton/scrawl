@@ -60,7 +60,7 @@ Routing rules:
 
 **Tier 3, before a release or a big merge:** all of the above, and `cargo test --locked -- --ignored` for the benchmarks and the live tests on a Mac that allows them (see Safety and recovery).
 
-**Keeper tests:** every test whose name starts with `privacy_`, and each test of `src/privacy.rs`, `src/routing/smart.rs` and `src/handoff.rs` config writes (mode 0600, other keys kept). A prune must keep them, test by test.
+**Keeper tests:** every test whose name starts with `privacy_`, and each test of `src/privacy.rs` and `src/handoff.rs` config writes (mode 0600, other keys kept). A prune must keep them, test by test.
 
 **Known failures on main:**
 - `cargo test`: `command_transcriber::tests::a_program_that_closes_stdout_and_keeps_running_is_killed_at_the_deadline` fails in the full parallel run (the pid file is missing) and passes alone.
@@ -81,7 +81,7 @@ The docs are a Docs System corpus in `docs/` (`codecaine.docs.json`): Foundation
 | Transcription (Deepgram, SpeechAnalyzer, Hex, command) | `src/transcribe.rs`, `src/deepgram.rs`, `src/hex.rs`, `src/command_transcriber.rs`, `src/speech_model.rs`, `src/live_transcribe.rs` | `docs/10-system-design/35-transcription` |
 | App state: what clicks and marks land on, app shots (`scrawl appshot`), and the privacy policy every stored string goes through | `src/ax.rs`, `src/appshot.rs`, `src/privacy.rs`, `src/agent_context.rs`, `src/page.rs` | `docs/10-system-design/40-app-state-and-privacy` |
 | Onboarding, permissions, Settings, command-line tool and agent skill | `src/onboarding.rs`, `src/settings.rs`, `src/command_line.rs`, `helper/Onboarding.swift`, `helper/PermissionPanel.swift`, `helper/Settings.swift` | `docs/10-system-design/70-onboarding-and-settings` |
-| Dev-site routing, smart routing, delivery and `sdk.js` | `src/routing.rs`, `src/routing/`, `src/delivery.rs`, `src/web.rs`, `src/sdk.js` | `docs/10-system-design/50-routing-and-delivery` |
+| Dev-site routing, delivery and `sdk.js` | `src/routing.rs`, `src/delivery.rs`, `src/web.rs`, `src/sdk.js` | `docs/10-system-design/50-routing-and-delivery` |
 | iPhone capture, ScrawlKit ingest and `scrawl serve` | `src/phone.rs`, `src/ingest_http.rs`, `Sources/ScrawlKit/`, `helper/` | `docs/10-system-design/60-iphone-and-scrawlkit` |
 | Capsule motion, the pill lab, tuning | `src/ui/lab.rs`, `src/ui/motion.rs`, `perf/pill/` | `docs/10-system-design/85-capsule-motion` |
 | Video export, retention and shrinking | `src/export/`, `src/retention.rs`, `helper/Export.swift`, `helper/Media.swift` | `docs/10-system-design/80-export-and-retention` |

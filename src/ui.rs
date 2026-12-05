@@ -237,9 +237,6 @@ fn completed_label(inbox_count: usize, note: Option<&str>) -> String {
     }
 }
 
-/// How long a smart-routed capture waits, showing "Sending to …", before it is sent.
-const SMART_SEND_UNDO: Duration = Duration::from_millis(3_000);
-
 fn truncate_title(title: &str, max: usize) -> String {
     if title.chars().count() > max {
         format!(
@@ -373,7 +370,6 @@ fn island_content_width(
     iphone: bool,
     chips: bool,
     completed_note: Option<&str>,
-    routes: &[String],
 ) -> f32 {
     let divider = 1.0 + 2.0 * DIVIDER_MX;
     let inner = match phase {
@@ -419,10 +415,6 @@ fn island_content_width(
                 + LEAD_TRAIL
                 + divider
                 + chip_width(window, "Paste", FontWeight::SEMIBOLD)
-                + routes
-                    .iter()
-                    .map(|label| chip_width(window, label, FontWeight::MEDIUM) + CHIP_GAP)
-                    .sum::<f32>()
                 + chip_width(window, "Inspect", FontWeight::MEDIUM)
                 + CHIP_H
                 + 3.0 * CHIP_GAP
@@ -774,15 +766,9 @@ pub struct ScrawlCoordinator {
     /// The Completed island's lead text for a local capture sent to a session ("Sent to …"),
     /// instead of "Copied".
     completed_note: Option<String>,
-    /// A smart-routed capture waiting out its undo window before it's sent; ✕ or Paste on the
-    /// Completed island cancels it.
-    pending_send: Option<PathBuf>,
     /// A local capture copied while its route is still being worked out; ✕ or Paste clears it,
     /// keeping the capture on the clipboard whatever the route says.
     routing: Option<PathBuf>,
-    /// Sessions the Completed island offers one click away (smart routing): when it asks, the
-    /// suggestion then a runner-up; during the undo window, the runner-up to switch to.
-    route_chips: Vec<RouteChip>,
     /// When this Mac last finished a capture, so ⌥⇧V prefers it over older inbox items.
     last_local_capture_ms: u64,
     inbox: crate::inbox::Inbox,
@@ -870,9 +856,7 @@ impl ScrawlCoordinator {
             iphone: None,
             completed_dir: None,
             completed_note: None,
-            pending_send: None,
             routing: None,
-            route_chips: Vec::new(),
             last_local_capture_ms: 0,
             inbox: crate::inbox::Inbox::load_default(),
             last_mode: SelectionMode::load_last_used(),
@@ -2008,7 +1992,6 @@ impl ScrawlCoordinator {
             IslandPhase::Processing => Pres::Processing,
             IslandPhase::Completed { inbox_count, .. } => Pres::Completed {
                 label: completed_label(inbox_count, self.completed_note.as_deref()),
-                routes: self.route_chip_labels(),
             },
         };
         PillSnapshot {
@@ -2066,7 +2049,6 @@ impl ScrawlCoordinator {
             PillAction::Paste(target) => self.paste_completed_bundle(target, cx),
             PillAction::Inspect => self.inspect_completed_bundle(cx),
             PillAction::DismissCompleted => self.dismiss_completed_bundle(cx),
-            PillAction::Route(index) => self.choose_route(index, cx),
         }
     }
 
@@ -2141,125 +2123,12 @@ impl ScrawlCoordinator {
         });
     }
 
-    /// Acts on smart routing's decision for a finished local capture (the clipboard already has
-    /// it): a send waits out the undo window first, with the runner-up one click away; an offer
-    /// asks on the Completed island ("Send to DESKTOP" beside Paste) and sends nothing until a
-    /// session is picked.
-    fn act_on_route(
-        &mut self,
-        dir: PathBuf,
-        judgement: crate::routing::smart::Judgement,
-        url: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        use crate::routing::smart::Decision;
-        let showing = self.completed_dir.as_deref() == Some(dir.as_path());
-        match &judgement.decision {
-            Decision::Send { to, instead } => {
-                if showing {
-                    self.route_chips = RouteChip::switches(instead, url.as_deref());
-                }
-                self.send_after_undo(
-                    dir,
-                    crate::routing::smart::destination_of(to, url.as_deref()),
-                    cx,
-                );
-            }
-            Decision::Offer { choices } => {
-                if showing {
-                    self.route_chips = RouteChip::asks(choices, url.as_deref());
-                }
-                let names: Vec<String> = choices
-                    .iter()
-                    .map(|c| island_title(c.candidate.label()))
-                    .collect();
-                if self
-                    .review_bundle
-                    .as_ref()
-                    .is_some_and(|(shown, _)| *shown == dir)
-                {
-                    self.review_status = Some(format!("Copied · for {}?", names.join(" or ")));
-                }
-            }
-            Decision::Keep { .. } => {}
-        }
-    }
-
-    /// The labels of the Completed island's route chips.
-    fn route_chip_labels(&self) -> Vec<String> {
-        self.route_chips
-            .iter()
-            .map(|chip| chip.label.clone())
-            .collect()
-    }
-
-    /// A route chip on the Completed island was clicked: the capture goes to that session now,
-    /// as Kit's choice (it replaces a send waiting out its undo window).
-    pub fn choose_route(&mut self, index: usize, cx: &mut Context<Self>) {
-        let Some(dir) = self.completed_dir.clone() else {
-            return;
-        };
-        let Some(chip) = self.route_chips.get(index).cloned() else {
-            return;
-        };
-        self.route_chips.clear();
-        self.routing = None;
-        self.pending_send = None;
-        self.mark_handled(&dir);
-        scrawl_log(format!(
-            "routing (smart): chose {} ({}) for {}",
-            chip.dest.title,
-            chip.dest.session,
-            dir.display()
-        ));
-        self.send_completed(dir, chip.dest, cx);
-        cx.notify();
-    }
-
-    /// Shows "Sending to …" for `SMART_SEND_UNDO`, then records the destination and sends,
-    /// unless ✕ or Paste cancelled it (nothing has left the Mac until then).
-    fn send_after_undo(
-        &mut self,
-        dir: PathBuf,
-        dest: crate::model::Destination,
-        cx: &mut Context<Self>,
-    ) {
-        self.pending_send = Some(dir.clone());
-        if self.completed_dir.as_deref() == Some(dir.as_path()) {
-            self.completed_note = Some(format!("Sending to {}…", island_title(&dest.title)));
-        }
-        cx.spawn(async move |entity, cx| {
-            cx.background_executor().timer(SMART_SEND_UNDO).await;
-            let _ = entity.update(cx, |coord, cx| {
-                if coord.pending_send.as_deref() != Some(dir.as_path()) {
-                    return;
-                }
-                coord.pending_send = None;
-                coord.route_chips.clear();
-                coord.send_completed(dir, dest, cx);
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    /// Cancels an automatic send of `dir` (while its route is worked out or during its undo window).
+    /// Cancels an automatic send of `dir` while its route is worked out.
     fn keep_pending_send(&mut self, dir: &std::path::Path) {
-        if self.completed_dir.as_deref() == Some(dir) {
-            self.route_chips.clear();
-        }
         if self.routing.as_deref() == Some(dir) {
             self.routing = None;
             scrawl_log(format!(
                 "routing: kept {} on the clipboard while its route was worked out",
-                dir.display()
-            ));
-        }
-        if self.pending_send.as_deref() == Some(dir) {
-            self.pending_send = None;
-            self.completed_note = None;
-            scrawl_log(format!(
-                "routing (smart): kept {} on the clipboard",
                 dir.display()
             ));
         }
@@ -2973,7 +2842,6 @@ impl ScrawlCoordinator {
         drop(rec._metal_overlay);
         self.set_island_phase(IslandPhase::Processing);
         self.completed_note = None;
-        self.route_chips.clear();
         cx.notify();
         if matches!(source, CaptureSource::Lab) {
             let duration_ms = rec.started.elapsed().as_millis() as u64;
@@ -2996,7 +2864,6 @@ impl ScrawlCoordinator {
 
         // A capture that ends on a dev site goes to its project's session; work that out (reading
         // the browser tab, the port's process, the sessions) while the bundle is built.
-        let smart = crate::handoff::experiment(crate::routing::SMART_ROUTING);
         let screen = matches!(source, CaptureSource::Screen { .. });
         // A window capture is of that window's app, whatever is in front at the end.
         let front = screen
@@ -3009,15 +2876,9 @@ impl ScrawlCoordinator {
             .flatten();
         let captured = target.bundle_id.clone();
         let finish_started = Instant::now();
-        let route = (screen && !smart).then(|| {
-            let (front, captured) = (front.clone(), captured.clone());
+        let route = screen.then(|| {
             std::thread::spawn(move || {
                 crate::routing::route_capture(front.as_deref(), captured.as_deref())
-            })
-        });
-        let look = (screen && smart).then(|| {
-            std::thread::spawn(move || {
-                crate::routing::look_capture(front.as_deref(), captured.as_deref())
             })
         });
 
@@ -3119,9 +2980,9 @@ impl ScrawlCoordinator {
                         let _ = crate::handoff::copy_bundle_to_clipboard(&dir);
                         coord.completed_dir = Some(dir.clone());
                         coord.last_local_capture_ms = crate::now_epoch_ms();
-                        if route.is_some() || look.is_some() {
+                        if route.is_some() {
                             coord.routing = Some(dir.clone());
-                            routed = Some((dir.clone(), look.is_some().then(|| bundle.clone())));
+                            routed = Some(dir.clone());
                         }
                         coord.set_review_bundle((dir, bundle), coord.completed_note.clone());
                     }
@@ -3137,25 +2998,12 @@ impl ScrawlCoordinator {
                 .ok()
                 .flatten();
             let copied_ms = finish_started.elapsed().as_millis();
-            let Some((dir, bundle)) = routed else {
+            let Some(dir) = routed else {
                 return;
             };
-            let route_dir = dir.clone();
             let route = cx
                 .background_executor()
-                .spawn(async move {
-                    if let Some(dest) = route.and_then(|route| route.join().ok().flatten()) {
-                        return RouteOutcome::Send(dest);
-                    }
-                    if let (Some(bundle), Some(live)) =
-                        (bundle, look.and_then(|look| look.join().ok().flatten()))
-                    {
-                        let (judgement, url) =
-                            crate::routing::judge_capture(&route_dir, &bundle, live);
-                        return RouteOutcome::Judged(judgement, url);
-                    }
-                    RouteOutcome::None
-                })
+                .spawn(async move { route.and_then(|route| route.join().ok().flatten()) })
                 .await;
             scrawl_log(format!(
                 "finish: copied at {copied_ms}ms · routed at {}ms",
@@ -3168,9 +3016,14 @@ impl ScrawlCoordinator {
 
     /// Acts on a local capture's route once it's worked out, unless ✕ or Paste on the Completed
     /// island kept the capture on the clipboard first.
-    fn route_arrived(&mut self, dir: PathBuf, route: RouteOutcome, cx: &mut Context<Self>) {
+    fn route_arrived(
+        &mut self,
+        dir: PathBuf,
+        route: Option<crate::model::Destination>,
+        cx: &mut Context<Self>,
+    ) {
         if self.routing.as_deref() != Some(dir.as_path()) {
-            if !matches!(route, RouteOutcome::None) {
+            if route.is_some() {
                 scrawl_log(format!(
                     "routing: {} was kept on the clipboard before its route arrived",
                     dir.display()
@@ -3179,72 +3032,11 @@ impl ScrawlCoordinator {
             return;
         }
         self.routing = None;
-        match route {
-            RouteOutcome::None => return,
-            RouteOutcome::Send(dest) => self.send_completed(dir, dest, cx),
-            RouteOutcome::Judged(judgement, url) => self.act_on_route(dir, judgement, url, cx),
+        if let Some(dest) = route {
+            self.send_completed(dir, dest, cx);
+            cx.notify();
         }
-        cx.notify();
     }
-}
-
-/// A session offered one click away on the Completed island.
-#[derive(Clone, Debug)]
-struct RouteChip {
-    label: String,
-    dest: crate::model::Destination,
-}
-
-impl RouteChip {
-    /// How many fit beside Paste.
-    const MAX: usize = 2;
-
-    fn chosen(scored: &crate::routing::smart::Scored, url: Option<&str>, label: String) -> Self {
-        let mut dest = crate::routing::smart::destination_of(scored, url);
-        dest.via = "chosen".into();
-        Self { label, dest }
-    }
-
-    /// An offer's chips: "Send to DESKTOP", then the runner-up by name.
-    fn asks(choices: &[crate::routing::smart::Scored], url: Option<&str>) -> Vec<Self> {
-        choices
-            .iter()
-            .take(Self::MAX)
-            .enumerate()
-            .map(|(i, scored)| {
-                let title = chip_title(scored.candidate.label());
-                let label = if i == 0 {
-                    format!("Send to {title}")
-                } else {
-                    title
-                };
-                Self::chosen(scored, url, label)
-            })
-            .collect()
-    }
-
-    /// The undo window's chip beside "Sending to DESKTOP…": "Send to OPENCODE IOS" instead.
-    fn switches(instead: &[crate::routing::smart::Scored], url: Option<&str>) -> Vec<Self> {
-        instead
-            .iter()
-            .take(1)
-            .map(|scored| {
-                let label = format!("Send to {}", chip_title(scored.candidate.label()));
-                Self::chosen(scored, url, label)
-            })
-            .collect()
-    }
-}
-
-/// A session title short enough for a chip.
-fn chip_title(title: &str) -> String {
-    truncate_title(title, 16)
-}
-
-enum RouteOutcome {
-    None,
-    Send(crate::model::Destination),
-    Judged(crate::routing::smart::Judgement, Option<String>),
 }
 
 pub struct HudPillWindow {
@@ -3315,7 +3107,6 @@ impl Render for HudPillWindow {
         let clock = format_clock(elapsed_ms);
         let has_iphone = coord.iphone.is_some();
         let completed_note = coord.completed_note.clone();
-        let routes = coord.route_chip_labels();
         // The Recording capsule's trailing group: switch chips or controls, and the swap between.
         let chips = if matches!(phase, IslandPhase::Recording) {
             coord.reveal.is_open()
@@ -3341,7 +3132,6 @@ impl Render for HudPillWindow {
             has_iphone,
             chips,
             completed_note.as_deref(),
-            &routes,
         );
         let snap_initial_width =
             phase_age < 0.025 && matches!(phase, IslandPhase::Selecting { .. }) && opacity < 0.35;
@@ -3454,7 +3244,6 @@ impl Render for HudPillWindow {
         let c_paste_out = self.coordinator.clone();
         let c_inspect = self.coordinator.clone();
         let c_dismiss = self.coordinator.clone();
-        let c_route = self.coordinator.clone();
         let c_record = self.coordinator.clone();
         let c_sel_cancel = self.coordinator.clone();
 
@@ -3613,7 +3402,6 @@ impl Render for HudPillWindow {
                 ["done.lead", "divider.lead", "paste"]
                     .into_iter()
                     .map(str::to_owned)
-                    .chain((0..routes.len()).map(|i| format!("route:{i}")))
                     .chain(["inspect".to_owned(), "close".to_owned()])
                     .map(|name| Some((name, 1.0)))
                     .collect(),
@@ -3671,12 +3459,6 @@ impl Render for HudPillWindow {
                         });
                     }),
             )
-            .children(routes.iter().enumerate().map(|(i, label)| {
-                let c_route = c_route.clone();
-                pill_chip(("hud-route", i), label.clone()).on_click(move |_, _, cx| {
-                    c_route.update(cx, |coord, cx| coord.choose_route(i, cx));
-                })
-            }))
             .child(
                 pill_chip("hud-inspect", "Inspect").on_click(move |_, _, cx| {
                     c_inspect.update(cx, |coord, cx| coord.inspect_completed_bundle(cx));
@@ -6113,7 +5895,6 @@ pub fn run_app(
                                 let duration_ms = bundle.duration_ms;
                                 let inbox_count = coord.add_to_inbox(&dir, &bundle);
                                 coord.completed_dir = Some(dir.clone());
-                                coord.route_chips.clear();
                                 coord.set_review_bundle((dir, *bundle), status);
                                 coord.set_island_phase(IslandPhase::Completed {
                                     finished_at: Instant::now(),
@@ -6437,10 +6218,6 @@ mod tests {
         assert_eq!(
             island_title("Make Mac captures route to the site session"),
             "Make Mac captures route…"
-        );
-        assert_eq!(
-            chip_title("Make Mac captures route to the site session"),
-            "Make Mac captur…"
         );
         let queued = crate::delivery::Delivery::Queued {
             title: "SCRAWL".into(),

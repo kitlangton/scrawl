@@ -217,7 +217,7 @@ fn the_scanner_sees_known_keys_and_flags() {
         );
     }
     let flags = experiments(&sources).unwrap();
-    for flag in ["liveTranscribe", "smartRouting", "clipboardImage"] {
+    for flag in ["liveTranscribe", "clipboardImage"] {
         assert!(
             flags.contains(flag),
             "scanner missed experiment {flag}: {flags:?}"

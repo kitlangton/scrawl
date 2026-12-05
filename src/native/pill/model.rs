@@ -349,19 +349,15 @@ pub enum ElemId {
     DoneLead = 12,
     Paste = 13,
     Inspect = 14,
-    /// The Completed island's sessions one click away (smart routing).
-    Route0 = 15,
-    Route1 = 16,
     /// What the microphone hears, and the words, while recording (`live_audio`).
-    Wave = 17,
-    Caption = 18,
+    Wave = 15,
+    Caption = 16,
     /// Pause while recording, Resume while paused (`crate::pause`).
-    Pause = 19,
+    Pause = 17,
 }
 
 impl ElemId {
-    pub const COUNT: usize = 20;
-    pub const ROUTES: [ElemId; 2] = [Self::Route0, Self::Route1];
+    pub const COUNT: usize = 18;
     pub const ALL: [ElemId; Self::COUNT] = [
         Self::Lead,
         Self::DividerLead,
@@ -378,8 +374,6 @@ impl ElemId {
         Self::DoneLead,
         Self::Paste,
         Self::Inspect,
-        Self::Route0,
-        Self::Route1,
         Self::Wave,
         Self::Caption,
         Self::Pause,
@@ -402,8 +396,6 @@ impl ElemId {
             Self::DoneLead => "done.lead",
             Self::Paste => "paste",
             Self::Inspect => "inspect",
-            Self::Route0 => "route:0",
-            Self::Route1 => "route:1",
             Self::Wave => "wave",
             Self::Caption => "caption",
             Self::Pause => "pause",
@@ -451,7 +443,6 @@ impl ElemId {
             Self::DoneLead => "Completed",
             Self::Paste => "Paste",
             Self::Inspect => "Inspect",
-            Self::Route0 | Self::Route1 => "Send to session",
             Self::Wave => "Microphone level",
             Self::Caption => "Live transcript",
             Self::Pause => "Pause or resume",
@@ -488,10 +479,8 @@ pub enum Pres {
         has_iphone: bool,
     },
     Processing,
-    /// `routes`: the labels of sessions offered one click away, beside Paste.
     Completed {
         label: String,
-        routes: Vec<String>,
     },
 }
 
@@ -527,16 +516,7 @@ impl Pres {
                     has_iphone: ib,
                 },
             ) => ia == ib && ma.shows_record() == mb.shows_record(),
-            (
-                Self::Completed {
-                    label: a,
-                    routes: ra,
-                },
-                Self::Completed {
-                    label: b,
-                    routes: rb,
-                },
-            ) => a == b && ra == rb,
+            (Self::Completed { label: a }, Self::Completed { label: b }) => a == b,
             _ => false,
         }
     }
@@ -655,7 +635,6 @@ impl Layout {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LabelWidths {
     pub completed: f32,
-    pub routes: [f32; 2],
     /// The keys after Cancel, Finish and Pause or Resume (`Keys`), in that order; 0 shows none.
     pub keys: [f32; 3],
 }
@@ -664,7 +643,6 @@ impl Default for LabelWidths {
     fn default() -> Self {
         Self {
             completed: 46.0,
-            routes: [0.0; 2],
             keys: [0.0; 3],
         }
     }
@@ -776,7 +754,7 @@ pub fn layout_of(
             let w = CHIP_H + 6.0 + m.processing + CHIP_PX;
             raw.push((ElemId::Processing, w, CHIP_CORE_ROUND, 0.0, false));
         }
-        Pres::Completed { routes, .. } => {
+        Pres::Completed { .. } => {
             let lead_w = CHIP_H + 8.0 + labels.completed + LEAD_TRAIL;
             raw.push((ElemId::DoneLead, lead_w, CHIP_CORE_ROUND, 0.0, true));
             raw.push((ElemId::DividerLead, DIVIDER_W, 0.0, 0.0, false));
@@ -787,15 +765,6 @@ pub fn layout_of(
                 0.0,
                 true,
             ));
-            for (i, id) in ElemId::ROUTES.into_iter().enumerate().take(routes.len()) {
-                raw.push((
-                    id,
-                    Metrics::chip_width(labels.routes[i]),
-                    CHIP_CORE_ROUND,
-                    0.0,
-                    true,
-                ));
-            }
             raw.push((
                 ElemId::Inspect,
                 Metrics::chip_width(m.inspect),
@@ -1215,7 +1184,6 @@ impl PillModel {
     /// changed and the layout follows them now; otherwise `set_pres` lays it out.
     pub fn set_label_widths(&mut self, labels: LabelWidths, next: &Pres) {
         let changed = (self.labels.completed - labels.completed).abs() > 0.5
-            || (0..2).any(|i| (self.labels.routes[i] - labels.routes[i]).abs() > 0.5)
             || (0..3).any(|i| (self.labels.keys[i] - labels.keys[i]).abs() > 0.5);
         self.labels = labels;
         if changed
@@ -1439,15 +1407,6 @@ impl PillModel {
             CONTENT_OUT_SPRING
         };
 
-        // Boxes of shared items still travelling: a session chip inserted between them waits until
-        // they've cleared its spot, so it never fades in underneath one.
-        let movers: Vec<[f32; 4]> = ElemId::ALL
-            .iter()
-            .map(|id| &self.elems[*id as usize])
-            .filter(|st| st.travelling && st.a.x > 0.03)
-            .map(|st| [st.x.x, st.y.x, st.w, st.h])
-            .collect();
-
         for id in ElemId::ALL {
             let idx = id as usize;
             let in_active = active_items.iter().any(|item| item.id == id);
@@ -1529,14 +1488,10 @@ impl PillModel {
             let d = box_clearance(&now, box_rect, k, st.round, [CX, TOP], dy);
             let d_rest = box_clearance(&now, box_rect, k_shell, st.round, [CX, TOP], 0.0);
 
-            let covered = ElemId::ROUTES.contains(&id)
-                && movers
-                    .iter()
-                    .any(|m| m[0] < box_rect[0] + box_rect[2] && box_rect[0] < m[0] + m[2]);
             let gate = reduced
                 || st.travelling
                 || st.want
-                || (settled_geo && grown && !covered && d_rest >= CLEAR + EDGE_BAND - 0.8);
+                || (settled_geo && grown && d_rest >= CLEAR + EDGE_BAND - 0.8);
             let want = in_pres && gate;
             if st.want != want {
                 st.want = want;
@@ -1952,7 +1907,6 @@ mod tests {
                     2.8,
                     Pres::Completed {
                         label: "Copied".into(),
-                        routes: Vec::new(),
                     },
                 ),
                 (4.2, Pres::Hidden),
@@ -2044,7 +1998,6 @@ mod tests {
             Pres::Processing,
             Pres::Completed {
                 label: "Copied".into(),
-                routes: Vec::new(),
             },
         ];
 
@@ -2178,7 +2131,6 @@ mod tests {
         }
         m.set_pres(Pres::Completed {
             label: "Copied".into(),
-            routes: Vec::new(),
         });
         let done_target_w = m.r.target - m.l.target;
         let mut max_w = 0.0_f32;
