@@ -117,7 +117,7 @@ pub fn hit_test(x: f64, y: f64, budget: Duration) -> Option<Hit> {
             hit.identifier = text(unsafe { element.CurrentAutomationId() })
                 // Win32 controls number their ids; only a name helps an agent.
                 .filter(|id| !id.chars().all(|c| c.is_ascii_digit()))
-                .and_then(|s| clip(&s));
+                .and_then(|s| crate::privacy::text(&s));
         }
         Some(hit)
     })

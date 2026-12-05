@@ -372,7 +372,7 @@ pub(crate) fn lookup<T: Tree>(
         hit.identifier = node
             .identifier
             .or_else(|| tree.string(element, "AXDOMIdentifier"))
-            .and_then(|s| clip(&s));
+            .and_then(|s| crate::privacy::text(&s));
     }
     if !over() {
         let window = match chain.last() {
@@ -942,5 +942,24 @@ mod tests {
             (x - 300.0).abs() < 0.5 && (y - 250.0).abs() < 0.5,
             "{x} {y}"
         );
+    }
+
+    #[test]
+    fn privacy_an_identifier_keeps_200_characters_and_a_label_its_old_limit() {
+        let id: String = (0..103).map(|i| b"aB3-xQ9_k"[i % 9] as char).collect();
+        let label = "word ".repeat(30);
+        let mut tree = FakeTree::default();
+        let window = tree.add(None, &[("AXRole", "AXWindow")]);
+        let button = tree.add(
+            Some(window),
+            &[
+                ("AXRole", "AXButton"),
+                ("AXTitle", &label),
+                ("AXDOMIdentifier", &id),
+            ],
+        );
+        let hit = lookup(&tree, button, None, &never).unwrap();
+        assert_eq!(hit.identifier.as_deref(), Some(id.as_str()));
+        assert_eq!(hit.label.unwrap().chars().count(), MAX_CHARS);
     }
 }

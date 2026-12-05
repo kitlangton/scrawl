@@ -332,7 +332,23 @@ Everything app state saves goes through one privacy policy (`src/privacy.rs`). I
 - what is typed in a text field, text area, search field or password field;
 - a URL's query, fragment or `user:password@` login;
 - anything from a password manager (1Password, Bitwarden, Keychain Access, Passwords, LastPass) except its name;
-- a browser's own pages (`chrome://`, `about:` and the like).
+- a browser's own pages (`chrome://`, `about:` and the like);
+- a key of a listed shape: an AWS access key id (`AKIA`, `ASIA`), a GitHub token (`ghp_`, `gho_`,
+  `ghu_`, `ghs_`, `ghr_`, `github_pat_`), a Slack token (`xoxa-`, `xoxb-`, `xoxe-`, `xoxp-`,
+  `xoxr-`, `xoxs-`), a Google API key (`AIza`), an `sk-` key with a vendor label (`ant-api03-`,
+  `ant-admin01-`, `ant-oat01-`, `proj-`, `svcacct-`, `admin-`, `or-v1-`), a bare `sk-` key of 32 or
+  more letters and digits with at least one digit, a JWT (`eyJ…`) and a PEM block. Each becomes
+  `[***]` before the length cut, and the picker's window labels mask them too.
+
+An element identifier keeps up to 200 characters. Labels keep their old limits.
+
+The key filter is a list of shapes, not a secret scanner. It does not cover:
+
+- a key of another shape, or a bare `sk-` key of letters only;
+- text cut before it reaches the policy (the page SDK cuts labels first);
+- the iPhone timeline import, the routing files and the logs;
+- the video, the keyframes and the speech;
+- a key in the host name of a stored URL (the host stays whole so the URL still routes).
 
 Details are in `docs/10-system-design/40-app-state-and-privacy`.
 

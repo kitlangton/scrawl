@@ -9,6 +9,7 @@
 //!   text under an input is that input's value.
 //! - Every string is one line of at most `MAX_CHARS`, and a URL inside it loses its query, its
 //!   fragment and its `user:password@`, with a scheme or without one.
+//! - A key of a listed shape (`mask_keys`) becomes `KEY_MARKER`, before the length cut.
 //! - A password manager (`SENSITIVE_APPS`) gives its app name and nothing else.
 //! - A browser's own pages (`chrome://`, `about:`) give no tree.
 //!
@@ -155,6 +156,12 @@ pub fn input_over(chain: &[(String, String)]) -> Option<usize> {
 /// One line of at most `max` characters (never more than `MAX_CHARS`), URLs in it without
 /// their query, fragment and login (`bare_token`). `None` when nothing is left.
 pub fn clip(raw: &str, max: usize) -> Option<String> {
+    // On the joined text, so a PEM block still reads as one, and before the cut.
+    clip_masked(raw, max, |compact| mask_keys(compact))
+}
+
+/// `clip` with `mask` in place of `mask_keys`.
+fn clip_masked(raw: &str, max: usize, mask: impl Fn(&str) -> String) -> Option<String> {
     let max = max.clamp(1, MAX_CHARS);
     let compact = raw
         .split_whitespace()
@@ -165,6 +172,7 @@ pub fn clip(raw: &str, max: usize) -> Option<String> {
     if compact.is_empty() {
         return None;
     }
+    let compact = mask(&compact);
     Some(if compact.chars().count() <= max {
         compact
     } else {
@@ -176,6 +184,121 @@ pub fn clip(raw: &str, max: usize) -> Option<String> {
 /// `clip` at `MAX_CHARS`: any string app state stores.
 pub fn text(raw: &str) -> Option<String> {
     clip(raw, MAX_CHARS)
+}
+
+/// What stands in for a masked key: no ASCII letter or digit, so nothing that reads words
+/// can score it.
+pub const KEY_MARKER: &str = "[***]";
+
+/// Labels that follow `sk-` in a vendor's key.
+const SK_LABELS: [&str; 7] = [
+    "ant-api03-",
+    "ant-admin01-",
+    "ant-oat01-",
+    "proj-",
+    "svcacct-",
+    "admin-",
+    "or-v1-",
+];
+
+/// `text` with each whole key of a listed shape replaced by `KEY_MARKER`. A key starts at the
+/// start or after a character that is not an ASCII letter or digit (for `sk-`, not `-` either).
+/// It is a list of shapes, not a secret scanner.
+pub fn mask_keys(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let (mut copied, mut at) = (0, 0);
+    while at < bytes.len() {
+        let before = at.checked_sub(1).map(|i| bytes[i]);
+        let key = (bytes[at].is_ascii() && !before.is_some_and(|b| b.is_ascii_alphanumeric()))
+            .then(|| key_at(&text[at..], before == Some(b'-')))
+            .flatten();
+        match key {
+            Some(len) => {
+                out.push_str(&text[copied..at]);
+                out.push_str(KEY_MARKER);
+                at += len;
+                copied = at;
+            }
+            None => at += 1,
+        }
+    }
+    out.push_str(&text[copied..]);
+    out
+}
+
+/// How many bytes from `from` on pass `ok`.
+fn run(b: &[u8], from: usize, ok: impl Fn(u8) -> bool) -> usize {
+    b.get(from..)
+        .map_or(0, |rest| rest.iter().take_while(|&&c| ok(c)).count())
+}
+
+/// A letter, a digit, `_` or `-`.
+fn base64url(c: u8) -> bool {
+    c.is_ascii_alphanumeric() || c == b'_' || c == b'-'
+}
+
+/// The length of the key that `s` starts with, if it starts with one of a listed shape.
+fn key_at(s: &str, after_hyphen: bool) -> Option<usize> {
+    let b = s.as_bytes();
+    let alnum = |c: u8| c.is_ascii_alphanumeric();
+    if s.starts_with("AKIA") || s.starts_with("ASIA") {
+        let n = run(b, 4, |c| c.is_ascii_uppercase() || c.is_ascii_digit());
+        return (n >= 16 && !b.get(20).is_some_and(|c| c.is_ascii_alphanumeric())).then_some(20);
+    }
+    if ["ghp_", "gho_", "ghu_", "ghs_", "ghr_"]
+        .iter()
+        .any(|p| s.starts_with(p))
+    {
+        let n = run(b, 4, alnum);
+        return (n >= 36).then_some(4 + n);
+    }
+    if s.starts_with("github_pat_") {
+        let n = run(b, 11, |c| alnum(c) || c == b'_');
+        return (n >= 22).then_some(11 + n);
+    }
+    if s.starts_with("xox")
+        && b.get(3).is_some_and(|c| b"aberps".contains(c))
+        && b.get(4) == Some(&b'-')
+    {
+        let n = run(b, 5, |c| alnum(c) || c == b'-');
+        return (n >= 20 && b[5].is_ascii_digit()).then_some(5 + n);
+    }
+    if s.starts_with("AIza") {
+        return (run(b, 4, base64url) == 35).then_some(39);
+    }
+    if s.starts_with("sk-") && !after_hyphen {
+        if let Some(label) = SK_LABELS.iter().find(|l| s[3..].starts_with(*l)) {
+            let from = 3 + label.len();
+            let n = run(b, from, base64url);
+            return (n >= 20).then_some(from + n);
+        }
+        let n = run(b, 3, |c| alnum(c) || c == b'-');
+        let body = &b[3..3 + n];
+        return (n >= 32 && !body.contains(&b'-') && body.iter().any(u8::is_ascii_digit))
+            .then_some(3 + n);
+    }
+    if s.starts_with("eyJ") {
+        let head = run(b, 3, base64url);
+        let body = run(b, 4 + head, base64url);
+        if head < 10 || b.get(3 + head) != Some(&b'.') || body < 10 {
+            return None;
+        }
+        let end = 4 + head + body;
+        let sig = run(b, end + 1, base64url);
+        return Some(if b.get(end) == Some(&b'.') && sig > 0 {
+            end + 1 + sig
+        } else {
+            end
+        });
+    }
+    if s.starts_with("-----BEGIN ") {
+        let end = s
+            .find("-----END ")
+            .and_then(|e| s[e + 9..].find("-----").map(|t| e + 9 + t + 5));
+        return Some(end.unwrap_or(s.len()));
+    }
+    None
 }
 
 /// What may stand in front of a URL in a word: `(a.dev/x)`.
@@ -274,10 +397,32 @@ fn without_login(word: &str) -> String {
 }
 
 /// A URL as it may be stored: no query, no fragment, no `user:password@` (`clip` takes the
-/// login off).
+/// login off). Keys are masked everywhere but in the authority of a URL that starts with a
+/// scheme and `://` (`https://host:port`): a masked host would no longer route. The authority
+/// ends at the first `/`, `\`, `?`, `#` or space. Any other string is masked as plain text.
 pub fn url(raw: &str) -> Option<String> {
     let raw = raw.trim();
-    clip(raw.split(['?', '#']).next().unwrap_or(raw), MAX_CHARS)
+    clip_masked(
+        raw.split(['?', '#']).next().unwrap_or(raw),
+        MAX_CHARS,
+        |url| {
+            let b = url.as_bytes();
+            let scheme = url.find("://").filter(|&at| {
+                b[0].is_ascii_alphabetic()
+                    && b[..at]
+                        .iter()
+                        .all(|&c| c.is_ascii_alphanumeric() || b"+.-".contains(&c))
+            });
+            let Some(at) = scheme else {
+                return mask_keys(url);
+            };
+            let path_at = url[at + 3..]
+                .find(|c: char| matches!(c, '/' | '\\' | '?' | '#') || c.is_whitespace())
+                .map_or(url.len(), |end| at + 3 + end);
+            let (scheme, authority) = (&url[..at], &url[at..path_at]);
+            mask_keys(scheme) + authority + &mask_keys(&url[path_at..])
+        },
+    )
 }
 
 /// A URL as it may be stored or logged: no query, no fragment, no login. Every way to make one
@@ -978,5 +1123,173 @@ mod tests {
         ] {
             assert!(!is_internal_url(page), "{page}");
         }
+    }
+
+    /// One key of each listed shape, built from parts so no real-looking key sits in the source.
+    fn sample_keys() -> Vec<String> {
+        let mut keys = vec![
+            ["AK", "IA", &"Q7".repeat(8)].concat(),
+            ["AS", "IA", &"Z9".repeat(8)].concat(),
+            ["github", "_pat_", &"Ab1_".repeat(6)].concat(),
+            ["AI", "za", "Sy", &"aB3_-".repeat(6), "xyz"].concat(),
+            ["sk", "-", &"aB3d".repeat(8)].concat(),
+            [
+                "ey",
+                "J",
+                "hbGciOiJIUzI1",
+                ".",
+                "eyJzdWIiOiIx",
+                ".",
+                "SflKxwRJSMeK",
+            ]
+            .concat(),
+            ["ey", "J", "hbGciOiJIUzI1", ".", "eyJzdWIiOiIx"].concat(),
+        ];
+        for kind in ["p", "o", "u", "s", "r"] {
+            keys.push(["gh", kind, "_", &"aB3".repeat(12)].concat());
+        }
+        for kind in ["a", "b", "e", "p", "r", "s"] {
+            keys.push(["xo", "x", kind, "-", "1234567890-", "AbCdEfGhIjK"].concat());
+        }
+        for label in SK_LABELS {
+            keys.push(["sk", "-", label, &"aB3_-".repeat(5)].concat());
+        }
+        keys
+    }
+
+    #[test]
+    fn privacy_keys_of_each_listed_shape_are_masked_whole() {
+        let m = KEY_MARKER;
+        for key in sample_keys() {
+            for (raw, kept) in [
+                (key.clone(), m.to_string()),
+                (format!("{key} at start"), format!("{m} at start")),
+                (format!("see {key} here"), format!("see {m} here")),
+                (format!("ends with {key}"), format!("ends with {m}")),
+                (format!("{key}, {key}"), format!("{m}, {m}")),
+                (
+                    format!("https://a.dev/keys/{key}/edit"),
+                    format!("https://a.dev/keys/{m}/edit"),
+                ),
+            ] {
+                assert_eq!(text(&raw).as_deref(), Some(kept.as_str()), "{raw}");
+            }
+            // A key across the length cut is masked first, so no part of it is left.
+            let long = format!("{} {key} tail", "word ".repeat(38).trim_end());
+            let cut = text(&long).unwrap();
+            assert!(cut.contains(m) && !cut.contains(&key[..6]), "{cut}");
+        }
+        let pem = [
+            "-----BEGIN ",
+            "PRIVATE KEY-----\nMIIEvQIBADAN\nBgkqhkiG9w0B\n",
+        ]
+        .concat()
+            + "-----END PRIVATE KEY-----";
+        let two = format!("before {} after", sample_keys()[0]);
+        assert_eq!(
+            text(&format!("cert:\n{pem}\nthen {two}")).as_deref(),
+            Some(format!("cert: {m} then before {m} after").as_str())
+        );
+        let open = ["-----BEGIN ", "OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1r"].concat();
+        assert_eq!(text(&format!("a {open}")).as_deref(), Some("a [***]"));
+    }
+
+    #[test]
+    fn privacy_text_that_only_looks_near_a_key_is_kept() {
+        let lower: String = (0..91).map(|i| (b'a' + (i % 26) as u8) as char).collect();
+        let mixed: String = (0..97).map(|i| b"aB3-xQ9_k"[i % 9] as char).collect();
+        let keep = [
+            "sk-learn-tutorial-for-2026".to_string(),
+            "ASIA-pacific-conference-2026".into(),
+            "task-sk-1".into(),
+            "risk-assessment-2026".into(),
+            "block:pm-mb2k3f-12-a8x9qz".into(),
+            format!("block:pm-sk-{lower}"),
+            format!("block:{mixed}"),
+            "key rotation".into(),
+            "eyJ".into(),
+            "AKIAtoo-short".into(),
+            "0123456789abcdef".repeat(2) + "01234567",
+            "123e4567-e89b-12d3-a456-426614174000".into(),
+        ];
+        assert_eq!(keep[5].len(), 103);
+        assert_eq!(keep[6].len(), 103);
+        for raw in keep {
+            assert_eq!(text(&raw).as_deref(), Some(raw.as_str()));
+        }
+    }
+
+    #[test]
+    fn privacy_url_keeps_a_key_shaped_host_and_masks_its_path() {
+        let key = ["xo", "xb-", "1234567890-", "AbCdEfGhIjK"].concat();
+        assert_eq!(
+            url(&format!("http://{key}.localhost:5173/keys/{key}?t=1")).as_deref(),
+            Some(format!("http://{key}.localhost:5173/keys/{KEY_MARKER}").as_str())
+        );
+        assert_eq!(url(&key).as_deref(), Some(KEY_MARKER));
+    }
+
+    #[test]
+    fn privacy_url_masks_keys_outside_the_authority_only() {
+        let slack = ["xo", "xb-", "1234567890-", "AbCdEfGhIjK"].concat();
+        let aws = ["AK", "IA", "IOSFODNN7", "EXAMPLE"].concat();
+        let m = KEY_MARKER;
+        let rows = [
+            // A key-shaped host stays: a masked host would no longer route.
+            (
+                format!("https://{slack}.localhost:5173/a"),
+                format!("https://{slack}.localhost:5173/a"),
+            ),
+            (
+                format!("https://example.test/{aws}/x"),
+                format!("https://example.test/{m}/x"),
+            ),
+            // A `://` inside the path does not open an authority.
+            (
+                format!("file:/tmp/{aws}/https://example.test"),
+                format!("file:/tmp/{m}/https://example.test"),
+            ),
+            (format!("file:///tmp/{aws}/x"), format!("file:///tmp/{m}/x")),
+            (
+                format!("https://example.test/a/https://{slack}.other.test/b"),
+                format!("https://example.test/a/https://{m}.other.test/b"),
+            ),
+            // A key used as the scheme is a valid scheme: the scheme is masked, the host stays.
+            (
+                format!("{aws}://example.test/x"),
+                format!("{m}://example.test/x"),
+            ),
+            (format!("example.test/{aws}"), format!("example.test/{m}")),
+            ("https://example.test".into(), "https://example.test".into()),
+            (
+                "https://example.test/".into(),
+                "https://example.test/".into(),
+            ),
+            (
+                format!("https://exämple.test/ü{aws}/ñ"),
+                format!("https://exämple.test/ü{m}/ñ"),
+            ),
+            (
+                format!("ü{aws}://example.test"),
+                format!("ü{m}://example.test"),
+            ),
+            // A space or a backslash also ends the authority.
+            (
+                format!("https://example.test {aws}"),
+                format!("https://example.test {m}"),
+            ),
+            (
+                format!("https://example.test\\{aws}"),
+                format!("https://example.test\\{m}"),
+            ),
+        ];
+        for (raw, stored) in rows {
+            assert_eq!(url(&raw).as_deref(), Some(stored.as_str()), "{raw}");
+        }
+    }
+
+    #[test]
+    fn privacy_the_key_marker_holds_no_letter_or_digit() {
+        assert!(!KEY_MARKER.chars().any(|c| c.is_ascii_alphanumeric()));
     }
 }

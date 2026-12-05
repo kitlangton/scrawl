@@ -107,6 +107,17 @@
         "pv-url",
         "pv-pm",
         "pv-browser",
+        "h-keys",
+        "keys-lead",
+        "keys-table",
+        "keys-start",
+        "keys-gap-lead",
+        "keys-gap-1",
+        "keys-gap-2",
+        "keys-gap-3",
+        "keys-gap-4",
+        "keys-gap-5",
+        "218f708b-76b4-4582-b133-796a5ee18f09",
         "h-stays",
         "stays",
         "stays-2",
@@ -574,7 +585,7 @@
                     "text": "Read the file name of the window's `AXDocument` without its query"
                   },
                   {
-                    "text": "Each read here is skipped once the budget ends. Each string is cut to one line of 60 characters.",
+                    "text": "Each read here is skipped once the budget ends. Each string is cut to one line of 60 characters, and an identifier to 200.",
                     "kind": "note"
                   }
                 ]
@@ -2438,7 +2449,7 @@
           }
         },
         {
-          "insert": ", or up to 60 characters of text without any field's text."
+          "insert": ", or up to 60 characters of text without any field's text. The id keeps up to 200 characters."
         }
       ],
       "children": []
@@ -3613,7 +3624,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The table lists the four rules in the order the module states them, with the function that enforces each."
+          "insert": "The table lists the five rules in the order the module states them, with the function that enforces each."
         }
       ],
       "children": []
@@ -3669,6 +3680,40 @@
               }
             ],
             "A URL loses its query, fragment, and login. Strings are one line of at most 200 characters."
+          ],
+          [
+            "No key of a listed shape",
+            [
+              {
+                "insert": "privacy::mask_keys",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "privacy::clip",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "Each whole key becomes "
+              },
+              {
+                "insert": "[***]",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " before the length cut."
+              }
+            ]
           ],
           [
             "Nothing from a password manager",
@@ -3799,7 +3844,7 @@
           }
         },
         {
-          "insert": ". A click or mark label is cut at 60 characters."
+          "insert": ". A click or mark label is cut at 60 characters, and an identifier at 200."
         }
       ],
       "children": []
@@ -3945,6 +3990,238 @@
         },
         {
           "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "h-keys": {
+      "id": "h-keys",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Key Shapes"
+        }
+      ],
+      "children": []
+    },
+    "keys-lead": {
+      "id": "keys-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "privacy::mask_keys",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " replaces each whole key of a listed shape with "
+        },
+        {
+          "insert": "[***]",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The marker holds no letter or digit, so no code that reads words can score it. "
+        },
+        {
+          "insert": "privacy::clip",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " calls it on the joined line before the length cut, and the picker label calls it before its 44-character cut."
+        }
+      ],
+      "children": []
+    },
+    "keys-table": {
+      "id": "keys-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Shape",
+          "Starts with",
+          "Body"
+        ],
+        "rows": [
+          [
+            "AWS access key id",
+            "`AKIA`, `ASIA`",
+            "Exactly 16 of A-Z and 0-9, with no letter or digit after"
+          ],
+          [
+            "GitHub token",
+            "`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`",
+            "36 or more letters and digits"
+          ],
+          [
+            "GitHub fine-grained token",
+            "`github_pat_`",
+            "22 or more letters, digits and `_`"
+          ],
+          [
+            "Slack token",
+            "`xoxa-`, `xoxb-`, `xoxe-`, `xoxp-`, `xoxr-`, `xoxs-`",
+            "20 or more letters, digits and `-`, starting with a digit"
+          ],
+          [
+            "Google API key",
+            "`AIza`",
+            "Exactly 35 letters, digits, `_` and `-`"
+          ],
+          [
+            "Vendor `sk-` key",
+            "`sk-` and `ant-api03-`, `ant-admin01-`, `ant-oat01-`, `proj-`, `svcacct-`, `admin-` or `or-v1-`",
+            "20 or more letters, digits, `_` and `-`"
+          ],
+          [
+            "Bare `sk-` key",
+            "`sk-`",
+            "32 or more letters and digits, no `-`, at least one digit"
+          ],
+          [
+            "JWT",
+            "`eyJ`",
+            "10 or more, a `.`, 10 or more, and an optional `.` signature"
+          ],
+          [
+            "PEM block",
+            "`-----BEGIN `",
+            "Through the matching `-----END …-----`, or to the end of the line"
+          ]
+        ],
+        "title": "Listed key shapes"
+      },
+      "children": []
+    },
+    "keys-start": {
+      "id": "keys-start",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A key starts at the start of the text or after a character that is not an ASCII letter or digit. An "
+        },
+        {
+          "insert": "sk-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " key also does not start after a "
+        },
+        {
+          "insert": "-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so "
+        },
+        {
+          "insert": "task-sk-1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stays."
+        }
+      ],
+      "children": []
+    },
+    "keys-gap-lead": {
+      "id": "keys-gap-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The filter is a list of shapes, not a secret scanner. It does not cover these:"
+        }
+      ],
+      "children": []
+    },
+    "keys-gap-1": {
+      "id": "keys-gap-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A key of another shape, or a bare "
+        },
+        {
+          "insert": "sk-",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " key of letters only."
+        }
+      ],
+      "children": []
+    },
+    "keys-gap-2": {
+      "id": "keys-gap-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Text cut before it reaches the policy. The page SDK cuts labels to 60 characters first."
+        }
+      ],
+      "children": []
+    },
+    "keys-gap-3": {
+      "id": "keys-gap-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The iPhone timeline import."
+        }
+      ],
+      "children": []
+    },
+    "keys-gap-4": {
+      "id": "keys-gap-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The routing files and the logs."
+        }
+      ],
+      "children": []
+    },
+    "keys-gap-5": {
+      "id": "keys-gap-5",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The video, the keyframes and the speech."
+        }
+      ],
+      "children": []
+    },
+    "218f708b-76b4-4582-b133-796a5ee18f09": {
+      "id": "218f708b-76b4-4582-b133-796a5ee18f09",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A key in the host name of a stored URL. The host stays whole so the URL still routes."
         }
       ],
       "children": []

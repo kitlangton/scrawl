@@ -694,6 +694,7 @@ fn undo_matches(packed: u64, keycode: u16, held: u32) -> bool {
 
 fn clean_label(input: &str) -> String {
     let squashed = input.split_whitespace().collect::<Vec<_>>().join(" ");
+    let squashed = crate::privacy::mask_keys(&squashed);
     let trimmed = squashed.trim();
     if trimmed.chars().count() > 44 {
         let prefix: String = trimmed.chars().take(43).collect();
@@ -4080,5 +4081,14 @@ mod tests {
         );
         assert!(selectable_window_at(&windows, -101.0, 50.0).is_none());
         assert!(selectable_window_at(&[], 0.0, 0.0).is_none());
+    }
+
+    #[test]
+    fn privacy_the_picker_label_masks_a_key_before_its_cut() {
+        let key = ["AK", "IA", &"Q7".repeat(8)].concat();
+        assert_eq!(
+            clean_label(&format!("Deploy {key} to production")),
+            "Deploy [***] to production"
+        );
     }
 }

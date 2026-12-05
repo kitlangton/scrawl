@@ -199,7 +199,8 @@
       const field = fieldOf(el);
       el = field || el.closest("button, a, [role=button], [role=tab], [role=menuitem], [role=link], label, summary") || el;
       const target = { tag: el.tagName.toLowerCase() };
-      if (el.id) target.id = clip(el.id, 60);
+      // Cut by code point: half an emoji would make the app drop the whole batch.
+      if (el.id) target.id = Array.from(clip(el.id, el.id.length) || "").slice(0, 200).join("") || undefined;
       const cls = [...el.classList].filter((c) => c.length <= 30 && !/[:[\]/]/.test(c)).slice(0, 2);
       if (cls.length) target.cls = cls.join(".");
       if (field) {

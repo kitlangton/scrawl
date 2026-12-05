@@ -139,7 +139,7 @@ fn sanitize(event: Event, now: u64) -> Option<Event> {
                 .any(|name| tag.eq_ignore_ascii_case(name));
         Target {
             tag,
-            id: clip_opt(t.id, MAX_TEXT),
+            id: clip_opt(t.id, crate::privacy::MAX_CHARS),
             cls: clip_opt(t.cls, MAX_TEXT),
             text: clip_opt(t.text.filter(|_| !field), MAX_TEXT),
             field,
@@ -702,5 +702,26 @@ mod tests {
             strokes[0].on.as_deref(),
             Some("<div.capsule> in Pill (src/Pill.tsx:42)")
         );
+    }
+
+    #[test]
+    fn privacy_a_page_element_id_keeps_200_characters_and_its_text_its_old_limit() {
+        let now = 1_000_000;
+        let id: String = (0..103).map(|i| b"aB3-xQ9_k"[i % 9] as char).collect();
+        let kept = sanitize(
+            Event {
+                target: Some(Target {
+                    id: Some(id.clone()),
+                    text: Some("word ".repeat(30)),
+                    ..button()
+                }),
+                ..event(now, "pointer")
+            },
+            now,
+        )
+        .unwrap();
+        let target = kept.target.unwrap();
+        assert_eq!(target.id.as_deref(), Some(id.as_str()));
+        assert_eq!(target.text.unwrap().chars().count(), MAX_TEXT);
     }
 }

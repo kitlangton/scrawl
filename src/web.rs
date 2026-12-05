@@ -1033,6 +1033,9 @@ mod tests {
     for (const id of ["inner", "role-box", "role-label", "spin-box", "spin-label"]) {
       fire($(id), "pointerdown");
     }
+    // An id cut at 200 code points, never inside the emoji the 200th one is.
+    $("spin-label").id = "e".repeat(199) + "\u{1F600}";
+    fire($("e".repeat(199) + "\u{1F600}"), "pointerdown");
     fire(document.body, "pointermove", Object.assign({ shiftKey: true }, over($("role-box"))));
 "#,
         );
@@ -1046,6 +1049,7 @@ mod tests {
                 "<label#role-label> “Handle”",
                 "<span#spin-box.box>",
                 "<label#spin-label> “Count”",
+                &format!("<label#{}\u{1F600}> “Count”", "e".repeat(199)),
             ]
         );
         assert_eq!(run.seen("mark"), ["<span#role-box.box>"]);
