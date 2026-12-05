@@ -25,6 +25,8 @@ fn command(line: Option<&str>) -> anyhow::Result<()> {
                 .args(["playback-volume", "--server"])
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
+                // The helper explains a muffle that fell back to lowering on stderr.
+                .stderr(helper_log())
                 .spawn()?,
         );
     }
@@ -37,6 +39,20 @@ fn command(line: Option<&str>) -> anyhow::Result<()> {
         stdin.flush()?;
     }
     Ok(())
+}
+
+fn helper_log() -> Stdio {
+    crate::capture::log_dir()
+        .and_then(|dir| {
+            std::fs::create_dir_all(&dir).ok()?;
+            std::fs::OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(dir.join("scrawl.log"))
+                .ok()
+        })
+        .map(Stdio::from)
+        .unwrap_or_else(Stdio::null)
 }
 
 /// Starts the helper ahead of the first recording, when the setting is on.
@@ -55,7 +71,14 @@ impl Guard {
         if config.lower_playback != Some(true) {
             return None;
         }
-        match command(Some(&format!("start {}", config.recording_volume()))) {
+        // `mufflePlayback` filters other apps' audio through a process tap instead of turning
+        // the device down; the helper lowers the volume when it can't.
+        let verb = if config.muffle_playback == Some(true) {
+            "muffle"
+        } else {
+            "start"
+        };
+        match command(Some(&format!("{verb} {}", config.recording_volume()))) {
             Ok(()) => Some(Self),
             Err(error) => {
                 crate::capture::scrawl_log(format!("Playback volume: {error:#}"));
