@@ -168,7 +168,6 @@ pub fn transcribe(wav: Option<&Path>, audio: Option<&RecordedAudio>) -> Transcri
             ..Default::default()
         };
     };
-    let live = audio.live.take();
     let engine = Engine::preferred();
     heard(
         audio,
@@ -181,10 +180,7 @@ pub fn transcribe(wav: Option<&Path>, audio: Option<&RecordedAudio>) -> Transcri
                 .map(Some)
                 .map_err(anyhow::Error::from),
         },
-        || {
-            live.and_then(|live| finish_live(live, audio))
-                .unwrap_or_else(|| apple(wav))
-        },
+        || apple(wav),
     )
 }
 
@@ -200,31 +196,6 @@ fn heard(
     let mut transcript = run(engine, other, apple);
     transcript.delay(audio.offset_ms);
     transcript
-}
-
-/// The transcript made while recording, or `None` (logged) to transcribe the WAV instead.
-fn finish_live(
-    live: crate::live_transcribe::Live,
-    audio: &RecordedAudio,
-) -> Option<TranscriptData> {
-    match live.finish(&audio.wav_bytes) {
-        Ok(done) => {
-            crate::capture::scrawl_log(format!(
-                "Live transcription: {} words, {} of {} ms streamed, tail {} ms",
-                done.transcript.words.len(),
-                done.streamed_samples as u64 * 1_000 / 16_000,
-                audio.duration_ms,
-                done.tail_ms
-            ));
-            Some(done.transcript)
-        }
-        Err(error) => {
-            crate::capture::scrawl_log(format!(
-                "Live transcription failed, transcribing the recording: {error:#}"
-            ));
-            None
-        }
-    }
 }
 
 /// The preferred engine when it isn't Apple, with Apple as the answer to anything it can't do.

@@ -76,7 +76,7 @@ pub struct Hit {
     pub identifier: Option<String>,
     /// The file name of the document the element's window shows (`AXDocument`).
     pub document: Option<String>,
-    /// What the app names the element by (the `place` experiment).
+    /// What the app names the element by (`place_of`).
     pub place: Option<Place>,
 }
 
@@ -694,7 +694,7 @@ pub type Hits = HashMap<Target, Found>;
 pub struct Prober {
     jobs: flume::Sender<Job>,
     session: Arc<AtomicU64>,
-    /// Whether this capture's lookups find places (the `place` experiment).
+    /// Whether this capture's lookups find places (every capture with app state on).
     places: Arc<AtomicBool>,
     pending: Arc<AtomicUsize>,
     hits: Arc<Mutex<Hits>>,

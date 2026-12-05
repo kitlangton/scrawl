@@ -396,8 +396,8 @@ pub struct WordTiming {
     pub text: String,
 }
 
-/// What a click, a pin or a mark pointed at, as the app itself names it (`crate::ax`, the `place`
-/// experiment), never screen text. Its ids have the shape `kind:value` (`block:intro`).
+/// What a click, a pin or a mark pointed at, as the app itself names it (`crate::ax`, with app
+/// state on), never screen text. Its ids have the shape `kind:value` (`block:intro`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Place {
     /// The bundle id of the app under the point.
@@ -447,11 +447,11 @@ pub struct Stroke {
     pub pin: Option<u32>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub laser: bool,
-    /// A box mark (the `box-mark` experiment): `pts` holds the two corners of the dragged box,
+    /// A box mark (a Mac screen recording's draw-key drag): `pts` holds the two corners of the dragged box,
     /// the press point at `dt` 0 and the release point at `t1 - t0`.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub boxed: bool,
-    /// What the pin or the mark is on, as the app names it (the `place` experiment).
+    /// What the pin or the mark is on, as the app names it (`Place`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<Place>,
     /// Flat triples `[x, y, dt_ms, ...]` where `x, y` are in `0..=SCALE` and `dt_ms` is ms since `t0`.
@@ -518,7 +518,7 @@ pub enum Shape {
     Mark,
     /// A time-only "look here" marker (M in the mirror, or a ScrawlKit marker).
     Flag,
-    /// A rectangle dragged over a screen section (a boxed stroke, the `box-mark` experiment).
+    /// A rectangle dragged over a screen section (a boxed stroke).
     Box,
 }
 
@@ -558,7 +558,7 @@ pub enum InteractionEvent {
         label: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         role: Option<String>,
-        /// What the click landed on, as the app names it (the `place` experiment).
+        /// What the click landed on, as the app names it (`Place`).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         place: Option<Place>,
     },

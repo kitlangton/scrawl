@@ -12,7 +12,7 @@
 //! - A key of a listed shape (`mask_keys`) becomes `KEY_MARKER`, before the length cut.
 //! - A password manager (`SENSITIVE_APPS`) gives its app name and nothing else.
 //! - A browser's own pages (`chrome://`, `about:`) give no tree.
-//! - A place (the `place` experiment) reads ids on the element and its parents, the address of
+//! - A place (`model::Place`) reads ids on the element and its parents, the address of
 //!   the outermost web area, and `AXSelected` of the element that carries the id, as a boolean
 //!   only (`selected`). A place id is a reference the app set, never typed text, so it is read
 //!   in and under an input too (a `contenteditable` editor is a text area): there the climb
@@ -192,7 +192,7 @@ pub fn read<T: Tree>(
     Some(node(raw))
 }
 
-/// For a place (`crate::ax`, the `place` experiment): whether the element that carries the place
+/// For a place (`crate::ax`, `model::Place`): whether the element that carries the place
 /// id is selected (a choice such as `role="option"` with `aria-selected`). This is the one read
 /// of `AXSelected`. It is read as a boolean, never as text, and only on that one element, which
 /// is never a secure field nor under one (`gives_place`).

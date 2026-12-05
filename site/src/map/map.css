@@ -7,7 +7,6 @@
   --line: rgba(255, 255, 255, 0.08);
   --stable: #30d158;
   --main: #0a84ff;
-  --experiment: #ffd60a;
   --branch: #98989d;
   --review: #bf5af2;
   --issue: #ff9f0a;
@@ -260,9 +259,6 @@ section.board {
 }
 .st-main i {
   background: var(--main);
-}
-.st-experiment i {
-  background: var(--experiment);
 }
 .st-branch i {
   background: transparent;

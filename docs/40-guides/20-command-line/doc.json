@@ -608,7 +608,7 @@
                 "insert": ", "
               },
               {
-                "insert": "--experiment <name>",
+                "insert": "--app-state",
                 "attributes": {
                   "code": true
                 }
@@ -735,7 +735,7 @@
                 "insert": ", "
               },
               {
-                "insert": "--experiment <name>",
+                "insert": "--app-state",
                 "attributes": {
                   "code": true
                 }
@@ -1139,15 +1139,6 @@
                 "attributes": {
                   "code": true
                 }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "--explain <bundle>",
-                "attributes": {
-                  "code": true
-                }
               }
             ]
           ],
@@ -1396,7 +1387,7 @@
       },
       "text": [
         {
-          "insert": "Transcriber and experiments",
+          "insert": "Transcriber and app state",
           "attributes": {
             "bold": true
           }
@@ -1470,25 +1461,31 @@
       },
       "text": [
         {
-          "insert": "--experiment",
+          "insert": "--app-state",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " is repeatable and turns a flag on for that run only. "
+          "insert": " on "
         },
         {
-          "insert": "Experiments and Feature Map",
+          "insert": "reprocess",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/20-experiments-and-feature-map"
-            }
+            "code": true
           }
         },
         {
-          "insert": " lists the flags."
+          "insert": " or "
+        },
+        {
+          "insert": "inspect",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " turns app state on for that run only."
         }
       ],
       "children": []
@@ -1893,7 +1890,7 @@
           "insert": "Some public subcommands also have hidden flags: "
         },
         {
-          "insert": "reprocess --bench <n> --live-speed <x>",
+          "insert": "reprocess --bench <n>",
           "attributes": {
             "code": true
           }

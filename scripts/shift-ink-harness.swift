@@ -28,11 +28,10 @@
 //                only the plain click (Annotator keeps a draw-press from the app)
 //   chord-drag   hold ⌘⇧ (⌥ with ⇧ when ⌘ draws), let ⌘ go, ⇧-drag: nothing drawn, and the
 //                window gets the press (⇧ left over from a chord neither draws nor is kept)
-//   box          hold ⇧, move to a corner, press, drag a box, let go: 1 box and no ink with the
-//                box-mark experiment on, else 1 stroke
+//   box          hold ⇧, move to a corner, press, drag a box, let go: 1 box and no ink with
+//                blockDrawClicks on, else 1 stroke
 //
-// With `"experiments": {"box-mark": true}` (and blockDrawClicks on) in Dev's config, a ⇧-drag
-// the key tap keeps is a box, so `drag`, `all` and `blocked` want a box in place of that ink.
+// With blockDrawClicks on (the default) in Dev's config, a ⇧-drag the key tap keeps is a box, so `drag`, `all` and `blocked` want a box in place of that ink.
 // Boxes are counted apart from ink (strokes with `"boxed": true`).
 //
 // Every scenario also counts the left presses the harness window receives: with ⇧ held
@@ -150,10 +149,9 @@ let devConfig: [String: Any] = {
   return root
 }()
 let configured = (devConfig["shortcuts"] as? [String: Any])?["draw"] as? String
-/// A kept ⇧-drag is a box: the box-mark experiment is on, and blockDrawClicks too (only a press
-/// the key tap keeps can become a box).
-let boxMark = ((devConfig["experiments"] as? [String: Any])?["box-mark"] as? Bool ?? false)
-  && (devConfig["blockDrawClicks"] as? Bool ?? true)
+/// A kept ⇧-drag is a box when blockDrawClicks is on (only a press the key tap keeps can become
+/// a box).
+let boxMark = devConfig["blockDrawClicks"] as? Bool ?? true
 let want: (ink: Int, pins: [Int], boxes: Int) =
   boxMark && boxedDrags.contains(scenario)
   ? (baseWant.ink - 1, baseWant.pins, 1) : (baseWant.ink, baseWant.pins, 0)

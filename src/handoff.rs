@@ -258,15 +258,7 @@ pub fn copy_png_to_clipboard(png_bytes: &[u8]) -> Result<()> {
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub fn copy_bundle_to_clipboard(bundle_dir: &Path) -> Result<()> {
     let (directory, bundle) = load_bundle(bundle_dir)?;
-    let summary = crate::sketch::summary_markdown(&bundle, &directory);
-    #[cfg(target_os = "windows")]
-    if experiment("clipboardImage")
-        && let Ok(image) = fs::read(directory.join(&bundle.contact_sheet))
-        && crate::win::clipboard::set_png_and_text(&image, Some(&summary)).is_ok()
-    {
-        return Ok(());
-    }
-    copy_string_to_clipboard(&summary)
+    copy_string_to_clipboard(&crate::sketch::summary_markdown(&bundle, &directory))
 }
 
 /// Pastes both the contact-sheet image and the transcript/keyframe text into the active app
@@ -498,14 +490,9 @@ pub struct Config {
     #[serde(default)]
     pub pill_style: Option<String>,
     /// Save app state with each capture (`app_state`): what clicks and marks land on, and on
-    /// macOS an app shot of the window under each keyframe. Absent follows an older
-    /// `experiments.agentContext`, else it is off.
+    /// macOS an app shot of the window under each keyframe. Absent is off.
     #[serde(default)]
     pub app_state: Option<bool>,
-    /// Behaviour Kit tries locally before it ships (`{"liveTranscribe": true}`); see
-    /// `experiment`. Read leniently (`lenient_experiments`), so a stray value never fails the file.
-    #[serde(default, deserialize_with = "lenient_experiments")]
-    pub experiments: std::collections::BTreeMap<String, bool>,
     /// The microphone Mac captures record from (`mic`); absent follows the macOS default.
     #[serde(default)]
     pub microphone: Option<crate::mic::Choice>,
@@ -538,48 +525,6 @@ pub struct RoutingConfig {
     pub servers: std::collections::BTreeMap<String, String>,
 }
 
-/// `true`/`false`, `"yes"`/`"on"`/`"1"` and their opposites, or a number (non-zero is on). Other
-/// values are skipped and logged once, as is an `experiments` that isn't an object.
-fn lenient_experiments<'de, D>(
-    deserializer: D,
-) -> std::result::Result<std::collections::BTreeMap<String, bool>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-{
-    use serde_json::Value;
-    let value = Value::deserialize(deserializer)?;
-    let mut out = std::collections::BTreeMap::new();
-    let Value::Object(map) = value else {
-        if !value.is_null() {
-            log_config_once(format!(
-                "config.json: ignoring \"experiments\": {value} (expected an object)"
-            ));
-        }
-        return Ok(out);
-    };
-    for (name, value) in map {
-        let on = match &value {
-            Value::Bool(b) => Some(*b),
-            Value::Number(n) => n.as_f64().map(|n| n != 0.0),
-            Value::String(s) => match s.trim().to_ascii_lowercase().as_str() {
-                "true" | "yes" | "on" | "1" => Some(true),
-                "false" | "no" | "off" | "0" | "" => Some(false),
-                _ => None,
-            },
-            _ => None,
-        };
-        match on {
-            Some(on) => {
-                out.insert(name, on);
-            }
-            None => log_config_once(format!(
-                "config.json: ignoring experiment \"{name}\": {value} (expected true or false)"
-            )),
-        }
-    }
-    Ok(out)
-}
-
 /// Config problems are logged once per process, not on every read.
 fn log_config_once(message: String) {
     static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
@@ -592,56 +537,21 @@ fn log_config_once(message: String) {
     }
 }
 
-/// The older name of app state (`app_state`): an `experiments.agentContext` value still counts
-/// when `appState` is absent, and `--experiment agentContext` forces app state on.
-pub const AGENT_CONTEXT: &str = "agentContext";
+static APP_STATE_FORCED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Transcribe Mac recordings while they record, so finishing only waits for the last words
-/// (`live_transcribe`).
-pub const LIVE_TRANSCRIBE: &str = "liveTranscribe";
-
-/// Store what each click, pin and mark points at as the app names it, by its `kind:value` id
-/// (`crate::ax`, `model::Place`). Needs app state (`app_state`) too.
-pub const PLACE: &str = "place";
-
-/// A draw-key left drag in a Mac screen recording draws a box mark (`capture`, `Shape::Box`)
-/// instead of ink.
-pub const BOX_MARK: &str = "box-mark";
-
-static EXPERIMENT_OVERRIDES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-/// Turns an experiment on for this process (`scrawl reprocess --experiment <name>`).
-pub fn enable_experiment(name: &str) {
-    EXPERIMENT_OVERRIDES
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .push(name.to_owned());
-}
-
-fn experiment_enabled_here(name: &str) -> bool {
-    EXPERIMENT_OVERRIDES
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .iter()
-        .any(|n| n == name)
-}
-
-/// Whether an experiment is on: `"experiments": {"<name>": true}` in `config.json`, or
-/// `enable_experiment` in this process. Off by default; tests see only `enable_experiment`.
-pub fn experiment(name: &str) -> bool {
-    let overridden = experiment_enabled_here(name);
-    if overridden || cfg!(test) {
-        return overridden;
-    }
-    config().experiments.get(name).copied().unwrap_or(false)
+/// Turns app state on for this process (`scrawl reprocess --app-state`, `scrawl inspect
+/// --app-state`), whatever `config.json` says.
+pub fn force_app_state() {
+    APP_STATE_FORCED.store(true, std::sync::atomic::Ordering::Release);
 }
 
 /// Whether captures save app state (`appState` in `config.json`, Settings › Recording › Save app
-/// state): the summary names what clicks and marks land on, and on macOS each keyframe gets an
-/// app shot (`crate::appshot`). `--experiment agentContext` forces it on for one run; tests see
-/// only that (`enable_experiment`), never the config file.
+/// state): the summary names what clicks and marks land on and what each points at
+/// (`crate::ax`, `model::Place`), and on macOS each keyframe gets an app shot
+/// (`crate::appshot`). `--app-state` forces it on for one run; tests see only that
+/// (`force_app_state`), never the config file.
 pub fn app_state() -> bool {
-    let forced = experiment_enabled_here(AGENT_CONTEXT);
+    let forced = APP_STATE_FORCED.load(std::sync::atomic::Ordering::Acquire);
     if forced || cfg!(test) {
         return forced;
     }
@@ -901,12 +811,10 @@ pub fn block_draw_clicks() -> bool {
 }
 
 impl Config {
-    /// `appState` when set, else an older `experiments.agentContext`, else off: app shots can
-    /// store the text of a Safari AutoFill popup, so nobody gets them without asking.
+    /// `appState`, else off: app shots can store the text of a Safari AutoFill popup, so nobody
+    /// gets them without asking.
     pub fn saves_app_state(&self) -> bool {
-        self.app_state
-            .or_else(|| self.experiments.get(AGENT_CONTEXT).copied())
-            .unwrap_or(false)
+        self.app_state.unwrap_or(false)
     }
 
     pub fn shows_live_audio(&self) -> bool {
@@ -2191,7 +2099,7 @@ mod tests {
     }
 
     #[test]
-    fn app_state_is_off_by_default_and_the_setting_beats_the_old_experiment() {
+    fn app_state_is_off_by_default_and_an_old_experiments_key_is_ignored() {
         let config = |json: &str| config_from_value(serde_json::from_str(json).unwrap());
         assert!(
             !config("{}").saves_app_state(),
@@ -2199,57 +2107,16 @@ mod tests {
         );
         assert!(config(r#"{"appState": true}"#).saves_app_state());
         assert!(!config(r#"{"appState": false}"#).saves_app_state());
-        assert!(
-            !config(r#"{"appState": false, "experiments": {"agentContext": true}}"#)
-                .saves_app_state(),
-            "the setting wins over the experiment"
-        );
-        assert!(
-            config(r#"{"appState": true, "experiments": {"agentContext": false}}"#)
-                .saves_app_state()
-        );
-        assert!(config(r#"{"experiments": {"agentContext": true}}"#).saves_app_state());
-        assert!(
-            !config(r#"{"experiments": {"agentContext": false}}"#).saves_app_state(),
-            "an older choice to keep it off still holds"
-        );
         // A value that isn't true or false is dropped, so the default applies.
         assert!(!config(r#"{"appState": "maybe"}"#).saves_app_state());
-    }
-
-    #[test]
-    fn experiments_are_read_from_config_and_off_by_default() {
-        let fixture = Fixture::new();
-        let path = fixture.0.join("config.json");
-        fs::write(
-            &path,
-            r#"{"experiments": {"agentContext": true, "other": false}}"#,
-        )
-        .unwrap();
-        let cfg = load_config_from(&path);
-        assert_eq!(cfg.experiments.get(AGENT_CONTEXT), Some(&true));
-        assert_eq!(cfg.experiments.get("other"), Some(&false));
-        assert!(Config::default().experiments.is_empty());
-        // A bad value skips that experiment, never the file.
-        fs::write(
-            &path,
-            r#"{"autoSend": false, "experiments": {"agentContext": "yes", "a": 1, "b": "maybe", "c": [1], "d": "off"}}"#,
-        )
-        .unwrap();
-        let cfg = load_config_from(&path);
-        assert_eq!(cfg.auto_send, Some(false));
-        assert_eq!(cfg.experiments.get(AGENT_CONTEXT), Some(&true));
-        assert_eq!(cfg.experiments.get("a"), Some(&true));
-        assert_eq!(cfg.experiments.get("d"), Some(&false));
-        assert!(!cfg.experiments.contains_key("b") && !cfg.experiments.contains_key("c"));
-        fs::write(&path, r#"{"autoSend": false, "experiments": true}"#).unwrap();
-        let cfg = load_config_from(&path);
-        assert_eq!(cfg.auto_send, Some(false));
-        assert!(cfg.experiments.is_empty());
-        // Tests never read Kit's config, only what this process turned on.
-        assert!(!experiment("neverEnabled"));
-        enable_experiment("enabledForThisTest");
-        assert!(experiment("enabledForThisTest"));
+        // Files written before experiments were removed still load, and their flags count for
+        // nothing: the old alias no longer turns app state on.
+        let old = config(
+            r#"{"autoSend": false, "appState": true, "experiments": {"place": true, "box-mark": "yes"}}"#,
+        );
+        assert_eq!(old.auto_send, Some(false));
+        assert!(old.saves_app_state());
+        assert!(!config(r#"{"experiments": {"agentContext": true}}"#).saves_app_state());
     }
 
     #[test]

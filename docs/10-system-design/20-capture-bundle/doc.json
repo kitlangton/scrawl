@@ -484,10 +484,6 @@
             "note": "the ScrawlKit timeline that an iPhone import came with"
           },
           {
-            "path": "scrawl-1795022226471-4475.scrawl/routing.json",
-            "note": "the dev-site routing evidence and decision, for scrawl route --explain"
-          },
-          {
             "path": "scrawl-1795022226471-4475.scrawl/zoom/",
             "note": "sheets from scrawl zoom and frame ranges from scrawl frames",
             "color": "orange"
@@ -1784,8 +1780,7 @@
         }
       ],
       "children": [
-        "clip-b3",
-        "clip-b4"
+        "clip-b3"
       ]
     },
     "clip-b3": {
@@ -1829,38 +1824,6 @@
       "text": [
         {
           "insert": "The second ⌘V pastes the summary."
-        }
-      ],
-      "children": []
-    },
-    "clip-b4": {
-      "id": "clip-b4",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "On Windows, the "
-        },
-        {
-          "insert": "clipboardImage",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " experiment puts the contact sheet and the text on the clipboard together, as "
-        },
-        {
-          "insert": "Windows",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/90-windows"
-            }
-          }
-        },
-        {
-          "insert": " describes."
         }
       ],
       "children": []
@@ -2130,16 +2093,7 @@
       "props": {},
       "text": [
         {
-          "insert": "With the experiment "
-        },
-        {
-          "insert": "box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on, a draw-key drag can leave a box, as "
+          "insert": "In a Mac screen recording, a draw-key drag can leave a box, as "
         },
         {
           "insert": "Capture",
@@ -2364,16 +2318,7 @@
                 }
               },
               {
-                "insert": ", in the moment of the box's keyframe. Capture stores a place only with app state and "
-              },
-              {
-                "insert": "place",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " on. The paste writes it with app state on, for a stored source other than "
+                "insert": ", in the moment of the box's keyframe. Capture stores a place only when app state is on. The paste writes it with app state on, for a stored source other than "
               },
               {
                 "insert": "none",
@@ -2486,16 +2431,7 @@
           }
         },
         {
-          "insert": "). With "
-        },
-        {
-          "insert": "place",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on too, it can also try up to two inner points, each halfway from the middle to a corner. When the probe names nothing, the line reads "
+          "insert": "). For place lookups, it also tries up to two inner points, each halfway from the middle to a corner. When the probe names nothing, the line reads "
         },
         {
           "insert": "boxed",
@@ -2904,7 +2840,7 @@
             "name": "boxed",
             "type": "bool",
             "required": false,
-            "description": "`true` for a box mark (the `box-mark` experiment). Left out when false. `pts` then holds the two corners."
+            "description": "`true` for a box mark. Left out when false. `pts` then holds the two corners."
           },
           {
             "name": "pts",

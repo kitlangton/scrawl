@@ -8,7 +8,7 @@
 //! Without the ingest token, only a page on a loopback origin, calling from this Mac, may
 //! register, and only for its own origin. Any other origin must send the token as a bearer.
 //!
-//! With the `agentContext` experiment on, a loopback page also posts what it sees under clicks
+//! With app state on, a loopback page also posts what it sees under clicks
 //! and marks, plus errors, failed requests and video playback, to `/web/context` (`crate::page`).
 
 use std::io::{Read as _, Write as _};
@@ -1116,7 +1116,7 @@ mod tests {
         );
         assert!(unregister.starts_with("HTTP/1.1 200"), "{unregister}");
 
-        // Page context is loopback-only even with the token, and ignored with the experiment off.
+        // Page context is loopback-only even with the token, and ignored with app state off.
         let context = r#"{"tab":"zz","events":[]}"#;
         let refused = request(
             &format!(

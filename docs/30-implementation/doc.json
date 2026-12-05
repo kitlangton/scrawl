@@ -94,7 +94,7 @@
       },
       "text": [
         {
-          "insert": "Experiments and Feature Map",
+          "insert": "Feature Map",
           "attributes": {
             "reference": {
               "kind": "doc",
@@ -103,7 +103,7 @@
           }
         },
         {
-          "insert": ": how a change ships behind a flag, and "
+          "insert": ": "
         },
         {
           "insert": "site/src/features.json",
@@ -112,7 +112,16 @@
           }
         },
         {
-          "insert": "."
+          "insert": ", status values, and the "
+        },
+        {
+          "insert": "feature_map",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " check."
         }
       ],
       "children": []
@@ -390,15 +399,6 @@
             [
               {
                 "insert": "src/routing.rs",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "src/routing/",
                 "attributes": {
                   "code": true
                 }

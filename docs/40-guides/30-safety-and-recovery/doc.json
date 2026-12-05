@@ -634,7 +634,6 @@
       ],
       "children": [
         "au-1a",
-        "au-1b",
         "au-1c"
       ]
     },
@@ -646,13 +645,13 @@
       },
       "text": [
         {
-          "insert": "scrawl reprocess <bundle> --out <new.scrawl> --bench 1 --live-speed 1",
+          "insert": "scrawl reprocess <bundle> --out <new.scrawl>",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " streams the bundle's "
+          "insert": " transcribes the bundle's "
         },
         {
           "insert": "audio.wav",
@@ -661,35 +660,7 @@
           }
         },
         {
-          "insert": " into a live transcription."
-        }
-      ],
-      "children": []
-    },
-    "au-1b": {
-      "id": "au-1b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "--live-speed",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " needs "
-        },
-        {
-          "insert": "--bench",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", and it plays the audio only for a Screen capture."
+          "insert": " again without playing audio."
         }
       ],
       "children": []

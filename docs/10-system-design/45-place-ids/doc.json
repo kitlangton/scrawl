@@ -55,16 +55,7 @@
       "props": {},
       "text": [
         {
-          "insert": "A place is a reference to what the human pointed at, as the app itself names it. It is never screen text. With the "
-        },
-        {
-          "insert": "place",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " experiment and app state on, each click, pin and mark stores a place record. This page gives the id rule that an app follows so that Annotator can read its places."
+          "insert": "A place is a reference to what the human pointed at, as the app itself names it. It is never screen text. When app state is on, each click, pin and mark stores a place record. This page gives the id rule that an app follows so that Annotator can read its places."
         }
       ],
       "children": []
@@ -1119,16 +1110,25 @@
       "props": {},
       "text": [
         {
-          "insert": "Set "
+          "insert": "Turn on Save app state in Settings › Recording, or set "
         },
         {
-          "insert": "\"experiments\": {\"place\": true}",
+          "insert": "\"appState\": true",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " in config.json. Save app state must be on too."
+          "insert": " in "
+        },
+        {
+          "insert": "config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
         }
       ],
       "children": []
@@ -1139,7 +1139,7 @@
       "props": {},
       "text": [
         {
-          "insert": "If app state is off, no lookup runs, so the experiment does nothing. The capture is the same as with the experiment off."
+          "insert": "When app state is on, every click, pin and mark runs place lookups."
         }
       ],
       "children": []
@@ -1150,7 +1150,7 @@
       "props": {},
       "text": [
         {
-          "insert": "If the experiment is off, a capture stores no place. It probes a mark at 1 point and a pin at none, as before."
+          "insert": "When app state is off, no lookup runs and a capture stores no place."
         }
       ],
       "children": []

@@ -223,7 +223,7 @@
           "insert": ". "
         },
         {
-          "insert": "Experiments and Feature Map",
+          "insert": "Feature Map",
           "attributes": {
             "reference": {
               "kind": "doc",

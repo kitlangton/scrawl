@@ -66,11 +66,6 @@
         "l-uia-4",
         "h-clip",
         "p-clip",
-        "p-clip2",
-        "l-clip-1",
-        "l-clip-2",
-        "l-clip-3",
-        "p-clip3",
         "h-not",
         "p-not",
         "t-not",
@@ -2416,16 +2411,7 @@
       },
       "text": [
         {
-          "insert": "Clipboard and the "
-        },
-        {
-          "insert": "clipboardImage",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " Experiment"
+          "insert": "Clipboard"
         }
       ],
       "children": []
@@ -2462,142 +2448,6 @@
             "reference": {
               "kind": "doc",
               "path": "10-system-design/20-capture-bundle"
-            }
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "p-clip2": {
-      "id": "p-clip2",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The "
-        },
-        {
-          "insert": "clipboardImage",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " experiment is off by default and Windows only. With it on, "
-        },
-        {
-          "insert": "handoff::copy_bundle_to_clipboard",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " puts "
-        },
-        {
-          "insert": "contact-sheet.png",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the text on the clipboard together, through "
-        },
-        {
-          "insert": "win::clipboard::set_png_and_text",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "l-clip-1": {
-      "id": "l-clip-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "The image goes on as the registered "
-        },
-        {
-          "insert": "PNG",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " format, which browsers, Electron apps and Office read with alpha, and as "
-        },
-        {
-          "insert": "CF_DIBV5",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for everything else."
-        }
-      ],
-      "children": []
-    },
-    "l-clip-2": {
-      "id": "l-clip-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "One Ctrl+V then attaches the image and inserts the text in a browser or Electron composer, checked in the Claude desktop app. A terminal pastes just the text."
-        }
-      ],
-      "children": []
-    },
-    "l-clip-3": {
-      "id": "l-clip-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "If the contact sheet cannot be read or the clipboard write fails, the text is copied alone."
-        }
-      ],
-      "children": []
-    },
-    "p-clip3": {
-      "id": "p-clip3",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Turn it on with "
-        },
-        {
-          "insert": "\"experiments\": {\"clipboardImage\": true}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in the config file. How experiments work is on "
-        },
-        {
-          "insert": "Experiments and Feature Map",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/20-experiments-and-feature-map"
             }
           }
         },

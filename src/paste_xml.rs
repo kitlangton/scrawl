@@ -1,7 +1,7 @@
 //! The paste and `summary.md` (`sketch::summary_markdown_with`): nested XML sections an agent
 //! and a person can scan. Each `<moment>` holds one keyframe: its
-//! image, the action that cut it, the marks it draws, the places they point at (the `place`
-//! experiment) and the words said over it. No coordinates:
+//! image, the action that cut it, the marks it draws, the places they point at (with app state
+//! on) and the words said over it. No coordinates:
 //! they are in full-capture space, and the frames are often cropped, so the images show where.
 
 use std::fmt::Write as _;
@@ -367,7 +367,7 @@ fn event_lines(bundle: &ScrawlBundle, agent_context: bool) -> Vec<(u64, String)>
     lines
 }
 
-/// Each click's, pin's and mark's place that names something (the `place` experiment), as
+/// Each click's, pin's and mark's place that names something (`model::Place`), as
 /// `(t, keyframe, <place … />)` in time order. `keyframe` is the index in `bundle.keyframes` of
 /// the frame a box owns, so its place sits in that moment beside its boxed line. A place with
 /// source `none` stays in `scrawl.json` only.

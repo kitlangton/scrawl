@@ -11,7 +11,6 @@ const REPO = "https://github.com/kitlangton/scrawl"
 const KIND_LABEL: Record<Status["kind"], string> = {
   stable: "Stable",
   main: "On main",
-  experiment: "Experiment",
   branch: "Branch only",
   review: "In review",
 }
@@ -19,7 +18,6 @@ const KIND_LABEL: Record<Status["kind"], string> = {
 const KIND_MEANS: Record<Status["kind"], string> = {
   stable: "in a release; the version that first had it",
   main: "merged, not in a release yet",
-  experiment: "on main, off until its flag is set",
   branch: "not on main",
   review: "an open pull request",
 }
@@ -35,8 +33,6 @@ function statusDetail(s: Status): string {
       return s.version
     case "main":
       return ""
-    case "experiment":
-      return s.flag
     case "branch":
       return s.branch
     case "review":
@@ -169,10 +165,6 @@ const RefRow = <M, C extends View.Input<M>, D extends View.Children<M>>(h: Html.
 const References = <M>(h: Html.H<M>) => {
   const shortcuts = FEATURES.flatMap((f) => (f.shortcuts ?? []).map((s) => ({ ...s, f })))
   const config = FEATURES.flatMap((f) => (f.config ?? []).map((c) => ({ ...c, f }))).sort((a, b) => a.key.localeCompare(b.key))
-  const flags = FEATURES.flatMap((f) => {
-    const s = statusOf(f)
-    return s.kind === "experiment" && !f.config?.some((c) => c.key === s.flag) ? [{ flag: s.flag, f }] : []
-  })
   return [
     h.section.class("group").attr("id", "shortcuts").children(
       h.h2("Shortcuts"),
@@ -183,7 +175,6 @@ const References = <M>(h: Html.H<M>) => {
       h.table.class("ref").children(
         h.tbody(
           config.map(({ key, value, does, f }, i) => RefRow(h, h.code(key), [does, " ", h.code.class("val").children(value)], f).key(`config:${key}:${i}`)),
-          flags.map(({ flag, f }) => RefRow(h, h.code(`experiments.${flag}`), ["Turn the experiment on ", h.code.class("val").children("true")], f).key(`flag:${flag}`)),
         ),
       ),
     ),

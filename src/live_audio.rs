@@ -6,8 +6,7 @@
 //! `AudioRecorder` publishes its 16 kHz buffer here (`begin`) for as long as it records, and the
 //! capsule reads it as it draws: `Levels` turns new samples into bars, `Caption` holds the words.
 //! Nothing here changes what's recorded: the waveform only reads the buffer, and the words come
-//! from a `transcribe-stream` that's thrown away when the recording stops (unless the
-//! `liveTranscribe` experiment already streams, in which case its stream shows them too).
+//! from a `transcribe-stream` that's thrown away when the recording stops (`live_transcribe`).
 
 // Only the native (macOS) capsule draws the waveform and the words.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]

@@ -129,7 +129,7 @@
       "group": "record",
       "name": "Box mark",
       "says": "⇧ + left drag draws a thin red box over a screen section. The bundle keeps it as a box mark with its exact rectangle and its own keyframe, and the paste reads boxed and what the box holds.",
-      "status": "experiment:box-mark",
+      "status": "main",
       "platforms": ["mac"],
       "added": "2026-12-05",
       "note": "Mac screen recordings only, never the iPhone mirror. Needs Block clicks while drawing (blockDrawClicks), as only a press the key tap keeps can become a box.",
@@ -240,16 +240,6 @@
       "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/70-onboarding-and-settings"]
     },
     {
-      "id": "live-transcribe",
-      "group": "record",
-      "name": "Transcribe while recording",
-      "says": "Streams the microphone to Apple Speech during the capture, so finishing waits only for the last words.",
-      "status": "experiment:liveTranscribe",
-      "platforms": ["mac"],
-      "added": "2026-10-19",
-      "docs": ["README.md#transcribing-while-recording-experiment", "docs/10-system-design/35-transcription"]
-    },
-    {
       "id": "straight-line",
       "group": "record",
       "name": "Straight lines",
@@ -298,17 +288,6 @@
       "platforms": ["mac", "windows", "linux"],
       "shortcuts": [{ "keys": "⌥⇧V", "does": "Paste the latest capture (Alt+Shift+V on Windows and Linux)" }],
       "docs": ["README.md#capture-controls"]
-    },
-    {
-      "id": "clipboard-image",
-      "group": "finish",
-      "name": "Image and text on one clipboard",
-      "says": "Copies the contact sheet with the text, so one Ctrl+V attaches the image in a browser or Electron composer.",
-      "status": "experiment:clipboardImage",
-      "platforms": ["windows"],
-      "added": "2026-10-20",
-      "pr": 68,
-      "docs": ["docs/10-system-design/90-windows"]
     },
     {
       "id": "review-window",
@@ -459,10 +438,10 @@
       "group": "agent",
       "name": "Places",
       "says": "Each click, pin and mark stores what it points at as the app names it: the nearest kind:value id (block:, doc:) on the element or a parent, the page address and whether a choice is selected. A mark over 2 blocks says conflict.",
-      "status": "experiment:place",
+      "status": "main",
       "platforms": ["mac"],
       "added": "2026-12-04",
-      "note": "Needs app state too (appState). With app state off, the experiment does nothing. Reads ids through Accessibility: a web or Electron app adopts it with a real HTML id, a native Mac app with accessibilityIdentifier.",
+      "note": "On whenever app state is on (appState). Reads ids through Accessibility: a web or Electron app adopts it with a real HTML id, a native Mac app with accessibilityIdentifier.",
       "docs": ["docs/10-system-design/45-place-ids", "docs/10-system-design/40-app-state-and-privacy"]
     },
     {
@@ -866,7 +845,7 @@
       "id": "cli-reprocess",
       "group": "cli",
       "name": "reprocess",
-      "says": "Rebuild a bundle with the current rules, another transcriber, or an experiment turned on.",
+      "says": "Rebuild a bundle with the current rules, another transcriber, or app state turned on.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "windows", "linux"],
       "docs": ["README.md#usage"]
@@ -896,7 +875,7 @@
       "group": "export",
       "name": "Export from the menu",
       "says": "Export Last Capture as Video… saves to ~/Movies/Scrawl with progress beside the menu bar icon.",
-      "status": "experiment:videoExport",
+      "status": "main",
       "platforms": ["mac"],
       "added": "2026-10-18",
       "config": [{ "key": "videoExport", "value": "true", "does": "Show Export Last Capture as Video… (Settings › Recording › Experimental)" }],

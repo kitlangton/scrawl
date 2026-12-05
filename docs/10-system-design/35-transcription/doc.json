@@ -97,12 +97,8 @@
         "cmdout-fail",
         "h-live",
         "lv-lead",
-        "lv-code",
         "lv-1",
         "lv-2",
-        "lv-3",
-        "lv-5",
-        "lv-other",
         "h-files",
         "rf-1",
         "rf-2",
@@ -691,26 +687,7 @@
                 "text": "Transcribe With Apple Speech",
                 "steps": [
                   {
-                    "text": "If the `liveTranscribe` stream ran",
-                    "steps": [
-                      {
-                        "text": "Finish the live stream"
-                      },
-                      {
-                        "text": "If the stream fails",
-                        "steps": [
-                          {
-                            "text": "Log `Live transcription failed, transcribing the recording: <error>`"
-                          },
-                          {
-                            "text": "Run `scrawl-helper transcribe` on `audio.wav`"
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "text": "Otherwise run `scrawl-helper transcribe` on `audio.wav`",
+                    "text": "Run `scrawl-helper transcribe` on `audio.wav`",
                     "trace": true
                   },
                   {
@@ -3515,7 +3492,7 @@
       },
       "text": [
         {
-          "insert": "Transcribing While Recording (Experiment)"
+          "insert": "Live Words Preview"
         }
       ],
       "children": []
@@ -3526,41 +3503,25 @@
       "props": {},
       "text": [
         {
-          "insert": "The "
+          "insert": "The final transcript always comes from "
         },
         {
-          "insert": "liveTranscribe",
+          "insert": "audio.wav",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " experiment streams the microphone to Apple Speech while the recording runs, so finishing waits only for the last words. It is off by default, as "
+          "insert": " after the recording stops. When "
         },
         {
-          "insert": "Experiments and Feature Map",
+          "insert": "liveWords",
           "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "30-implementation/20-experiments-and-feature-map"
-            }
+            "code": true
           }
         },
         {
-          "insert": " describes."
-        }
-      ],
-      "children": []
-    },
-    "lv-code": {
-      "id": "lv-code",
-      "type": "code",
-      "props": {
-        "language": "json"
-      },
-      "text": [
-        {
-          "insert": "{ \"experiments\": { \"liveTranscribe\": true } }"
+          "insert": " is on, Annotator runs a separate preview stream for the capsule's live words on macOS."
         }
       ],
       "children": []
@@ -3571,18 +3532,16 @@
       "props": {},
       "text": [
         {
-          "insert": "live_transcribe::wanted",
+          "insert": "The preview stream runs for any preferred transcriber when "
+        },
+        {
+          "insert": "liveWords",
           "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/live_transcribe.rs",
-              "symbol": "wanted"
-            }
+            "code": true
           }
         },
         {
-          "insert": " starts a stream only on macOS and only when the preferred engine is Apple Speech. Deepgram, Hex, Command, iPhone, and imported recordings never stream."
+          "insert": " and the waveform are on."
         }
       ],
       "children": []
@@ -3599,7 +3558,7 @@
           }
         },
         {
-          "insert": " starts "
+          "insert": " runs "
         },
         {
           "insert": "scrawl-helper transcribe-stream",
@@ -3608,7 +3567,16 @@
           }
         },
         {
-          "insert": " and feeds it the 16 kHz samples as "
+          "insert": " with "
+        },
+        {
+          "insert": "--volatile --fast",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and feeds 16 kHz "
         },
         {
           "insert": "audio::pcm16",
@@ -3617,131 +3585,7 @@
           }
         },
         {
-          "insert": " every 160 ms. The helper keeps finalized results only and never downloads a model."
-        }
-      ],
-      "children": []
-    },
-    "lv-3": {
-      "id": "lv-3",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "At finish, the stream gets the samples it has not had from the finished WAV, then has 6 s for the tail. The helper must report exactly the WAV's sample count, so word times are the WAV's own."
-        }
-      ],
-      "children": []
-    },
-    "lv-5": {
-      "id": "lv-5",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A success logs "
-        },
-        {
-          "insert": "Live transcription: N words, … tail N ms",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Any failure logs "
-        },
-        {
-          "insert": "Live transcription failed, …",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and transcribes the WAV as usual."
-        }
-      ],
-      "children": []
-    },
-    "lv-other": {
-      "id": "lv-other",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "Other uses of the stream",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "lv-6",
-        "lv-7",
-        "lv-8"
-      ]
-    },
-    "lv-6": {
-      "id": "lv-6",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "With "
-        },
-        {
-          "insert": "liveWords",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on, the same stream also reports guesses ("
-        },
-        {
-          "insert": "--volatile",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ") for the capsule's live words. Without the experiment, a preview stream does that alone with "
-        },
-        {
-          "insert": "--fast",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", for any engine."
-        }
-      ],
-      "children": []
-    },
-    "lv-7": {
-      "id": "lv-7",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "scrawl reprocess <bundle> --out <dir> --bench 1 --live-speed 1",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " replays a bundle's audio through the stream in real time and logs the finish timings."
-        }
-      ],
-      "children": []
-    },
-    "lv-8": {
-      "id": "lv-8",
-      "type": "list-item",
-      "props": {},
-      "text": [
-        {
-          "insert": "A long recording can differ from the batch path, which splits recordings over 22 s at silences."
+          "insert": " samples every 160 ms. The stream stops with the recording and never writes the final transcript."
         }
       ],
       "children": []
@@ -3911,7 +3755,7 @@
           }
         },
         {
-          "insert": " run the live stream."
+          "insert": " run the live words preview stream."
         }
       ],
       "children": []

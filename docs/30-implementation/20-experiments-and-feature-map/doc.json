@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "doc-f8b540e7911ef9c15b482cf9742184f0",
-  "title": "Experiments and Feature Map",
+  "title": "Feature Map",
   "root": "root",
   "blocks": {
     "root": {
@@ -10,27 +10,6 @@
       "props": {},
       "children": [
         "intro",
-        "gov-h",
-        "gov-1",
-        "exp-h",
-        "exp-p",
-        "exp-outline",
-        "exp-enable",
-        "val-h",
-        "val-p",
-        "val-table",
-        "val-other",
-        "cur-h",
-        "cur-p",
-        "cur-table",
-        "cur-links-p",
-        "cur-video",
-        "cur-agent",
-        "cur-box-p",
-        "cur-box-1",
-        "cur-box-2",
-        "cur-box-3",
-        "eval-p",
         "map-h",
         "map-p",
         "map-shape",
@@ -47,15 +26,12 @@
         "site-1",
         "site-2",
         "site-3",
+        "noexp-h",
+        "noexp-p",
+        "noexp-1",
+        "noexp-2",
+        "noexp-3",
         "dec-h",
-        "d1-h",
-        "d1-d",
-        "d1-w",
-        "d1-a",
-        "d2-h",
-        "d2-d",
-        "d2-w",
-        "d2-a",
         "d3-h",
         "d3-d",
         "d3-w",
@@ -68,29 +44,7 @@
       "props": {},
       "text": [
         {
-          "insert": "An experiment is a named flag that keeps a change to what users get off until it is turned on in "
-        },
-        {
-          "insert": "config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". The feature map is the list of every user-facing feature with its status, and a test keeps it in step with the code. This page records how both work, in "
-        },
-        {
-          "insert": "src/handoff.rs",
-          "attributes": {
-            "code": true,
-            "reference": {
-              "kind": "source",
-              "path": "src/handoff.rs"
-            }
-          }
-        },
-        {
-          "insert": ", "
+          "insert": "The feature map lists every user-facing feature with its status, and a test keeps it in step with the code. This page records how the map works in "
         },
         {
           "insert": "src/feature_map.rs",
@@ -116,977 +70,7 @@
           }
         },
         {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "gov-h": {
-      "id": "gov-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Governed By"
-        }
-      ],
-      "children": []
-    },
-    "gov-1": {
-      "id": "gov-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Product Intent",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "00-foundation/10-product-intent"
-            }
-          }
-        },
-        {
-          "insert": " sets which outputs count as what users get: the paste, "
-        },
-        {
-          "insert": "summary.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", the images and routing."
-        }
-      ],
-      "children": []
-    },
-    "exp-h": {
-      "id": "exp-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "How an Experiment Turns On"
-        }
-      ],
-      "children": []
-    },
-    "exp-p": {
-      "id": "exp-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Code asks "
-        },
-        {
-          "insert": "handoff::experiment(\"<name>\")",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Every experiment is off unless one of the two sources below turns it on. The config file is "
-        },
-        {
-          "insert": "~/.config/scrawl/config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for the live app and "
-        },
-        {
-          "insert": "~/.config/scrawl-dev/config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for Annotator Dev."
-        }
-      ],
-      "children": []
-    },
-    "exp-outline": {
-      "id": "exp-outline",
-      "type": "process-outline",
-      "props": {
-        "steps": [
-          {
-            "text": "Experiment Lookup",
-            "steps": [
-              {
-                "text": "If `enable_experiment` Named the Flag in This Process",
-                "steps": [
-                  {
-                    "text": "Return on"
-                  }
-                ]
-              },
-              {
-                "text": "If the Code Runs in a Test",
-                "steps": [
-                  {
-                    "text": "tests never read the config file",
-                    "kind": "note"
-                  },
-                  {
-                    "text": "Return off"
-                  }
-                ]
-              },
-              {
-                "text": "Read `\"experiments\"` from the config file"
-              },
-              {
-                "text": "Return the flag's value, or off when it is absent"
-              }
-            ]
-          }
-        ]
-      },
-      "children": []
-    },
-    "exp-enable": {
-      "id": "exp-enable",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "To turn one on for every capture, add it under "
-        },
-        {
-          "insert": "\"experiments\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", such as "
-        },
-        {
-          "insert": "\"experiments\": {\"liveTranscribe\": true}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". To try one on a single bundle, pass "
-        },
-        {
-          "insert": "--experiment <name>",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " to "
-        },
-        {
-          "insert": "scrawl reprocess",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " or "
-        },
-        {
-          "insert": "scrawl inspect",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". The flag is repeatable, and each one calls "
-        },
-        {
-          "insert": "enable_experiment",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " for that run only."
-        }
-      ],
-      "children": []
-    },
-    "val-h": {
-      "id": "val-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Values the Config Accepts"
-        }
-      ],
-      "children": []
-    },
-    "val-p": {
-      "id": "val-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "lenient_experiments",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reads each value as below. A string is trimmed and matched without case. A value it skips is logged once per process, and the other experiments still load."
-        }
-      ],
-      "children": []
-    },
-    "val-table": {
-      "id": "val-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Value",
-          "Result"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "insert": "true",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " or "
-              },
-              {
-                "insert": "false",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "On or off"
-          ],
-          [
-            "A number",
-            "On when it is not 0"
-          ],
-          [
-            [
-              {
-                "insert": "\"true\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"yes\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"on\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"1\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "On"
-          ],
-          [
-            [
-              {
-                "insert": "\"false\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"no\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"off\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"0\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": ", "
-              },
-              {
-                "insert": "\"\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Off"
-          ],
-          [
-            "Any other string, an array or an object",
-            "Skipped and logged"
-          ],
-          [
-            [
-              {
-                "insert": "\"experiments\"",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " that is not an object"
-              }
-            ],
-            "Every experiment off, and logged unless it is null"
-          ]
-        ]
-      },
-      "children": []
-    },
-    "val-other": {
-      "id": "val-other",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The rest of "
-        },
-        {
-          "insert": "config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is just as tolerant. When the whole file does not parse as "
-        },
-        {
-          "insert": "handoff::Config",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "config_from_value",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " drops and logs only each key with a bad value. A file that is not a JSON object gives the defaults."
-        }
-      ],
-      "children": []
-    },
-    "cur-h": {
-      "id": "cur-h",
-      "type": "heading",
-      "props": {
-        "level": 2
-      },
-      "text": [
-        {
-          "insert": "Current Experiments"
-        }
-      ],
-      "children": []
-    },
-    "cur-p": {
-      "id": "cur-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "The code asks about five experiments, and the feature map lists one more flag with an experiment status. All six are off by default. The rows follow the order of the feature map."
-        }
-      ],
-      "children": []
-    },
-    "cur-table": {
-      "id": "cur-table",
-      "type": "structured-table",
-      "props": {
-        "columns": [
-          "Flag",
-          "Platform",
-          "What it turns on",
-          "Where it is set",
-          "Documented in"
-        ],
-        "rows": [
-          [
-            [
-              {
-                "insert": "box-mark",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "macOS",
-            "A draw-key left drag draws a box mark in place of ink, in a Mac screen recording",
-            [
-              {
-                "insert": "\"experiments\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Capture, Capture Bundle and Paste, Keyframes and Images"
-          ],
-          [
-            [
-              {
-                "insert": "liveTranscribe",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "macOS",
-            "Streams the microphone to SpeechAnalyzer while the capture records, when Apple Speech is the transcriber",
-            [
-              {
-                "insert": "\"experiments\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Transcription"
-          ],
-          [
-            [
-              {
-                "insert": "clipboardImage",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Windows",
-            "Copies the contact sheet and the text together, so one Ctrl+V pastes both",
-            [
-              {
-                "insert": "\"experiments\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Capture Bundle and Paste"
-          ],
-          [
-            [
-              {
-                "insert": "place",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "macOS",
-            [
-              {
-                "insert": "Stores a typed place record from "
-              },
-              {
-                "insert": "kind:value",
-                "attributes": {
-                  "code": true
-                }
-              },
-              {
-                "insert": " ids for each click, pin and mark. Does nothing while app state is off"
-              }
-            ],
-            [
-              {
-                "insert": "\"experiments\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Place IDs"
-          ],
-          [
-            [
-              {
-                "insert": "smartRouting",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "macOS",
-            "Routes a Mac capture from more clues with a confidence threshold",
-            [
-              {
-                "insert": "\"experiments\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Routing and Delivery"
-          ],
-          [
-            [
-              {
-                "insert": "videoExport",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "macOS",
-            [
-              {
-                "insert": "Shows "
-              },
-              {
-                "insert": "Export Last Capture as Video…",
-                "attributes": {
-                  "bold": true
-                }
-              },
-              {
-                "insert": " in the menu"
-              }
-            ],
-            [
-              {
-                "insert": "Top-level "
-              },
-              {
-                "insert": "\"videoExport\"",
-                "attributes": {
-                  "code": true
-                }
-              }
-            ],
-            "Export and Retention"
-          ]
-        ]
-      },
-      "children": []
-    },
-    "cur-links-p": {
-      "id": "cur-links-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "Capture",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/10-capture"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "Keyframes and Images",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/30-keyframes-and-images"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "Transcription",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/35-transcription"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "Capture Bundle and Paste",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/20-capture-bundle"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "Place IDs",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/45-place-ids"
-            }
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "Routing and Delivery",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/50-routing-and-delivery"
-            }
-          }
-        },
-        {
-          "insert": " and "
-        },
-        {
-          "insert": "Export and Retention",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/80-export-and-retention"
-            }
-          }
-        },
-        {
-          "insert": " hold the behavior of each flag. Two flag names do not work like the other five experiments."
-        }
-      ],
-      "children": []
-    },
-    "cur-video": {
-      "id": "cur-video",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "videoExport",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is a top-level config key, set by Settings › Recording › Experimental, and "
-        },
-        {
-          "insert": "handoff::experiment",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " never reads it. "
-        },
-        {
-          "insert": "scrawl export",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " works without it."
-        }
-      ],
-      "children": []
-    },
-    "cur-agent": {
-      "id": "cur-agent",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "agentContext",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is no longer an experiment. "
-        },
-        {
-          "insert": "App State and Privacy",
-          "attributes": {
-            "reference": {
-              "kind": "doc",
-              "path": "10-system-design/40-app-state-and-privacy"
-            }
-          }
-        },
-        {
-          "insert": " owns the "
-        },
-        {
-          "insert": "\"appState\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " setting that replaced it."
-        }
-      ],
-      "children": [
-        "cur-agent-1",
-        "cur-agent-2"
-      ]
-    },
-    "cur-agent-1": {
-      "id": "cur-agent-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "An old "
-        },
-        {
-          "insert": "experiments.agentContext",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " value counts only while "
-        },
-        {
-          "insert": "\"appState\"",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is not set."
-        }
-      ],
-      "children": []
-    },
-    "cur-agent-2": {
-      "id": "cur-agent-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "--experiment agentContext",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " still turns app state on for one run."
-        }
-      ],
-      "children": []
-    },
-    "cur-box-p": {
-      "id": "cur-box-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is the constant "
-        },
-        {
-          "insert": "handoff::BOX_MARK",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Its feature map entry has the id "
-        },
-        {
-          "insert": "box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and the status "
-        },
-        {
-          "insert": "experiment:box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Three limits apply to it that the other experiments do not have."
-        }
-      ],
-      "children": []
-    },
-    "cur-box-1": {
-      "id": "cur-box-1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "SharedCaptureTelemetry::reset_for_session",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " reads it once when a recording starts. A change during a recording counts from the next recording."
-        }
-      ],
-      "children": []
-    },
-    "cur-box-2": {
-      "id": "cur-box-2",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "It acts only in a Mac screen recording, never in the iPhone mirror."
-        }
-      ],
-      "children": []
-    },
-    "cur-box-3": {
-      "id": "cur-box-3",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "It works only with "
-        },
-        {
-          "insert": "blockDrawClicks",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on, because only a press the key tap keeps can become a box."
-        }
-      ],
-      "children": []
-    },
-    "eval-p": {
-      "id": "eval-p",
-      "type": "paragraph",
-      "props": {},
-      "text": [
-        {
-          "insert": "To compare a summary experiment on real captures, run "
-        },
-        {
-          "insert": "scripts/agent-eval.sh [--experiment NAME] [--out DIR] [bundle…]",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". It reprocesses each bundle with and without the flag and writes "
-        },
-        {
-          "insert": "before.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
-        },
-        {
-          "insert": "after.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", both contact sheets and the frames for each bundle, plus an "
-        },
-        {
-          "insert": "index.md",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ". Both summaries use the baseline run's transcript. Data that a capture recorded live, such as Accessibility lookups and page events, shows only on captures made with the flag on."
+          "insert": ", and states the rule against experiment flags."
         }
       ],
       "children": []
@@ -1165,79 +149,79 @@
       "id": "map-shape",
       "type": "state-shape",
       "props": {
-        "example": "{\n  \"id\": \"live-transcribe\",\n  \"group\": \"record\",\n  \"name\": \"Transcribe while recording\",\n  \"says\": \"Streams the microphone to Apple Speech during the capture.\",\n  \"status\": \"experiment:liveTranscribe\",\n  \"platforms\": [\"mac\"],\n  \"added\": \"2026-10-19\",\n  \"docs\": [\"docs/10-system-design/35-transcription\"]\n}",
+        "example": "{\n  \"id\": \"box-mark\",\n  \"group\": \"record\",\n  \"name\": \"Box mark\",\n  \"says\": \"Draws a red box mark on Mac screen recordings with the draw key.\",\n  \"status\": \"main\",\n  \"platforms\": [\"mac\"],\n  \"added\": \"2026-10-19\",\n  \"docs\": [\"docs/10-system-design/10-capture/10-drawing-a-box\"]\n}",
         "fields": [
           {
+            "description": "Kebab-case and unique across the map. `shapeErrors` fails the site build on a duplicate.",
             "name": "id",
-            "type": "string",
-            "description": "Kebab-case and unique across the map. `shapeErrors` fails the site build on a duplicate."
+            "type": "string"
           },
           {
+            "description": "One of the `groups` ids, such as `record` or `delivery`.",
             "name": "group",
-            "type": "string",
-            "description": "One of the `groups` ids, such as `record` or `delivery`."
+            "type": "string"
           },
           {
+            "description": "The title on the map page. The build needs it.",
             "name": "name",
-            "type": "string",
-            "description": "The title on the map page. The build needs it."
+            "type": "string"
           },
           {
+            "description": "One sentence on what the user gets. The build needs it.",
             "name": "says",
-            "type": "string",
-            "description": "One sentence on what the user gets. The build needs it."
+            "type": "string"
           },
           {
+            "description": "`stable@<version>`, `main`, `branch:<name>` or `review:#<pr>`.",
             "name": "status",
-            "type": "string",
-            "description": "`stable@<version>`, `main`, `experiment:<flag>`, `branch:<name>` or `review:#<pr>`."
+            "type": "string"
           },
           {
+            "description": "At least one of `mac`, `windows` and `linux`.",
             "name": "platforms",
-            "type": "Platform[]",
-            "description": "At least one of `mac`, `windows` and `linux`."
+            "type": "Platform[]"
           },
           {
+            "description": "Landing day as `YYYY-MM-DD`. Required for every status except stable.",
             "name": "added",
-            "type": "string",
             "required": false,
-            "description": "Landing day as `YYYY-MM-DD`. Required for every status except stable."
+            "type": "string"
           },
           {
+            "description": "Why a platform is missing, or another caveat.",
             "name": "note",
-            "type": "string",
             "required": false,
-            "description": "Why a platform is missing, or another caveat."
+            "type": "string"
           },
           {
+            "description": "Optional flag note for a feature that lives only on a branch.",
             "name": "flag",
-            "type": "string",
             "required": false,
-            "description": "The experiment flags of a feature that is only on a branch."
+            "type": "string"
           },
           {
+            "description": "Must equal the number in a `review:#<pr>` status.",
             "name": "pr",
-            "type": "number",
             "required": false,
-            "description": "Must equal the number in a `review:#<pr>` status."
+            "type": "number"
           },
           {
+            "description": "Each `keys` with what it `does`.",
             "name": "shortcuts",
-            "type": "Shortcut[]",
             "required": false,
-            "description": "Each `keys` with what it `does`."
+            "type": "Shortcut[]"
           },
           {
+            "description": "Each config `key` with an example `value` and what it `does`. A dotted key counts by its first part.",
             "name": "config",
-            "type": "ConfigKey[]",
             "required": false,
-            "description": "Each config `key` with an example `value` and what it `does`. A dotted key counts by its first part."
+            "type": "ConfigKey[]"
           },
           {
+            "description": "Repo paths, each with an optional `#heading` anchor.",
             "name": "docs",
-            "type": "string[]",
             "required": false,
-            "description": "Repo paths, each with an optional `#heading` anchor."
+            "type": "string[]"
           }
         ],
         "name": "Feature",
@@ -1267,13 +251,22 @@
       "props": {},
       "text": [
         {
-          "insert": "parseStatus",
+          "insert": "decodeStatus",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " accepts five forms and fails the site build on any other. The first three count as code on main, so their config keys and flags must exist."
+          "insert": " accepts four forms and fails the site build on any other. The first two count as code on "
+        },
+        {
+          "insert": "main",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", so their config keys must exist."
         }
       ],
       "children": []
@@ -1291,10 +284,10 @@
           [
             [
               {
-                "insert": "stable@<version>",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "stable@<version>"
               }
             ],
             "Shipped in that release",
@@ -1303,10 +296,10 @@
           [
             [
               {
-                "insert": "main",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "main"
               }
             ],
             "Merged, not yet in a release",
@@ -1315,22 +308,10 @@
           [
             [
               {
-                "insert": "experiment:<flag>",
                 "attributes": {
                   "code": true
-                }
-              }
-            ],
-            "Merged behind a flag that is off by default",
-            "Yes"
-          ],
-          [
-            [
-              {
-                "insert": "branch:<name>",
-                "attributes": {
-                  "code": true
-                }
+                },
+                "insert": "branch:<name>"
               }
             ],
             "Only on that branch",
@@ -1339,10 +320,10 @@
           [
             [
               {
-                "insert": "review:#<pr>",
                 "attributes": {
                   "code": true
-                }
+                },
+                "insert": "review:#<pr>"
               }
             ],
             "In that open pull request",
@@ -1417,13 +398,7 @@
       },
       "text": [
         {
-          "insert": "the_feature_map_covers_every_config_key_and_experiment",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " fails when a config key or an experiment that the code reads has no on-main entry."
+          "insert": "The config key test fails when a config key that the code reads has no on-main entry."
         }
       ],
       "children": []
@@ -1436,7 +411,7 @@
       },
       "text": [
         {
-          "insert": "The same test fails when an on-main entry names a key or flag the code no longer reads."
+          "insert": "The same test fails when an on-main entry names a key the code no longer reads."
         }
       ],
       "children": []
@@ -1467,7 +442,6 @@
       ],
       "children": [
         "chk-3a",
-        "chk-3b",
         "chk-3c"
       ]
     },
@@ -1501,37 +475,6 @@
         },
         {
           "insert": "config.get",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "chk-3b": {
-      "id": "chk-3b",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A flag is a literal or a "
-        },
-        {
-          "insert": "const",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " passed to "
-        },
-        {
-          "insert": "experiment(",
           "attributes": {
             "code": true
           }
@@ -1685,104 +628,96 @@
           }
         },
         {
-          "insert": " entry added before the newest release, an experiment older than 6 weeks, or a review open longer than 14 days."
+          "insert": " entry added before the newest release, or a review open longer than 14 days."
         }
       ],
       "children": []
     },
-    "dec-h": {
-      "id": "dec-h",
+    "noexp-h": {
+      "id": "noexp-h",
       "type": "heading",
       "props": {
         "level": 2
       },
       "text": [
         {
-          "insert": "Decisions"
+          "insert": "No Experiment Flags"
         }
       ],
       "children": []
     },
-    "d1-h": {
-      "id": "d1-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
+    "noexp-p": {
+      "id": "noexp-p",
+      "type": "paragraph",
+      "props": {},
       "text": [
         {
-          "insert": "User-Facing Changes Ship Behind an Experiment"
+          "insert": "Annotator ships new features on without experiment flags. Remove a feature the owner does not want instead of hiding it behind a flag."
         }
       ],
       "children": []
     },
-    "d1-d": {
-      "id": "d1-d",
+    "noexp-1": {
+      "id": "noexp-1",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "d1-d1"
-      ]
-    },
-    "d1-d1": {
-      "id": "d1-d1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A change to the paste, "
-        },
-        {
-          "insert": "summary.md",
+          "insert": "config.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": ", the images or routing ships behind an experiment that is off by default, until it is turned on for everyone. A bug fix ships without one."
+          "insert": " no longer reads an "
+        },
+        {
+          "insert": "experiments",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " key. An old config file that holds it still loads."
         }
       ],
       "children": []
     },
-    "d1-w": {
-      "id": "d1-w",
+    "noexp-2": {
+      "id": "noexp-2",
       "type": "list-item",
       "props": {
         "ordered": false
       },
       "text": [
         {
-          "insert": "Why",
+          "insert": "scrawl reprocess",
           "attributes": {
-            "bold": true
+            "code": true
           }
-        }
-      ],
-      "children": [
-        "d1-w1"
-      ]
-    },
-    "d1-w1": {
-      "id": "d1-w1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
+        },
         {
-          "insert": "These outputs are what agents read every day. A flag lets one machine try a change on real captures, and "
+          "insert": " and "
+        },
+        {
+          "insert": "scrawl inspect",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " take "
+        },
+        {
+          "insert": "--app-state",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " instead of "
         },
         {
           "insert": "--experiment",
@@ -1791,93 +726,13 @@
           }
         },
         {
-          "insert": " compares it on old bundles first."
+          "insert": ", turning app state on for that run only."
         }
       ],
       "children": []
     },
-    "d1-a": {
-      "id": "d1-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "d1-a1"
-      ]
-    },
-    "d1-a1": {
-      "id": "d1-a1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "All code under "
-        },
-        {
-          "insert": "src/",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " that changes what a capture delivers, read through "
-        },
-        {
-          "insert": "handoff::experiment",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": "."
-        }
-      ],
-      "children": []
-    },
-    "d2-h": {
-      "id": "d2-h",
-      "type": "heading",
-      "props": {
-        "level": 3
-      },
-      "text": [
-        {
-          "insert": "Tests Never Read the Config File"
-        }
-      ],
-      "children": []
-    },
-    "d2-d": {
-      "id": "d2-d",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Decision",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "d2-d1"
-      ]
-    },
-    "d2-d1": {
-      "id": "d2-d1",
+    "noexp-3": {
+      "id": "noexp-3",
       "type": "list-item",
       "props": {
         "ordered": false
@@ -1896,25 +751,25 @@
           "insert": ", "
         },
         {
-          "insert": "experiment",
+          "insert": "handoff::app_state",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " and "
+          "insert": " never reads "
         },
         {
-          "insert": "app_state",
+          "insert": "config.json",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " see only flags that the test turned on with "
+          "insert": " and sees only "
         },
         {
-          "insert": "handoff::enable_experiment",
+          "insert": "handoff::force_app_state",
           "attributes": {
             "code": true
           }
@@ -1925,79 +780,15 @@
       ],
       "children": []
     },
-    "d2-w": {
-      "id": "d2-w",
-      "type": "list-item",
+    "dec-h": {
+      "id": "dec-h",
+      "type": "heading",
       "props": {
-        "ordered": false
+        "level": 2
       },
       "text": [
         {
-          "insert": "Why",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "d2-w1"
-      ]
-    },
-    "d2-w1": {
-      "id": "d2-w1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "A developer's own "
-        },
-        {
-          "insert": "config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " must not change test results."
-        }
-      ],
-      "children": []
-    },
-    "d2-a": {
-      "id": "d2-a",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "Applies to",
-          "attributes": {
-            "bold": true
-          }
-        }
-      ],
-      "children": [
-        "d2-a1"
-      ]
-    },
-    "d2-a1": {
-      "id": "d2-a1",
-      "type": "list-item",
-      "props": {
-        "ordered": false
-      },
-      "text": [
-        {
-          "insert": "src/handoff.rs",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " and every test that covers an experiment."
+          "insert": "Decisions"
         }
       ],
       "children": []
@@ -2099,7 +890,7 @@
       },
       "text": [
         {
-          "insert": "The key and flag check runs in "
+          "insert": "The config key check runs in "
         },
         {
           "insert": "cargo test",
@@ -2108,7 +899,7 @@
           }
         },
         {
-          "insert": ", where CI sees it, so a stale map fails the pull request. The site build checks only the shape."
+          "insert": ", where CI sees it, so a stale map fails the PR. The site build checks only the shape."
         }
       ],
       "children": []
@@ -2154,7 +945,7 @@
           }
         },
         {
-          "insert": ", and every new config key or experiment. "
+          "insert": ", and every new config key. "
         },
         {
           "insert": "Release",

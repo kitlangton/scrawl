@@ -605,7 +605,7 @@ struct PinPress {
     /// The key tap kept this press from the app and ends it (`release_press`). Otherwise the
     /// mouse monitor or the polled buttons saw it and end it (`shift_up`).
     by_tap: bool,
-    /// The press can become a box (the `box-mark` experiment, a press the key tap kept), as
+    /// The press can become a box (a Mac screen recording's press the key tap kept), as
     /// decided when it went down: a draw key let go during the drag does not change it.
     box_mark: bool,
     /// Where the pointer is on the press's drag (global points), as the key tap saw it.
@@ -1031,8 +1031,8 @@ pub struct SharedCaptureTelemetry {
     shift_press: Mutex<Option<PinPress>>,
     /// `blockDrawClicks` as the recording started (`handoff::block_draw_clicks`).
     block_draw_clicks: AtomicBool,
-    /// The `box-mark` experiment was on as this Mac screen recording started: a draw press the
-    /// key tap keeps can become a box. Never for the iPhone mirror.
+    /// This recording is a Mac screen recording: a draw press the key tap keeps can become a
+    /// box. Never for the iPhone mirror or on Windows.
     box_mark: AtomicBool,
     /// The poller found the left button down at its last poll (`note_left_button`). A box is
     /// live, with its preview up and the draw key's ink held back, only while it is (`box_live`):
@@ -1385,12 +1385,9 @@ impl SharedCaptureTelemetry {
         // Read once per recording, and only for a Mac screen recording (not the iPhone mirror).
         let mac_screen =
             cfg!(target_os = "macos") && self.capture_mode.load(Ordering::Acquire) != 3;
-        self.box_mark.store(
-            mac_screen && crate::handoff::experiment(crate::handoff::BOX_MARK),
-            Ordering::Release,
-        );
+        self.box_mark.store(mac_screen, Ordering::Release);
         if agent_context {
-            crate::ax::Prober::shared().begin(crate::handoff::experiment(crate::handoff::PLACE));
+            crate::ax::Prober::shared().begin(true);
         }
         self.active.store(true, Ordering::Release);
         let clicks = if self.mouse_live.load(Ordering::Acquire) {
@@ -1898,8 +1895,8 @@ impl SharedCaptureTelemetry {
     /// Where the pointer is, for the poller that read `polled` (global points). While the key
     /// tap keeps a box press's drag and release, the system reports the pointer where its last
     /// event left it, so the poller's reading stays put: the tap's own location stands in until
-    /// the reading moves, when the system has the pointer again. With box-mark off this is
-    /// `polled`.
+    /// the reading moves, when the system has the pointer again. Without box marks (the iPhone
+    /// mirror) this is `polled`.
     #[cfg_attr(target_os = "windows", allow(dead_code))]
     pub(crate) fn true_pointer(&self, polled: (f64, f64)) -> (f64, f64) {
         let mut guard = self
@@ -2093,7 +2090,7 @@ impl SharedCaptureTelemetry {
             self.commit_box(t0, (x0, y0), t_ms, (screen_x, screen_y));
             return true;
         }
-        // A box-mark press that spans no box: a quick one flicked under `FLICK_MAX_PT` is a
+        // A box press that spans no box: a quick one flicked under `FLICK_MAX_PT` is a
         // click too.
         let flick = box_mark
             && t_ms.saturating_sub(t0) <= PIN_MAX_PRESS_MS
@@ -2470,7 +2467,7 @@ fn spans_box(from: (f64, f64), at: (f64, f64)) -> bool {
         && ((at.1 - from.1).abs() as f32) >= CLICK_SLOP_PT
 }
 
-/// A quick box-mark press that spans no box drops a pin when it moved less than this (points),
+/// A quick box press that spans no box drops a pin when it moved less than this (points),
 /// twice the pin distance: a click flicked sideways. Past it, a thin drag is ink, as on main.
 const FLICK_MAX_PT: f32 = 2.0 * CLICK_SLOP_PT;
 
@@ -4115,12 +4112,13 @@ mod tests {
     /// Holding ⇧ and clicking three places drops three pins, and the lines the poller draws on
     /// the way from one pin to the next stay, each before the pin it ends at. The next hold
     /// carries on the numbering.
-    /// With box-mark on, a kept draw-key drag past the pin distance is one box: the trail ink
+    /// In a Mac screen recording, a kept draw-key drag past the pin distance is one box: the trail ink
     /// of its hold goes, no ink grows while it is dragged, a draw key let go mid-drag keeps the
     /// box and clears the cursor dot, the overlay sees its outline until release, and its far
     /// corner is clamped to the target. A release the key tap missed leaves a press that shows
     /// nothing once the button is up, and the next press forgets it. A short press is still a
-    /// pin, and with box-mark off or from the polled buttons a drag makes no box.
+    /// pin, and without box marks (the iPhone mirror) or from the polled buttons a drag makes no
+    /// box.
     #[test]
     fn a_kept_draw_key_drag_with_box_mark_on_becomes_one_box() {
         let telemetry = session(1000.0, 1000.0);
@@ -4175,7 +4173,7 @@ mod tests {
         telemetry.drag_press(704.0, 702.0);
         assert!(telemetry.release_press(704.0, 702.0));
         telemetry.note_left_button(false);
-        // From the polled buttons, or with box-mark off, a drag is no box.
+        // From the polled buttons, or without box marks (the iPhone mirror), a drag is no box.
         telemetry.tap_presses_off(|| {});
         telemetry.shift_down(telemetry.elapsed_ms(), 300.0, 300.0);
         assert!(telemetry.shift_up(telemetry.elapsed_ms() + 50, 600.0, 600.0));

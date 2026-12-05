@@ -1,7 +1,6 @@
 /// <reference types="node" />
 // Build-time checks for the feature map. Shape errors fail the build; the rest
-// are shown on the page under "Needs a look". The config-key and experiment
-// check runs in `cargo test` (src/feature_map.rs), where CI sees it.
+// are shown on the page under "Needs a look". The config-key check runs in `cargo test` (src/feature_map.rs), where CI sees it.
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { Result, Schema } from "effect"
@@ -10,8 +9,6 @@ import { decodeStatus, FEATURES, shapeErrors, type Feature } from "../src/featur
 /** The map's unlinked path on the site. Not in the sitemap, llms.txt or any nav. */
 export const MAP_DIR = "map-tyyxsf5b"
 
-/** An experiment older than this should be shipped or dropped. */
-const EXPERIMENT_WEEKS = 6
 /** A PR open longer than this needs a decision. */
 const REVIEW_DAYS = 14
 
@@ -110,9 +107,6 @@ export function audit(now = new Date()): Audit {
     }
     if (status.kind === "main" && f.added && release.date && f.added < release.date) {
       issues.push({ feature: f.id, text: `landed ${f.added}, before ${release.version} (${release.date}); stable@${release.version}?` })
-    }
-    if (status.kind === "experiment" && f.added && days(f.added, today) > EXPERIMENT_WEEKS * 7) {
-      issues.push({ feature: f.id, text: `has been an experiment for ${Math.floor(days(f.added, today) / 7)} weeks; ship it or drop it` })
     }
     if (status.kind === "review" && f.added && days(f.added, today) > REVIEW_DAYS) {
       issues.push({ feature: f.id, text: `PR #${status.pr} has been open ${days(f.added, today)} days` })

@@ -16,16 +16,12 @@ pub struct RecordedAudio {
     /// opens on its own thread, some hundred ms after the recording begins. Sample `n` was
     /// heard at `offset_ms + n / 16` ms on the capture clock.
     pub offset_ms: u64,
-    /// The transcription that ran while recording, if one did (`live_transcribe`).
-    pub live: crate::live_transcribe::Slot,
 }
 
 impl RecordedAudio {
     /// Takes a paused recording's pauses out of the audio (`crate::pause`), sample for sample.
     /// `cuts` are on the capture clock; the samples are counted from the first one heard,
     /// `offset_ms` later, so the pauses are moved onto that clock first, as a movie's are.
-    /// A transcription that ran while recording heard the pauses, so it is dropped and the
-    /// words come from the cut audio.
     pub fn cut(self, cuts: &crate::pause::Cuts) -> Result<Self> {
         if cuts.is_empty() {
             return Ok(self);
@@ -33,13 +29,11 @@ impl RecordedAudio {
         let samples = cuts
             .on_clock_from(self.offset_ms)
             .cut_samples(&decode_wav_16k(&self.wav_bytes)?, u64::from(SAMPLE_RATE));
-        drop(self.live.take());
         Ok(Self {
             sample_count: samples.len(),
             duration_ms: samples.len() as u64 * 1_000 / u64::from(SAMPLE_RATE),
             wav_bytes: encode_wav_16k(&samples)?,
             offset_ms: cuts.shift(self.offset_ms),
-            live: Default::default(),
         })
     }
 }
@@ -52,7 +46,6 @@ pub struct AudioRecorder {
     clock_started: Instant,
     heard_at: Arc<OnceLock<Instant>>,
     error: Arc<Mutex<Option<String>>>,
-    live: Option<crate::live_transcribe::Live>,
     /// A live transcription only for showing the words (`liveWords`), dropped at stop.
     preview: Option<crate::live_transcribe::Live>,
     /// The capsule's view of this recording (`live_audio::begin`).
@@ -77,7 +70,7 @@ impl AudioRecorder {
             .ok()
     }
 
-    /// `recording`: this is the capture's own audio, so the live transcription experiment runs on it.
+    /// `recording`: this is the capture's own audio (its start is timed as `audio_ready_ms`).
     fn open(recording: bool, clock_started: Instant) -> Result<Self> {
         let started = std::time::Instant::now();
         let samples = Arc::new(Mutex::new(Vec::new()));
@@ -107,19 +100,13 @@ impl AudioRecorder {
         // The Apple Speech stream for the words runs only with `liveWords` on.
         let caption = (show && crate::live_audio::captions_possible())
             .then(|| Arc::new(Mutex::new(crate::live_audio::Caption::default())));
-        let log = |error: anyhow::Error| {
-            crate::capture::scrawl_log(format!("Live transcription: {error:#}"));
-        };
-        // The experiment's stream shows the words too; without it, one only for showing them.
-        let (live, preview) = if recording && crate::live_transcribe::wanted() {
-            let live = crate::live_transcribe::Live::start(Arc::clone(&samples), caption.clone());
-            (live.map_err(log).ok(), None)
-        } else {
-            let preview = caption.clone().map(|caption| {
-                crate::live_transcribe::Live::preview(Arc::clone(&samples), caption)
-            });
-            (None, preview.and_then(|p| p.map_err(log).ok()))
-        };
+        let preview = caption.clone().and_then(|caption| {
+            crate::live_transcribe::Live::preview(Arc::clone(&samples), caption)
+                .inspect_err(|error| {
+                    crate::capture::scrawl_log(format!("Live transcription: {error:#}"));
+                })
+                .ok()
+        });
         let shown = show.then(|| crate::live_audio::begin(Arc::clone(&samples), caption));
         Ok(Self {
             worker: Some(worker),
@@ -128,7 +115,6 @@ impl AudioRecorder {
             clock_started,
             heard_at,
             error,
-            live,
             preview,
             shown,
         })
@@ -280,7 +266,6 @@ impl AudioRecorder {
             duration_ms,
             wav_bytes,
             offset_ms,
-            live: crate::live_transcribe::Slot::new(self.live.take()),
         })
     }
 }
@@ -383,7 +368,6 @@ pub fn recorded_audio_from_wav(wav_bytes: Vec<u8>) -> Result<RecordedAudio> {
         duration_ms: sample_count as u64 * 1_000 / u64::from(SAMPLE_RATE),
         wav_bytes,
         offset_ms: 0,
-        live: Default::default(),
     })
 }
 
@@ -396,6 +380,7 @@ pub fn decode_wav_16k(wav_bytes: &[u8]) -> Result<Vec<f32>> {
 }
 
 /// Decodes a 16 kHz mono 16-bit WAV into its raw samples.
+#[cfg(test)]
 pub fn decode_wav_pcm16(wav_bytes: &[u8]) -> Result<Vec<i16>> {
     Ok(wav_16k_reader(wav_bytes)?
         .into_samples::<i16>()
@@ -609,7 +594,6 @@ mod tests {
                 stamp(Duration::from_millis(10 + 200)),
             ))),
             error: Arc::new(Mutex::new(None)),
-            live: None,
             preview: None,
             shown: None,
         }
@@ -644,7 +628,6 @@ mod tests {
                 stamp(Duration::from_millis(10)),
             ))),
             error: Arc::new(Mutex::new(None)),
-            live: None,
             preview: None,
             shown: None,
         }
@@ -671,7 +654,6 @@ mod tests {
             clock_started: Instant::now(),
             heard_at: Default::default(),
             error: Arc::new(Mutex::new(Some("Device disconnected".into()))),
-            live: None,
             preview: None,
             shown: None,
         };
@@ -688,7 +670,6 @@ mod tests {
             clock_started: Instant::now(),
             heard_at: Default::default(),
             error: Arc::new(Mutex::new(None)),
-            live: None,
             preview: None,
             shown: None,
         };

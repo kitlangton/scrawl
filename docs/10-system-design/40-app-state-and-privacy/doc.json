@@ -232,16 +232,7 @@
           }
         },
         {
-          "insert": " reads the setting. An older "
-        },
-        {
-          "insert": "\"experiments\": {\"agentContext\": …}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " value still counts while "
+          "insert": " reads the setting from "
         },
         {
           "insert": "appState",
@@ -250,7 +241,7 @@
           }
         },
         {
-          "insert": " is not set."
+          "insert": "."
         }
       ],
       "children": []
@@ -261,7 +252,7 @@
       "props": {},
       "text": [
         {
-          "insert": "--experiment agentContext",
+          "insert": "--app-state",
           "attributes": {
             "code": true
           }
@@ -288,7 +279,7 @@
           "insert": " forces app state on for that run. Tests see it off unless they call "
         },
         {
-          "insert": "handoff::enable_experiment",
+          "insert": "handoff::force_app_state",
           "attributes": {
             "code": true
           }
@@ -838,16 +829,7 @@
       "props": {},
       "text": [
         {
-          "insert": "With the "
-        },
-        {
-          "insert": "place",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " experiment, a lookup also stores a typed place record from "
+          "insert": "When app state is on, a lookup also stores a typed place record from "
         },
         {
           "insert": "kind:value",

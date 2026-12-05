@@ -1,13 +1,13 @@
 //! Keeps `site/src/features.json` (the feature map) in step with the code. Every top-level key
-//! of `~/.config/scrawl/config.json` the app reads and every `handoff::experiment` it asks about
-//! needs a feature entry; every entry with a stable, main or experiment status must name keys
-//! and flags that still exist; and every doc it links must be in the repo.
+//! of `~/.config/scrawl/config.json` the app reads needs a feature entry; every entry with a
+//! stable or main status must name keys that still exist; and every doc it links must be in the
+//! repo.
 //!
 //! Keys are found in the source text: the fields of `handoff::Config`, and string literals passed
 //! to `set_config_value_in(_, "key", …)` or `config.get("key")`. A key read any other way, nested
 //! keys, shortcuts, platforms and whether a status is still true aren't checked here.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -107,60 +107,11 @@ fn config_keys(sources: &[(PathBuf, String)]) -> BTreeSet<String> {
             }
         }
     }
-    keys.remove("experiments");
     keys
-}
-
-fn experiments(sources: &[(PathBuf, String)]) -> Result<BTreeSet<String>, String> {
-    let mut consts = BTreeMap::new();
-    for (_, text) in sources {
-        for line in text.lines() {
-            let line = line.trim();
-            let line = line.strip_prefix("pub ").unwrap_or(line);
-            if let Some(rest) = line.strip_prefix("const ")
-                && let Some((name, value)) = rest.split_once(": &str =")
-                && let Some(value) = literal(value)
-            {
-                consts.insert(name.trim().to_owned(), value.to_owned());
-            }
-        }
-    }
-    let mut flags = BTreeSet::new();
-    for (path, text) in sources {
-        for (at, _) in text.match_indices("experiment(") {
-            // `enable_experiment(` and `fn experiment(` aren't questions.
-            let prefix = &text[..at];
-            if prefix.ends_with(|c: char| c.is_alphanumeric() || c == '_')
-                || prefix.ends_with("fn ")
-            {
-                continue;
-            }
-            let arg = &text[at + "experiment(".len()..];
-            if let Some(name) = literal(arg) {
-                flags.insert(name.to_owned());
-                continue;
-            }
-            let path_arg = arg[..arg.find(')').unwrap_or(arg.len())].trim();
-            let name = path_arg.rsplit("::").next().unwrap_or(path_arg);
-            match consts.get(name) {
-                Some(value) => {
-                    flags.insert(value.clone());
-                }
-                None => {
-                    return Err(format!(
-                        "{}: can't resolve experiment({path_arg})",
-                        path.display()
-                    ));
-                }
-            }
-        }
-    }
-    Ok(flags)
 }
 
 struct Map {
     keys: BTreeSet<String>,
-    flags: BTreeSet<String>,
     docs: Vec<(String, String)>,
 }
 
@@ -170,19 +121,13 @@ fn feature_map() -> Map {
         .expect("site/src/features.json is valid JSON");
     let mut map = Map {
         keys: BTreeSet::new(),
-        flags: BTreeSet::new(),
         docs: Vec::new(),
     };
     for feature in json["features"].as_array().expect("features") {
         let id = feature["id"].as_str().unwrap_or("?").to_owned();
         let status = feature["status"].as_str().unwrap_or("");
-        let on_main =
-            status == "main" || status.starts_with("stable@") || status.starts_with("experiment:");
-        if !on_main {
+        if status != "main" && !status.starts_with("stable@") {
             continue;
-        }
-        if let Some(flag) = status.strip_prefix("experiment:") {
-            map.flags.insert(flag.to_owned());
         }
         for config in feature["config"].as_array().into_iter().flatten() {
             let key = config["key"].as_str().unwrap_or("");
@@ -199,7 +144,7 @@ fn feature_map() -> Map {
 }
 
 #[test]
-fn the_scanner_sees_known_keys_and_flags() {
+fn the_scanner_sees_known_keys() {
     let sources = sources();
     let keys = config_keys(&sources);
     for key in [
@@ -216,24 +161,12 @@ fn the_scanner_sees_known_keys_and_flags() {
             "scanner missed config key {key}: {keys:?}"
         );
     }
-    let flags = experiments(&sources).unwrap();
-    for flag in ["liveTranscribe", "smartRouting", "clipboardImage"] {
-        assert!(
-            flags.contains(flag),
-            "scanner missed experiment {flag}: {flags:?}"
-        );
-    }
-    assert!(
-        !flags.contains("agentContext"),
-        "app state is the appState setting now, not an experiment: {flags:?}"
-    );
 }
 
 #[test]
-fn the_feature_map_covers_every_config_key_and_experiment() {
+fn the_feature_map_covers_every_config_key() {
     let sources = sources();
     let keys = config_keys(&sources);
-    let flags = experiments(&sources).unwrap_or_else(|e| panic!("{e}"));
     let map = feature_map();
     let mut problems = Vec::new();
     for key in keys.difference(&map.keys) {
@@ -242,23 +175,9 @@ fn the_feature_map_covers_every_config_key_and_experiment() {
         ));
     }
     for key in map.keys.difference(&keys) {
-        if !flags.contains(key) {
-            problems.push(format!(
-                "a feature lists config key \"{key}\", which the app no longer reads"
-            ));
-        }
-    }
-    for flag in flags.difference(&map.flags) {
         problems.push(format!(
-            "experiment \"{flag}\" has no feature with status experiment:{flag}"
+            "a feature lists config key \"{key}\", which the app no longer reads"
         ));
-    }
-    for flag in &map.flags {
-        if !flags.contains(flag) && !keys.contains(flag) {
-            problems.push(format!(
-                "status experiment:{flag} names a flag the app no longer reads"
-            ));
-        }
     }
     for (id, doc) in &map.docs {
         if !repo().join(doc).exists() {

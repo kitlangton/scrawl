@@ -2998,16 +2998,7 @@
       },
       "text": [
         {
-          "insert": "With "
-        },
-        {
-          "insert": "box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on in Dev's config, a kept ⇧-drag is a box. So "
+          "insert": "In a Mac screen recording, a kept ⇧-drag is a box. So "
         },
         {
           "insert": "drag",
@@ -3067,16 +3058,7 @@
       "props": {},
       "text": [
         {
-          "insert": "With the experiment "
-        },
-        {
-          "insert": "box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " on, a Mac screen recording gives the draw key a third mark, a box. "
+          "insert": "A Mac screen recording gives the draw key a third mark, a box. "
         },
         {
           "insert": "Drawing a Box",
@@ -3155,7 +3137,7 @@
           ],
           [
             "A longer thin drag that never spanned a box",
-            "Ink, as with the experiment off"
+            "Freehand ink"
           ]
         ]
       },
@@ -3206,7 +3188,7 @@
                 "text": "At the Recording Start",
                 "steps": [
                   {
-                    "text": "Read `box-mark` once in `SharedCaptureTelemetry::reset_for_session`"
+                    "text": "Enable box marks in `SharedCaptureTelemetry::reset_for_session` for Mac screen recordings"
                   },
                   {
                     "text": "never for the iPhone mirror, capture mode `Device`",
@@ -3229,7 +3211,7 @@
                     "text": "Else",
                     "steps": [
                       {
-                        "text": "Leave the press a pin or ink, as with the experiment off"
+                        "text": "Leave the press a pin or freehand ink"
                       }
                     ]
                   }
@@ -4594,16 +4576,16 @@
       },
       "text": [
         {
-          "insert": "That stream starts only with live words on and is dropped at stop, so the final transcript is unchanged. With the "
+          "insert": "That stream starts only when live words are on and stops with the recording, so the final transcript comes from "
         },
         {
-          "insert": "liveTranscribe",
+          "insert": "audio.wav",
           "attributes": {
             "code": true
           }
         },
         {
-          "insert": " experiment and Apple Speech, the experiment's stream shows the words instead."
+          "insert": "."
         }
       ],
       "children": []

@@ -67,43 +67,7 @@
           }
         },
         {
-          "insert": " by default) and left-dragging inside the target draws a red box. The draw key must be clear of any shortcut chord, Accessibility access must be on, and the key tap must keep the press. Set "
-        },
-        {
-          "insert": "\"experiments\": {\"box-mark\": true}",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " in the file that "
-        },
-        {
-          "insert": "SCRAWL_CONFIG",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " names, or else in "
-        },
-        {
-          "insert": "~/.config/scrawl/config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (Annotator) or "
-        },
-        {
-          "insert": "~/.config/scrawl-dev/config.json",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " (Annotator Dev), and keep "
+          "insert": " by default) and left-dragging inside the target draws a red box. The draw key must be clear of any shortcut chord, Accessibility access must be on, and the key tap must keep the press. Keep "
         },
         {
           "insert": "blockDrawClicks",
@@ -112,7 +76,7 @@
           }
         },
         {
-          "insert": " on. The experiment defaults to off and is unavailable on iPhone mirror ("
+          "insert": " on (the default). Box marks are unavailable on iPhone mirror ("
         },
         {
           "insert": "Device",
@@ -121,7 +85,7 @@
           }
         },
         {
-          "insert": ") recordings."
+          "insert": ") and Windows recordings."
         }
       ],
       "children": []
@@ -284,7 +248,7 @@
       "props": {},
       "text": [
         {
-          "insert": "When the key tap keeps a press while the draw key is held alone, Annotator resolves it by distance, duration, and experiment state."
+          "insert": "When the key tap keeps a press while the draw key is held alone, Annotator resolves it by distance and duration."
         }
       ],
       "children": []
@@ -330,19 +294,13 @@
             "Flick",
             [
               {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "box-mark"
+                "insert": "The key tap kept the press on a Mac screen recording. No box won. Release is 12 pt to under 24 pt ("
               },
               {
-                "insert": " is on and the key tap kept the press. No box won. Release is 12 pt to under 24 pt ("
-              },
-              {
+                "insert": "FLICK_MAX_PT",
                 "attributes": {
                   "code": true
-                },
-                "insert": "FLICK_MAX_PT"
+                }
               },
               {
                 "insert": "), within 1,000 ms."
@@ -387,31 +345,22 @@
             "Box unavailable",
             [
               {
+                "insert": "blockDrawClicks",
                 "attributes": {
                   "code": true
-                },
-                "insert": "box-mark"
-              },
-              {
-                "insert": " is off, "
-              },
-              {
-                "attributes": {
-                  "code": true
-                },
-                "insert": "blockDrawClicks"
+                }
               },
               {
                 "insert": " is off, capture mode is "
               },
               {
+                "insert": "Device",
                 "attributes": {
                   "code": true
-                },
-                "insert": "Device"
+                }
               },
               {
-                "insert": ", or the key tap did not keep the press."
+                "insert": ", the platform is Windows, or the key tap did not keep the press."
               }
             ],
             [
@@ -656,16 +605,7 @@
           }
         },
         {
-          "insert": " reads "
-        },
-        {
-          "insert": "box-mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " one time at recording start for non-Device Mac captures. "
+          "insert": " enables box marks for non-Device Mac captures at recording start. "
         },
         {
           "insert": "start_press",
@@ -674,16 +614,7 @@
           }
         },
         {
-          "insert": " stores "
-        },
-        {
-          "insert": "box_mark",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": ", "
+          "insert": " stores box eligibility, "
         },
         {
           "insert": "at",
@@ -1112,47 +1043,47 @@
         "example": "{\n  \"t0\": 14200,\n  \"t1\": 15100,\n  \"fw\": 1728,\n  \"fh\": 1117,\n  \"on\": \"group “Sidebar”\",\n  \"boxed\": true,\n  \"place\": {\n    \"app\": \"com.apple.Safari\",\n    \"id\": \"panel:sidebar\",\n    \"block\": \"block:sidebar\",\n    \"source\": \"accessibility\"\n  },\n  \"pts\": [1200, 2000, 0, 5800, 7100, 900]\n}",
         "fields": [
           {
-            "description": "Press time in ms on the bundle clock.",
             "name": "t0",
-            "type": "u64"
+            "type": "u64",
+            "description": "Press time in ms on the bundle clock."
           },
           {
-            "description": "Release time in ms on the bundle clock.",
             "name": "t1",
-            "type": "u64"
+            "type": "u64",
+            "description": "Release time in ms on the bundle clock."
           },
           {
-            "description": "Target frame width in points when the box completed.",
             "name": "fw",
-            "type": "u32"
+            "type": "u32",
+            "description": "Target frame width in points when the box completed."
           },
           {
-            "description": "Target frame height in points when the box completed.",
             "name": "fh",
-            "type": "u32"
+            "type": "u32",
+            "description": "Target frame height in points when the box completed."
           },
           {
-            "description": "Optional description of what the box marks. App state can supply it from Accessibility or a matching browser page mark.",
             "name": "on",
+            "type": "String",
             "required": false,
-            "type": "String"
+            "description": "Optional description of what the box marks. App state can supply it from Accessibility or a matching browser page mark."
           },
           {
-            "description": "Marks this stroke as a box. Omitted when false.",
             "name": "boxed",
+            "type": "bool",
             "required": false,
-            "type": "bool"
+            "description": "Marks this stroke as a box. Omitted when false."
           },
           {
-            "description": "Optional place lookup result when app state and the `place` experiment are on. It includes a source and can include an ID, block, page, app, route, and selection state.",
             "name": "place",
+            "type": "Place",
             "required": false,
-            "type": "Place"
+            "description": "Optional place lookup result when app state is on. It includes a source and can include an ID, block, page, app, route, and selection state."
           },
           {
-            "description": "Two flat triples `[x0, y0, 0, x1, y1, t1 - t0]`. Coordinates are normalized to integers from 0 through 10,000. The third value of each triple is milliseconds since `t0`.",
             "name": "pts",
-            "type": "Vec<i32>"
+            "type": "Vec<i32>",
+            "description": "Two flat triples `[x0, y0, 0, x1, y1, t1 - t0]`. Coordinates are normalized to integers from 0 through 10,000. The third value of each triple is milliseconds since `t0`."
           }
         ],
         "name": "Stroke (boxed)",
@@ -1206,16 +1137,7 @@
           }
         },
         {
-          "insert": " always probes the box center, even for flat boxes. When "
-        },
-        {
-          "insert": "place",
-          "attributes": {
-            "code": true
-          }
-        },
-        {
-          "insert": " is enabled too, "
+          "insert": " always probes the box center, even for flat boxes. For place lookups, "
         },
         {
           "insert": "ax::stroke_probe_points",

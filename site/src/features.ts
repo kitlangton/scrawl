@@ -1,6 +1,6 @@
 // The feature map's data (features.json) with its types. The map page renders
-// only from this; src/feature_map.rs checks it against the config keys and
-// experiments the Rust code reads.
+// only from this; src/feature_map.rs checks it against the config keys the
+// Rust code reads.
 import { Data, Result } from "effect"
 import data from "./features.json" with { type: "json" }
 
@@ -10,7 +10,6 @@ export type Platform = (typeof PLATFORMS)[number]
 export type Status =
   | { kind: "stable"; version: string }
   | { kind: "main" }
-  | { kind: "experiment"; flag: string }
   | { kind: "branch"; branch: string }
   | { kind: "review"; pr: number }
 
@@ -44,7 +43,7 @@ export const GROUPS: Group[] = data.groups
 export const FLOW: FlowStep[] = data.flow
 export const FEATURES = data.features as Feature[]
 
-export const STATUS_KINDS = ["stable", "main", "experiment", "branch", "review"] as const
+export const STATUS_KINDS = ["stable", "main", "branch", "review"] as const
 
 /** A status string in features.json that matches no status kind. */
 export class UnknownStatus extends Data.TaggedError("UnknownStatus")<{ readonly status: string }> {
@@ -57,8 +56,6 @@ export function decodeStatus(status: string): Result.Result<Status, UnknownStatu
   if (status === "main") return Result.succeed({ kind: "main" })
   const [, version] = status.match(/^stable@(\d+\.\d+\.\d+)$/) ?? []
   if (version) return Result.succeed({ kind: "stable", version })
-  const [, flag] = status.match(/^experiment:([A-Za-z][A-Za-z0-9]*)$/) ?? []
-  if (flag) return Result.succeed({ kind: "experiment", flag })
   const [, branch] = status.match(/^branch:([\w./-]+)$/) ?? []
   if (branch) return Result.succeed({ kind: "branch", branch })
   const [, pr] = status.match(/^review:#(\d+)$/) ?? []
