@@ -27,6 +27,7 @@
         "ax-res-lead",
         "ax-res",
         "ax-markon",
+        "ax-place",
         "h-wlog",
         "wlog-lead",
         "wlog-shape",
@@ -827,6 +828,44 @@
         },
         {
           "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ax-place": {
+      "id": "ax-place",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "With the "
+        },
+        {
+          "insert": "place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " experiment, a lookup also stores a typed place record from "
+        },
+        {
+          "insert": "kind:value",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ids, such as "
+        },
+        {
+          "insert": "block:intro",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It reads these ids inside an editor too. Place IDs covers the id rule and the record."
         }
       ],
       "children": []
@@ -3624,7 +3663,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The table lists the five rules in the order the module states them, with the function that enforces each."
+          "insert": "The table lists the six rules in the order the module states them, with the function that enforces each."
         }
       ],
       "children": []
@@ -3658,7 +3697,7 @@
                 }
               }
             ],
-            "Only static text gives a value. An input keeps its role and names, and nothing under it is read."
+            "Only static text gives a value. An input keeps its role and names, and no text under it is read."
           ],
           [
             "No URL secrets",
@@ -3738,6 +3777,65 @@
               }
             ],
             "The shot says withheld, browser page."
+          ],
+          [
+            "A selected state only as a boolean",
+            [
+              {
+                "insert": "privacy::selected",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "A place reads "
+              },
+              {
+                "insert": "AXSelected",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " as true or false, on the element with the place id only. No text is read for it."
+              }
+            ]
+          ],
+          [
+            "Only place ids inside an editor",
+            [
+              {
+                "insert": "privacy::gives_place",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "ax::is_place_id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "In or under an input, a place keeps only "
+              },
+              {
+                "insert": "kind:value",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " ids, the route and the selected state. A password field gives no place."
+              }
+            ]
           ]
         ],
         "title": "Privacy rules"
@@ -3758,6 +3856,7 @@
       ],
       "children": [
         "pv-input-1",
+        "pv-input-3",
         "pv-input-2"
       ]
     },
@@ -3786,6 +3885,26 @@
         },
         {
           "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "pv-input-3": {
+      "id": "pv-input-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A place id is a reference the app set, never typed text. So a place is read inside an editor, such as a "
+        },
+        {
+          "insert": "contenteditable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " text area, and nothing else is."
         }
       ],
       "children": []

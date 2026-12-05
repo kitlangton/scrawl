@@ -396,6 +396,44 @@ pub struct WordTiming {
     pub text: String,
 }
 
+/// What a click, a pin or a mark pointed at, as the app itself names it (`crate::ax`, the `place`
+/// experiment), never screen text. Its ids have the shape `kind:value` (`block:intro`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Place {
+    /// The bundle id of the app under the point.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    /// The address of the outermost web area above the element, without its query or fragment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<crate::privacy::CleanUrl>,
+    /// The nearest `doc:` id on the element or a parent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<String>,
+    /// The nearest place id on the element or a parent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// The nearest `block:` id on the element or a parent. It can equal `id`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block: Option<String>,
+    /// `AXSelected` of the element that carries `id`, when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected: Option<bool>,
+    pub source: PlaceSource,
+}
+
+/// How a place was found.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PlaceSource {
+    /// A lookup in the Accessibility tree gave an `id`.
+    Accessibility,
+    /// The probe points of one stroke gave 2 or more different `block` values.
+    Conflict,
+    /// No place id was found.
+    #[default]
+    None,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Stroke {
@@ -409,6 +447,9 @@ pub struct Stroke {
     pub pin: Option<u32>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub laser: bool,
+    /// What the pin or the mark is on, as the app names it (the `place` experiment).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<Place>,
     /// Flat triples `[x, y, dt_ms, ...]` where `x, y` are in `0..=SCALE` and `dt_ms` is ms since `t0`.
     pub pts: Vec<i32>,
 }
@@ -511,6 +552,9 @@ pub enum InteractionEvent {
         label: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         role: Option<String>,
+        /// What the click landed on, as the app names it (the `place` experiment).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        place: Option<Place>,
     },
     Drag {
         t: u64,
@@ -738,6 +782,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![10, 20, 0, 30, 40, 300],
+            place: None,
         };
         assert!(!before.rebase(500));
 
@@ -750,6 +795,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![10, 20, 0, 20, 30, 150, 30, 40, 200, 50, 60, 400],
+            place: None,
         };
         assert!(spanning.rebase(500));
         assert_eq!(spanning.t0, 0);
@@ -765,6 +811,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![10, 20, 0, 50, 60, 200],
+            place: None,
         };
         assert!(after.rebase(500));
         assert_eq!(after.t0, 300);
@@ -778,6 +825,7 @@ mod tests {
             button: None,
             label: None,
             role: None,
+            place: None,
         };
         assert!(!early_click.rebase(500));
 

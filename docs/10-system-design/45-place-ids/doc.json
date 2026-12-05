@@ -1,0 +1,1297 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-1763aea2079b25d43954d706ab0b379e",
+  "title": "Place IDs",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "h-rule",
+        "rule-lead",
+        "rule-1",
+        "rule-2",
+        "rule-3",
+        "kinds-lead",
+        "kinds",
+        "h-adopt",
+        "adopt-lead",
+        "adopt",
+        "adopt-role",
+        "h-record",
+        "record-lead",
+        "record",
+        "record-json",
+        "sources",
+        "paste",
+        "paste-xml",
+        "h-find",
+        "find-lead",
+        "find-1",
+        "find-2",
+        "find-3",
+        "find-4",
+        "find-5",
+        "h-editor",
+        "editor-lead",
+        "editor-rules",
+        "h-off",
+        "off-lead",
+        "off-1",
+        "off-2",
+        "h-limits",
+        "lim-lead",
+        "lim-1",
+        "lim-2",
+        "lim-4"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A place is a reference to what the human pointed at, as the app itself names it. It is never screen text. With the "
+        },
+        {
+          "insert": "place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " experiment and app state on, each click, pin and mark stores a place record. This page gives the id rule that an app follows so that Annotator can read its places."
+        }
+      ],
+      "children": []
+    },
+    "h-rule": {
+      "id": "h-rule",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "The ID Rule"
+        }
+      ],
+      "children": []
+    },
+    "rule-lead": {
+      "id": "rule-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A place id has the shape "
+        },
+        {
+          "insert": "kind:value",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", such as "
+        },
+        {
+          "insert": "block:intro",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "doc:getting-started",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The function "
+        },
+        {
+          "insert": "ax::is_place_id",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " applies these limits to each id it reads."
+        }
+      ],
+      "children": []
+    },
+    "rule-1": {
+      "id": "rule-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "The kind starts with a lowercase ASCII letter. Then it has lowercase letters, digits, and single hyphens between them."
+        }
+      ],
+      "children": []
+    },
+    "rule-2": {
+      "id": "rule-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotator stores an id that has the "
+        },
+        {
+          "insert": "kind:",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " form as it is, and never cuts or cleans it. The click or mark gets no place if the id has over 200 characters, an empty value, or text that the privacy policy changes."
+        }
+      ],
+      "children": []
+    },
+    "rule-3": {
+      "id": "rule-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotator matches this pattern, not a fixed list of kinds. So an id that a UI library makes, such as "
+        },
+        {
+          "insert": ":r1:",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "radix-:r1:",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", is not a place id."
+        }
+      ],
+      "children": []
+    },
+    "kinds-lead": {
+      "id": "kinds-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotator reads 2 kinds specially. Every other kind fills only the id field."
+        }
+      ],
+      "children": []
+    },
+    "kinds": {
+      "id": "kinds",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Kind",
+          "Fills",
+          "Example"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "doc",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "page",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "doc:getting-started",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "block",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "block",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "block:intro",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Any other kind",
+            [
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " only"
+              }
+            ],
+            [
+              {
+                "insert": "opt:a",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ],
+        "title": "Kinds that Annotator reads specially"
+      },
+      "children": []
+    },
+    "h-adopt": {
+      "id": "h-adopt",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Adopt the Rule in an App"
+        }
+      ],
+      "children": []
+    },
+    "adopt-lead": {
+      "id": "adopt-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Annotator reads ids through Accessibility only. The table gives where each type of app puts the id."
+        }
+      ],
+      "children": []
+    },
+    "adopt": {
+      "id": "adopt",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "App",
+          "Put the id on",
+          "Annotator reads"
+        ],
+        "rows": [
+          [
+            "Web page or Electron app",
+            [
+              {
+                "insert": "A real HTML "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " on the element. If the id is added to an element that exists already, also give it a role such as "
+              },
+              {
+                "insert": "group",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ],
+            [
+              {
+                "insert": "AXDOMIdentifier",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ". Chromium shows no "
+              },
+              {
+                "insert": "data-*",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " attribute."
+              }
+            ]
+          ],
+          [
+            "A choice on a web page",
+            [
+              {
+                "insert": "role=\"option\"",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "aria-selected",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " on the element with the id."
+              }
+            ],
+            [
+              {
+                "insert": "AXSelected",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", as true or false."
+              }
+            ]
+          ],
+          [
+            "Native Mac app",
+            [
+              {
+                "insert": "accessibilityIdentifier",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " on the view."
+              }
+            ],
+            [
+              {
+                "insert": "AXIdentifier",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ],
+        "title": "Where an app puts its ids"
+      },
+      "children": []
+    },
+    "adopt-role": {
+      "id": "adopt-role",
+      "type": "callout",
+      "props": {},
+      "text": [
+        {
+          "insert": "Chromium does not refresh an id that is added to a node it has already shown to Accessibility. A role such as "
+        },
+        {
+          "insert": "group",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on that node makes it refresh."
+        }
+      ],
+      "children": []
+    },
+    "h-record": {
+      "id": "h-record",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "The Place Record"
+        }
+      ],
+      "children": []
+    },
+    "record-lead": {
+      "id": "record-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A place record is "
+        },
+        {
+          "insert": "model::Place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". It is in the "
+        },
+        {
+          "insert": "place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " field of a "
+        },
+        {
+          "insert": "click",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " event and of a stroke in "
+        },
+        {
+          "insert": "scrawl.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". A field without a value is left out."
+        }
+      ],
+      "children": []
+    },
+    "record": {
+      "id": "record",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Field",
+          "Holds"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "app",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The bundle id of the app under the point."
+          ],
+          [
+            [
+              {
+                "insert": "route",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "The "
+              },
+              {
+                "insert": "AXURL",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " of the outermost web area above the element, without its query and fragment. A frame's "
+              },
+              {
+                "insert": "about:srcdoc",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " is never the route."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "page",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "The nearest "
+              },
+              {
+                "insert": "doc:",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " id on the element or a parent."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The nearest place id on the element or a parent."
+          ],
+          [
+            [
+              {
+                "insert": "block",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "The nearest "
+              },
+              {
+                "insert": "block:",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " id on the element or a parent. It can equal "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "selected",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "AXSelected",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " of the element that carries "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", as true or false. Absent when that element has no such attribute."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "source",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "How the place was found. The next table lists the values."
+          ]
+        ],
+        "title": "Place fields"
+      },
+      "children": []
+    },
+    "record-json": {
+      "id": "record-json",
+      "type": "code",
+      "props": {
+        "language": "json"
+      },
+      "text": [
+        {
+          "insert": "{\n  \"kind\": \"click\",\n  \"t\": 2000,\n  \"x\": 0.5,\n  \"y\": 0.5,\n  \"role\": \"text\",\n  \"place\": {\n    \"app\": \"com.example.docs\",\n    \"route\": \"https://docs.dev/docs/page-1\",\n    \"page\": \"doc:p1\",\n    \"id\": \"opt:a\",\n    \"block\": \"block:html\",\n    \"selected\": true,\n    \"source\": \"accessibility\"\n  }\n}"
+        }
+      ],
+      "children": []
+    },
+    "sources": {
+      "id": "sources",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Source",
+          "When"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "accessibility",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "A lookup found an "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "conflict",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "The probe points of one stroke gave 2 or more different "
+              },
+              {
+                "insert": "block",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " values. The record then has no id."
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "none",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "No place id was found, or a mark's lookups did not all finish in time. The record stays in scrawl.json only."
+          ]
+        ],
+        "title": "Place sources"
+      },
+      "children": []
+    },
+    "paste": {
+      "id": "paste",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "With app state on, "
+        },
+        {
+          "insert": "summary.md",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the paste show each place that is not "
+        },
+        {
+          "insert": "none",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Each is one "
+        },
+        {
+          "insert": "<place>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " tag in the "
+        },
+        {
+          "insert": "<places>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " of its moment, with the same fields. A capture with no keyframes shows one "
+        },
+        {
+          "insert": "<places>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " after its events."
+        }
+      ],
+      "children": []
+    },
+    "paste-xml": {
+      "id": "paste-xml",
+      "type": "code",
+      "props": {
+        "language": "xml"
+      },
+      "text": [
+        {
+          "insert": "<places>\n    <place for=\"click\" t=\"0:02\" source=\"accessibility\" id=\"opt:a\" block=\"block:html\" page=\"doc:p1\" route=\"https://docs.dev/docs/page-1\" app=\"com.example.docs\" selected=\"true\" />\n    <place for=\"pin 1\" t=\"0:03\" source=\"accessibility\" id=\"block:intro\" block=\"block:intro\" page=\"doc:p1\" />\n    <place for=\"mark\" t=\"0:04\" source=\"conflict\" />\n</places>"
+        }
+      ],
+      "children": []
+    },
+    "h-find": {
+      "id": "h-find",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "How a Lookup Finds a Place"
+        }
+      ],
+      "children": []
+    },
+    "find-lead": {
+      "id": "find-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The lookup in "
+        },
+        {
+          "insert": "src/ax.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " finds the place after it names the element. It uses the same 250 ms budget and the same climb of at most 64 parents."
+        }
+      ],
+      "children": []
+    },
+    "find-1": {
+      "id": "find-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "On each parent, the lookup reads "
+        },
+        {
+          "insert": "AXIdentifier",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and then "
+        },
+        {
+          "insert": "AXDOMIdentifier",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". The nearest match wins for each field."
+        }
+      ],
+      "children": []
+    },
+    "find-2": {
+      "id": "find-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the lookup ends on a bare web area, it looks once more after 120 ms, as when an app shot wakes the tree then. It keeps the second result only from the same process and with an id."
+        }
+      ],
+      "children": []
+    },
+    "find-3": {
+      "id": "find-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A lookup reads the Accessibility tree that is there. It changes no Accessibility setting of any app."
+        }
+      ],
+      "children": []
+    },
+    "find-4": {
+      "id": "find-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A pin is probed at its point. A mark is probed at up to 3 points: its middle, and 2 points on its path moved halfway to the middle."
+        }
+      ],
+      "children": []
+    },
+    "find-5": {
+      "id": "find-5",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A mark's lookups run as one job and share 300 ms, inside the 400 ms wait at the capture end. If they do not all finish in time, the mark claims no block: its source is "
+        },
+        {
+          "insert": "none",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or "
+        },
+        {
+          "insert": "conflict",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when 2 blocks were seen."
+        }
+      ],
+      "children": []
+    },
+    "h-editor": {
+      "id": "h-editor",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "A Place Inside an Editor"
+        }
+      ],
+      "children": []
+    },
+    "editor-lead": {
+      "id": "editor-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Accessibility reads a "
+        },
+        {
+          "insert": "contenteditable",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " editor as a text area, which is an input. A place id is a reference the app set, never typed text, so the lookup reads it inside an editor. It reads nothing else there."
+        }
+      ],
+      "children": []
+    },
+    "editor-rules": {
+      "id": "editor-rules",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Read",
+          "In or under an input"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "AXIdentifier",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and "
+              },
+              {
+                "insert": "AXDOMIdentifier",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " of the element and each parent"
+              }
+            ],
+            "Yes. Only place ids are kept."
+          ],
+          [
+            [
+              {
+                "insert": "AXSelected",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " of the element that carries "
+              },
+              {
+                "insert": "id",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Yes, as a boolean only."
+          ],
+          [
+            [
+              {
+                "insert": "AXURL",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " of the outermost web area"
+              }
+            ],
+            [
+              {
+                "insert": "Yes, for "
+              },
+              {
+                "insert": "route",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ]
+          ],
+          [
+            "Value, title, description and label of any element in or under the input",
+            "Never."
+          ],
+          [
+            [
+              {
+                "insert": "The click's "
+              },
+              {
+                "insert": "label",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and the mark's "
+              },
+              {
+                "insert": "on",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "The input's role and name, as without places."
+          ]
+        ],
+        "title": "What a lookup reads in or under an input"
+      },
+      "children": []
+    },
+    "h-off": {
+      "id": "h-off",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Turn Places On"
+        }
+      ],
+      "children": []
+    },
+    "off-lead": {
+      "id": "off-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Set "
+        },
+        {
+          "insert": "\"experiments\": {\"place\": true}",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in config.json. Save app state must be on too."
+        }
+      ],
+      "children": []
+    },
+    "off-1": {
+      "id": "off-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "If app state is off, no lookup runs, so the experiment does nothing. The capture is the same as with the experiment off."
+        }
+      ],
+      "children": []
+    },
+    "off-2": {
+      "id": "off-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "If the experiment is off, a capture stores no place. It probes a mark at 1 point and a pin at none, as before."
+        }
+      ],
+      "children": []
+    },
+    "h-limits": {
+      "id": "h-limits",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Limits"
+        }
+      ],
+      "children": []
+    },
+    "lim-lead": {
+      "id": "lim-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A place needs an element with an id in the Accessibility tree. The cases below give no place, for three reasons."
+        }
+      ],
+      "children": []
+    },
+    "lim-1": {
+      "id": "lim-1",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "No element",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "lim-1a"
+      ]
+    },
+    "lim-1a": {
+      "id": "lim-1a",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A canvas drawing, unsaved state, and a scroll position have no element, so they have no place."
+        }
+      ],
+      "children": []
+    },
+    "lim-2": {
+      "id": "lim-2",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Privacy",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "lim-2a",
+        "lim-2b",
+        "lim-3"
+      ]
+    },
+    "lim-2a": {
+      "id": "lim-2a",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A password field, or a point under one, gives no place ("
+        },
+        {
+          "insert": "privacy::gives_place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ")."
+        }
+      ],
+      "children": []
+    },
+    "lim-2b": {
+      "id": "lim-2b",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A point in or under another input gives a place, but its climb keeps only place ids. Text, names and values under the input are never read."
+        }
+      ],
+      "children": []
+    },
+    "lim-3": {
+      "id": "lim-3",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A password manager gives no place."
+        }
+      ],
+      "children": []
+    },
+    "lim-4": {
+      "id": "lim-4",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "Tree not awake",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "lim-4a"
+      ]
+    },
+    "lim-4a": {
+      "id": "lim-4a",
+      "type": "list-item",
+      "props": {},
+      "text": [
+        {
+          "insert": "A click in an Electron app that no app shot has woken yet gets no place. The first app shot of a capture wakes the app under it."
+        }
+      ],
+      "children": []
+    }
+  }
+}

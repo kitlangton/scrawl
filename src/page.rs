@@ -613,6 +613,7 @@ mod tests {
                 button: Some("left".into()),
                 label: Some("“+”".into()),
                 role: Some("button".into()),
+                place: None,
             },
             InteractionEvent::Click {
                 t: 5_000,
@@ -621,6 +622,7 @@ mod tests {
                 button: None,
                 label: None,
                 role: None,
+                place: None,
             },
         ];
         let mut strokes = vec![Stroke {
@@ -632,6 +634,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![0, 0, 0],
+            place: None,
         }];
         let pill = Target {
             tag: "div".into(),

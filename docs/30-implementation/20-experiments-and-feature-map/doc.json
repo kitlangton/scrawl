@@ -544,7 +544,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The code asks about three experiments, and the feature map lists one more flag with an experiment status. All four are off by default. The rows follow the order of the feature map."
+          "insert": "The code asks about four experiments, and the feature map lists one more flag with an experiment status. All five are off by default. The rows follow the order of the feature map."
         }
       ],
       "children": []
@@ -602,6 +602,40 @@
               }
             ],
             "Capture Bundle and Paste"
+          ],
+          [
+            [
+              {
+                "insert": "place",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "macOS",
+            [
+              {
+                "insert": "Stores a typed place record from "
+              },
+              {
+                "insert": "kind:value",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " ids for each click, pin and mark. Does nothing while app state is off"
+              }
+            ],
+            [
+              {
+                "insert": "\"experiments\"",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Place IDs"
           ],
           [
             [
@@ -696,6 +730,18 @@
           "insert": ", "
         },
         {
+          "insert": "Place IDs",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/45-place-ids"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
           "insert": "Routing and Delivery",
           "attributes": {
             "reference": {
@@ -717,7 +763,7 @@
           }
         },
         {
-          "insert": " hold the behavior of each flag. Two flag names do not work like the other three experiments."
+          "insert": " hold the behavior of each flag. Two flag names do not work like the other four experiments."
         }
       ],
       "children": []

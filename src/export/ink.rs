@@ -331,6 +331,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: pts.iter().flat_map(|&(x, y, t)| [x, y, t]).collect(),
+            place: None,
         }
     }
 
@@ -407,6 +408,7 @@ mod tests {
             button: None,
             label: None,
             role: None,
+            place: None,
         }];
         let off = Layers {
             ink: false,

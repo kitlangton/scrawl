@@ -444,6 +444,7 @@ mod tests {
             button: None,
             label: None,
             role: None,
+            place: None,
         }
     }
 
@@ -732,6 +733,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![0, 0, 0, 10, 10, (t1 - t0) as i32],
+            place: None,
         };
         let mut strokes = vec![stroke(500, 900), stroke(2_500, 2_700), stroke(6_000, 6_400)];
         cuts(&[(2_000, 5_000)]).cut_strokes(&mut strokes);

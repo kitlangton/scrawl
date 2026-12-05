@@ -14,6 +14,8 @@ pub enum Target {
 
 pub struct Hit;
 
+pub type Hits = HashMap<Target, Vec<Hit>>;
+
 pub struct Prober;
 
 static PROBER: Prober = Prober;
@@ -23,22 +25,25 @@ impl Prober {
         &PROBER
     }
 
-    pub fn begin(&self) {}
+    pub fn begin(&self, _places: bool) {}
 
-    pub fn probe(&self, _target: Target, _x: f64, _y: f64) {}
+    pub fn places(&self) -> bool {
+        false
+    }
 
-    pub fn finish(&self) -> HashMap<Target, Hit> {
+    pub fn probe(&self, _target: Target, _points: &[(f64, f64)]) {}
+
+    pub fn finish(&self) -> Hits {
         HashMap::new()
     }
 }
 
-pub fn apply(
-    _hits: &HashMap<Target, Hit>,
-    _events: &mut [InteractionEvent],
-    _strokes: &mut [Stroke],
-) {
-}
+pub fn apply(_hits: &Hits, _events: &mut [InteractionEvent], _strokes: &mut [Stroke]) {}
 
 pub fn stroke_probe_point(_stroke: &Stroke, _frame: TargetFrame) -> Option<(f64, f64)> {
     None
+}
+
+pub fn stroke_probe_points(_stroke: &Stroke, _frame: TargetFrame) -> Vec<(f64, f64)> {
+    Vec::new()
 }

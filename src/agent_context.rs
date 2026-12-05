@@ -476,6 +476,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![p(x), p(y), 0, p(x + 0.05), p(y), 200, p(x + 0.1), p(y), 400],
+            place: None,
         }
     }
 
@@ -706,6 +707,7 @@ mod tests {
                 button: None,
                 label: Some("“Area”".into()),
                 role: Some("button".into()),
+                place: None,
             },
             slider(6_000, 0.6),
             slider(6_800, 0.4),
@@ -758,6 +760,7 @@ mod tests {
             button: None,
             label: None,
             role: None,
+            place: None,
         };
         let mut b = bundle(
             Vec::new(),
@@ -796,6 +799,7 @@ mod tests {
             button: None,
             label: Some(format!("“{label}”")),
             role: Some("button".into()),
+            place: None,
         };
         let mut b = bundle(
             Vec::new(),

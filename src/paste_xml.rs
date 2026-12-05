@@ -1,6 +1,7 @@
 //! The paste and `summary.md` (`sketch::summary_markdown_with`): nested XML sections an agent
 //! and a person can scan. Each `<moment>` holds one keyframe: its
-//! image, the action that cut it, the marks it draws and the words said over it. No coordinates:
+//! image, the action that cut it, the marks it draws, the places they point at (the `place`
+//! experiment) and the words said over it. No coordinates:
 //! they are in full-capture space, and the frames are often cropped, so the images show where.
 
 use std::fmt::Write as _;
@@ -94,7 +95,7 @@ pub fn summary_xml(
     }
     out.push('\n');
     if bundle.keyframes.is_empty() {
-        out.push_str(&without_moments(bundle));
+        out.push_str(&without_moments(bundle, agent_context));
     } else {
         out.push_str(&moments(bundle, agent_context));
     }
@@ -163,6 +164,13 @@ fn moments(bundle: &ScrawlBundle, agent_context: bool) -> String {
         let i = frames.iter().rposition(|k| k.t <= t).unwrap_or(0);
         events[i].push((t, line));
     }
+    let mut places: Vec<Vec<String>> = vec![Vec::new(); frames.len()];
+    if agent_context {
+        for (t, tag) in place_tags(bundle) {
+            let i = frames.iter().rposition(|k| k.t <= t).unwrap_or(0);
+            places[i].push(tag);
+        }
+    }
     let mut out = format!("    <moments count=\"{}\">\n", frames.len());
     let mut shown_screen = bundle.screen_at(0);
     for (i, frame) in frames.iter().enumerate() {
@@ -207,6 +215,14 @@ fn moments(bundle: &ScrawlBundle, agent_context: bool) -> String {
                 let _ = writeln!(out, "                - {} {}", format_clock(t), text(&line));
             }
             out.push_str("            </events>\n");
+        }
+        let moment_places = std::mem::take(&mut places[i]);
+        if !moment_places.is_empty() {
+            out.push_str("            <places>\n");
+            for tag in moment_places {
+                let _ = writeln!(out, "                {tag}");
+            }
+            out.push_str("            </places>\n");
         }
         if let Some(said) = said {
             section(&mut out, 3, "said", said);
@@ -351,8 +367,69 @@ fn event_lines(bundle: &ScrawlBundle, agent_context: bool) -> Vec<(u64, String)>
     lines
 }
 
-/// A capture with no keyframes: its app events, else the whole transcript.
-fn without_moments(bundle: &ScrawlBundle) -> String {
+/// Each click's, pin's and mark's place that names something (the `place` experiment), as
+/// `(t, <place … />)` in time order. A place with source `none` stays in `scrawl.json` only.
+fn place_tags(bundle: &ScrawlBundle) -> Vec<(u64, String)> {
+    let clicks = bundle.events.iter().filter_map(|event| match event {
+        InteractionEvent::Click {
+            t,
+            place: Some(place),
+            ..
+        } => Some(("click".to_owned(), *t, place)),
+        _ => None,
+    });
+    let strokes = bundle
+        .strokes
+        .iter()
+        .filter(|s| !s.laser)
+        .filter_map(|stroke| {
+            let of = stroke
+                .pin
+                .map_or_else(|| "mark".to_owned(), |n| format!("pin {n}"));
+            stroke.place.as_ref().map(|place| (of, stroke.t0, place))
+        });
+    let mut tags: Vec<(u64, String)> = clicks
+        .chain(strokes)
+        .filter(|(_, _, place)| place.source != PlaceSource::None)
+        .map(|(of, t, place)| (t, place_tag(&of, t, place)))
+        .collect();
+    tags.sort_by_key(|(t, _)| *t);
+    tags
+}
+
+/// `<place for="click" t="0:04" source="accessibility" id="opt:a" block="block:intro" … />`.
+fn place_tag(of: &str, t: u64, place: &Place) -> String {
+    let source = match place.source {
+        PlaceSource::Accessibility => "accessibility",
+        PlaceSource::Conflict => "conflict",
+        PlaceSource::None => "none",
+    };
+    let mut tag = format!(
+        "<place for=\"{}\" t=\"{}\" source=\"{source}\"",
+        attr(of),
+        format_clock(t)
+    );
+    for (name, value) in [
+        ("id", place.id.as_deref()),
+        ("block", place.block.as_deref()),
+        ("page", place.page.as_deref()),
+        ("route", place.route.as_deref()),
+        ("app", place.app.as_deref()),
+    ] {
+        if let Some(value) = value {
+            let _ = write!(tag, " {name}=\"{}\"", attr(value));
+        }
+    }
+    if let Some(selected) = place.selected {
+        let _ = write!(tag, " selected=\"{selected}\"");
+    }
+    tag.push_str(" />");
+    tag
+}
+
+/// A capture with no keyframes: its app events, else the whole transcript, and with app state
+/// on the places.
+fn without_moments(bundle: &ScrawlBundle, agent_context: bool) -> String {
     let events = event_lines(bundle, false);
     let mut out = String::new();
     if !events.is_empty() {
@@ -363,6 +440,18 @@ fn without_moments(bundle: &ScrawlBundle) -> String {
         out.push_str("    </events>\n");
     } else if !bundle.transcript.text.trim().is_empty() {
         section(&mut out, 1, "said", bundle.transcript.text.trim());
+    }
+    let places = if agent_context {
+        place_tags(bundle)
+    } else {
+        Vec::new()
+    };
+    if !places.is_empty() {
+        out.push_str("    <places>\n");
+        for (_, tag) in places {
+            let _ = writeln!(out, "        {tag}");
+        }
+        out.push_str("    </places>\n");
     }
     out
 }
@@ -481,5 +570,102 @@ mod tests {
             "{out}"
         );
         assert!(!out.contains("x 0.36"), "{out}");
+    }
+
+    #[test]
+    fn places_are_typed_fields_in_scrawl_json_and_the_paste() {
+        let mut b = bundle(
+            serde_json::json!([]),
+            serde_json::json!([{
+                "index": 1, "t": 1000, "reason": "click", "file": "frames/frame-01.png",
+                "event": "clicked"
+            }]),
+        );
+        let place = Place {
+            app: Some("com.example.docs".into()),
+            route: Some("https://docs.dev/docs/page-1".into()),
+            page: Some("doc:p1".into()),
+            id: Some("opt:a".into()),
+            block: Some("block:html".into()),
+            selected: Some(true),
+            source: PlaceSource::Accessibility,
+        };
+        b.events.push(InteractionEvent::Click {
+            t: 2000,
+            x: 0.5,
+            y: 0.5,
+            button: None,
+            label: None,
+            role: Some("text".into()),
+            place: Some(place.clone()),
+        });
+        let stroke = |t0, pin, place| Stroke {
+            t0,
+            t1: t0 + 100,
+            fw: 1000,
+            fh: 1000,
+            on: None,
+            pin,
+            laser: false,
+            place,
+            pts: vec![5000, 5000, 0],
+        };
+        let conflict = Place {
+            source: PlaceSource::Conflict,
+            ..Place::default()
+        };
+        let nothing = Place::default();
+        b.strokes = vec![
+            stroke(3000, Some(1), Some(place.clone())),
+            stroke(4000, None, Some(conflict)),
+            stroke(5000, None, Some(nothing)),
+        ];
+        let json = serde_json::to_value(&b).unwrap();
+        assert_eq!(
+            json["events"][0]["place"],
+            serde_json::json!({
+                "app": "com.example.docs", "route": "https://docs.dev/docs/page-1",
+                "page": "doc:p1", "id": "opt:a", "block": "block:html", "selected": true,
+                "source": "accessibility"
+            })
+        );
+        assert_eq!(
+            json["strokes"][1]["place"],
+            serde_json::json!({"source": "conflict"})
+        );
+        assert_eq!(
+            json["strokes"][2]["place"],
+            serde_json::json!({"source": "none"})
+        );
+        let out = summary_xml(&b, std::path::Path::new("/b.scrawl"), true);
+        let expected = concat!(
+            "            <places>\n",
+            "                <place for=\"click\" t=\"0:02\" source=\"accessibility\" id=\"opt:a\" block=\"block:html\" page=\"doc:p1\" route=\"https://docs.dev/docs/page-1\" app=\"com.example.docs\" selected=\"true\" />\n",
+            "                <place for=\"pin 1\" t=\"0:03\" source=\"accessibility\" id=\"opt:a\" block=\"block:html\" page=\"doc:p1\" route=\"https://docs.dev/docs/page-1\" app=\"com.example.docs\" selected=\"true\" />\n",
+            "                <place for=\"mark\" t=\"0:04\" source=\"conflict\" />\n",
+            "            </places>\n",
+        );
+        assert!(out.contains(expected), "{out}");
+        assert!(!out.contains("source=\"none\""), "{out}");
+        assert!(
+            !summary_xml(&b, std::path::Path::new("/b.scrawl"), false).contains("<places>"),
+            "only with app state on"
+        );
+        // A capture with no keyframes lists them too.
+        b.keyframes.clear();
+        let out = summary_xml(&b, std::path::Path::new("/b.scrawl"), true);
+        let expected = concat!(
+            "    <places>\n",
+            "        <place for=\"click\" t=\"0:02\" source=\"accessibility\" id=\"opt:a\" block=\"block:html\" page=\"doc:p1\" route=\"https://docs.dev/docs/page-1\" app=\"com.example.docs\" selected=\"true\" />\n",
+            "        <place for=\"pin 1\" t=\"0:03\" source=\"accessibility\" id=\"opt:a\" block=\"block:html\" page=\"doc:p1\" route=\"https://docs.dev/docs/page-1\" app=\"com.example.docs\" selected=\"true\" />\n",
+            "        <place for=\"mark\" t=\"0:04\" source=\"conflict\" />\n",
+            "    </places>\n",
+            "</scrawl_capture>\n",
+        );
+        assert!(out.ends_with(expected), "{out}");
+        assert!(
+            !summary_xml(&b, std::path::Path::new("/b.scrawl"), false).contains("<places>"),
+            "only with app state on"
+        );
     }
 }

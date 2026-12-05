@@ -868,6 +868,7 @@ pub fn touch_events(touches: &[Touch], screen: Screen) -> Vec<InteractionEvent> 
                 button: Some("touch".into()),
                 label: hit_label.map(str::to_owned),
                 role: None,
+                place: None,
             });
         } else {
             let [x1, y1] = norm(last);
@@ -1034,6 +1035,7 @@ pub fn import(
                 pin: None,
                 laser: false,
                 pts,
+                place: None,
             })
         })
         .collect();

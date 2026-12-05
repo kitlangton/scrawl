@@ -1350,7 +1350,7 @@ impl SharedCaptureTelemetry {
         self.block_draw_clicks
             .store(crate::handoff::block_draw_clicks(), Ordering::Release);
         if agent_context {
-            crate::ax::Prober::shared().begin();
+            crate::ax::Prober::shared().begin(crate::handoff::experiment(crate::handoff::PLACE));
         }
         self.active.store(true, Ordering::Release);
         let clicks = if self.mouse_live.load(Ordering::Acquire) {
@@ -1506,7 +1506,8 @@ impl SharedCaptureTelemetry {
             .unwrap_or_else(std::sync::PoisonError::into_inner) =
             Some((t_ms, nx, ny, None, start_frame));
         if self.probing() {
-            crate::ax::Prober::shared().probe(crate::ax::Target::Pointer(t_ms), screen_x, screen_y);
+            crate::ax::Prober::shared()
+                .probe(crate::ax::Target::Pointer(t_ms), &[(screen_x, screen_y)]);
             // The click changes the window: an app shot once it has settled.
             if let Some(walker) = crate::appshot::walker() {
                 walker.request(crate::appshot::SETTLE);
@@ -1542,6 +1543,7 @@ impl SharedCaptureTelemetry {
                 button: Some(if right { "right" } else { "left" }.into()),
                 label: start_label,
                 role: None,
+                place: None,
             }
         } else {
             InteractionEvent::Drag {
@@ -1962,8 +1964,14 @@ impl SharedCaptureTelemetry {
                 (ny * SCALE as f32).round() as i32,
                 0,
             ],
+            place: None,
         });
         drop(strokes);
+        // With places on, what the pin is on, as the app names it.
+        let prober = crate::ax::Prober::shared();
+        if self.probing() && prober.places() {
+            prober.probe(crate::ax::Target::Stroke(t0), &[(x0, y0)]);
+        }
         self.window_log_request.store(true, Ordering::Release);
         let _ = self.ui_sender.try_send(LiveOverlayEvent::RequestSnapshot);
         true
@@ -1976,9 +1984,16 @@ impl SharedCaptureTelemetry {
                 .target_frame
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if let Some((x, y)) = crate::ax::stroke_probe_point(&stroke, frame) {
-                crate::ax::Prober::shared().probe(crate::ax::Target::Stroke(stroke.t0), x, y);
-            }
+            let prober = crate::ax::Prober::shared();
+            // With places on, at several points, so a mark over 2 blocks says so.
+            let points = if prober.places() {
+                crate::ax::stroke_probe_points(&stroke, frame)
+            } else {
+                crate::ax::stroke_probe_point(&stroke, frame)
+                    .into_iter()
+                    .collect()
+            };
+            prober.probe(crate::ax::Target::Stroke(stroke.t0), &points);
             // An app shot of what the mark is on.
             if let Some(walker) = crate::appshot::walker() {
                 walker.request(crate::appshot::SETTLE);
@@ -2333,6 +2348,7 @@ fn track_shift_ink(
             pin: None,
             laser: false,
             pts: Vec::new(),
+            place: None,
         });
         let dt = t_ms.saturating_sub(stroke.t0) as i32;
         let should_push = stroke.pts.chunks_exact(3).last().is_none_or(|prev| {
@@ -3074,6 +3090,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: pts.iter().flat_map(|&(x, y, t)| [x, y, t]).collect(),
+            place: None,
         };
         let press = telemetry.elapsed_ms() + 50;
         let p = press as i32;

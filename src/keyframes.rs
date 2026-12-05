@@ -962,6 +962,7 @@ mod tests {
             label: None,
             role: None,
             button: None,
+            place: None,
         }
     }
 

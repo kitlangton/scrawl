@@ -1520,6 +1520,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
         pin: None,
         laser: false,
         pts: circle_pts,
+        place: None,
     };
 
     // 2. Arrow pointing from sidebar item to the tool card (shaft + arrowhead)
@@ -1539,6 +1540,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
         pin: None,
         laser: false,
         pts: shaft_pts,
+        place: None,
     };
     let arrow_head = Stroke {
         t0: 6_100,
@@ -1559,6 +1561,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
             (0.40 * SCALE as f32) as i32,
             60,
         ],
+        place: None,
     };
 
     // 3. Numbered pin on the composer send button
@@ -1575,6 +1578,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
             (0.88 * SCALE as f32) as i32,
             0,
         ],
+        place: None,
     };
 
     let strokes = vec![circle_stroke, arrow_shaft, arrow_head, pin_stroke];
@@ -1586,6 +1590,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
             button: Some("left".into()),
             label: Some("Used 12 tools".into()),
             role: Some("button".into()),
+            place: None,
         },
         InteractionEvent::Scroll {
             t: 4_800,

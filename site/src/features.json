@@ -443,6 +443,17 @@
       "docs": ["docs/10-system-design/40-app-state-and-privacy", "docs/10-system-design/90-windows"]
     },
     {
+      "id": "place",
+      "group": "agent",
+      "name": "Places",
+      "says": "Each click, pin and mark stores what it points at as the app names it: the nearest kind:value id (block:, doc:) on the element or a parent, the page address and whether a choice is selected. A mark over 2 blocks says conflict.",
+      "status": "experiment:place",
+      "platforms": ["mac"],
+      "added": "2026-12-04",
+      "note": "Needs app state too (appState). With app state off, the experiment does nothing. Reads ids through Accessibility: a web or Electron app adopts it with a real HTML id, a native Mac app with accessibilityIdentifier.",
+      "docs": ["docs/10-system-design/45-place-ids", "docs/10-system-design/40-app-state-and-privacy"]
+    },
+    {
       "id": "screen-text",
       "group": "agent",
       "name": "Text under marks",

@@ -1324,6 +1324,7 @@ mod tests {
                     ]
                 })
                 .collect(),
+            place: None,
         }
     }
 
@@ -1819,6 +1820,7 @@ mod tests {
             button: Some("left".into()),
             label: None,
             role: None,
+            place: None,
         };
         let coalesced = settled_events(&[
             click(1000, 0.42, 0.18),

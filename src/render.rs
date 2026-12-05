@@ -1957,6 +1957,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![1500, 6000, 0, 5000, 6000, 200, 8500, 6000, 400],
+            place: None,
         };
         let result = render_annotated_keyframe(&base, &key(1), &[stroke.clone()], &[], &[]);
         let red = result
@@ -1993,6 +1994,7 @@ mod tests {
             pin: Some(number),
             laser: false,
             pts: vec![x, 5_000, 0],
+            place: None,
         };
         // At 25%, 50% and 75% of the width, half way down: (320, 400), (640, 400), (960, 400).
         let pins = [pin(1, 2_500), pin(2, 5_000), pin(12, 7_500)];
@@ -2041,6 +2043,7 @@ mod tests {
             pin: None,
             laser: false,
             pts: vec![1500, y, 0, 5000, y, 100, 8500, y, 200],
+            place: None,
         };
         let strokes = [stroke(6000), stroke(7500), stroke(9000)];
         let mark = |id: &str, stroke: usize, frame: &str| Mark {
