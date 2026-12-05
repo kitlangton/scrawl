@@ -305,6 +305,10 @@ pub struct Input {
     pub keyframes: Vec<u64>,
     pub items: Vec<Item>,
     pub snapshots: Vec<(u64, Vec<Win>)>,
+    /// Each box mark's item (in `items`) and its rectangle: a crop of its keyframe keeps all of
+    /// it with `BOX_MARGIN_PT` around it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boxes: Vec<(usize, Rect)>,
     /// Where each keyframe's screen has something on it, for snapping edges.
     #[serde(skip)]
     pub content: Vec<Option<Content>>,
@@ -392,10 +396,28 @@ impl Input {
     ) -> Self {
         let (sw, sh) = (frame.width.max(1.0) as f32, frame.height.max(1.0) as f32);
         let mut items = Vec::new();
+        let mut boxes = Vec::new();
         for s in strokes {
-            let pts: Vec<_> = s.timed_points();
+            let mut pts: Vec<_> = s.timed_points();
             if pts.is_empty() {
                 continue;
+            }
+            if s.boxed {
+                // A box's ink is its whole outline, not only the two corners it keeps.
+                let b = bbox(pts.iter().map(|&(x, y, _)| (x, y))).unwrap();
+                boxes.push((items.len(), b));
+                pts = [
+                    (b[0], b[1]),
+                    (b[2], b[1]),
+                    (b[2], b[3]),
+                    (b[0], b[3]),
+                    ((b[0] + b[2]) / 2.0, b[1]),
+                    (b[2], (b[1] + b[3]) / 2.0),
+                    ((b[0] + b[2]) / 2.0, b[3]),
+                    (b[0], (b[1] + b[3]) / 2.0),
+                ]
+                .map(|(x, y)| (x, y, s.t1))
+                .to_vec();
             }
             items.push(Item {
                 kind: if s.laser { Kind::Laser } else { Kind::Stroke },
@@ -501,6 +523,7 @@ impl Input {
             keyframes: keyframes.to_vec(),
             items,
             snapshots,
+            boxes,
             content: Vec::new(),
         }
     }
@@ -1426,7 +1449,9 @@ pub fn compute(input: &Input, settings: &Settings) -> Vec<Crop> {
         let crop = ctx
             .crop(None)
             .unwrap_or_else(|| ctx.fallback(input.duration / 2, [0, input.duration], None));
-        return vec![crop; n];
+        let mut out = vec![crop; n];
+        keep_boxes(&ctx, &mut out, true);
+        return out;
     }
     let raw: Vec<Option<Crop>> = (0..n).map(|k| ctx.crop(Some(k))).collect();
     let mut out: Vec<Crop> = Vec::with_capacity(n);
@@ -1518,7 +1543,40 @@ pub fn compute(input: &Input, settings: &Settings) -> Vec<Crop> {
             c.kind = CropKind::Full;
         }
     }
+    keep_boxes(&ctx, &mut out, false);
     out
+}
+
+/// Room kept around a box mark in its keyframe's crop, in points.
+const BOX_MARGIN_PT: f32 = 32.0;
+
+/// Grows each crop to hold the box marks of its keyframe (`Input::pin_ink`), or every box when
+/// `whole`, with `BOX_MARGIN_PT` around each, clipped to the capture: the agent sees the whole
+/// box and what is just around it.
+fn keep_boxes(ctx: &Ctx, out: &mut [Crop], whole: bool) {
+    for (k, c) in out.iter_mut().enumerate() {
+        for &(item, b) in &ctx.input.boxes {
+            if !whole && ctx.input.items.get(item).and_then(|i| i.keyframe) != Some(k) {
+                continue;
+            }
+            let need = clip01(ctx.pad(b, BOX_MARGIN_PT));
+            if contains(c.rect, need) {
+                continue;
+            }
+            let grown = ctx.shape(union(c.rect, need));
+            c.rect = if area(grown) >= ctx.s.full_above {
+                FULL
+            } else {
+                grown
+            };
+            c.kind = if c.rect == FULL {
+                CropKind::Full
+            } else {
+                c.kind
+            };
+            c.reason.push_str(" + a box mark");
+        }
+    }
 }
 
 /// The summary's name for what the capture was cropped to (no window titles).
@@ -1945,6 +2003,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![x, 5000, 0, x + 500, 5000, 100],
             place: None,
         };
@@ -1975,6 +2034,61 @@ mod tests {
             .map(|item| item.keyframe)
             .collect();
         assert_eq!(ink, [Some(1), Some(1)]);
+    }
+
+    /// A box mark's keyframe crop holds the whole box and 32 pt around it, cut off only where the
+    /// capture ends, even when the click that cut the frame is far from it.
+    #[test]
+    fn a_box_stays_in_its_crop_with_a_margin() {
+        // Dragged from (0.98, 0.85) up to (0.55, 0.45).
+        let boxed = Stroke {
+            t0: 4_000,
+            t1: 4_600,
+            fw: 1728,
+            fh: 1117,
+            on: None,
+            pin: None,
+            laser: false,
+            boxed: true,
+            pts: vec![9_800, 8_500, 0, 5_500, 4_500, 600],
+            place: None,
+        };
+        let strokes = [boxed];
+        let mark = Mark {
+            id: "m1".into(),
+            strokes: vec![0],
+            t0: 4_000,
+            t1: 4_600,
+            box_norm: [0.55, 0.45, 0.98, 0.85],
+            shape: crate::model::Shape::Box,
+            from: None,
+            to: None,
+            pin: None,
+            on: None,
+            description: String::new(),
+            frame: Some("frames/frame-02.png".into()),
+        };
+        let keyframes = [keyframe(1, 500), keyframe(2, 4_600)];
+        let events = [click(400, 0.1, 0.1), click(4_700, 0.1, 0.12)];
+        let mut input = Input::new(
+            FRAME,
+            10_000,
+            &[500, 4_600],
+            &strokes,
+            &events,
+            &[],
+            &[],
+            &[],
+        );
+        input.pin_ink(&keyframes, &strokes, &[mark]);
+        let crops = compute(&input, &Settings::default());
+        let (mx, my) = (32.0 / 1728.0, 32.0 / 1117.0);
+        let need = [0.55 - mx, 0.45 - my, 1.0, 0.85 + my];
+        assert!(
+            contains(crops[1].rect, need),
+            "{:?} misses {need:?}",
+            crops[1].rect
+        );
     }
 
     fn window(id: u32, app: &str, bounds: [i32; 4], frontmost: bool) -> WindowEntry {
@@ -2013,6 +2127,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![(0.5 * SCALE as f32) as i32, (0.75 * SCALE as f32) as i32, 0],
             place: None,
         };

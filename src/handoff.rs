@@ -604,6 +604,10 @@ pub const LIVE_TRANSCRIBE: &str = "liveTranscribe";
 /// (`crate::ax`, `model::Place`). Needs app state (`app_state`) too.
 pub const PLACE: &str = "place";
 
+/// A draw-key left drag in a Mac screen recording draws a box mark (`capture`, `Shape::Box`)
+/// instead of ink.
+pub const BOX_MARK: &str = "box-mark";
+
 static EXPERIMENT_OVERRIDES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// Turns an experiment on for this process (`scrawl reprocess --experiment <name>`).

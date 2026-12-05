@@ -732,6 +732,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![0, 0, 0, 10, 10, (t1 - t0) as i32],
             place: None,
         };

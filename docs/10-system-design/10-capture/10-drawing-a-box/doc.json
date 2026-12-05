@@ -1,0 +1,1730 @@
+{
+  "schemaVersion": 1,
+  "id": "doc-eb2510aae5da92cac86d6183ba8e70bc",
+  "title": "Drawing a Box",
+  "root": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "type": "paragraph",
+      "props": {},
+      "children": [
+        "intro",
+        "h-outline",
+        "p-outline",
+        "html-mockup",
+        "p-outline-lead",
+        "l-outline-1",
+        "l-outline-2",
+        "l-outline-3",
+        "h-gestures",
+        "p-gestures",
+        "t-gestures",
+        "p-gestures-lead",
+        "g-gest-latch",
+        "g-gest-still",
+        "g-gest-pass",
+        "h-states",
+        "p-states",
+        "c-states",
+        "p-states-after",
+        "h-edge-cases",
+        "p-edge-cases",
+        "l-edge-1",
+        "l-edge-2",
+        "l-edge-3",
+        "h-sequence",
+        "p-sequence",
+        "seq-input",
+        "p-seq-lead",
+        "g-seq-pointer",
+        "g-seq-lost",
+        "h-stroke",
+        "p-stroke",
+        "ss-box-stroke",
+        "p-stroke-after",
+        "h-pipeline",
+        "p-pipeline",
+        "c-pipeline",
+        "p-pipe-lead",
+        "g-pipe-mark",
+        "g-pipe-visual",
+        "g-pipe-out"
+      ]
+    },
+    "intro": {
+      "id": "intro",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "During a Mac Screen or Window recording, holding the draw key alone ("
+        },
+        {
+          "insert": "⇧",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " by default) and left-dragging inside the target draws a red box. The draw key must be clear of any shortcut chord, Accessibility access must be on, and the key tap must keep the press. Set "
+        },
+        {
+          "insert": "\"experiments\": {\"box-mark\": true}",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in the file that "
+        },
+        {
+          "insert": "SCRAWL_CONFIG",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " names, or else in "
+        },
+        {
+          "insert": "~/.config/scrawl/config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (Annotator) or "
+        },
+        {
+          "insert": "~/.config/scrawl-dev/config.json",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (Annotator Dev), and keep "
+        },
+        {
+          "insert": "blockDrawClicks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on. The experiment defaults to off and is unavailable on iPhone mirror ("
+        },
+        {
+          "insert": "Device",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") recordings."
+        }
+      ],
+      "children": []
+    },
+    "h-outline": {
+      "id": "h-outline",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "On-Screen Outline"
+        }
+      ],
+      "children": []
+    },
+    "p-outline": {
+      "id": "p-outline",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The box mark adds a thin red outline to the click-through overlay with no dimming or size readout. This illustration shows the outline by itself."
+        }
+      ],
+      "children": []
+    },
+    "html-mockup": {
+      "id": "html-mockup",
+      "type": "html",
+      "props": {
+        "html": "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<style>\n:root {\n  --ds-color-surface-page: #fdfdfd;\n  --ds-color-surface-panel: #f8f8f7;\n  --ds-color-surface-sidebar: #f9f9f9;\n  --ds-color-surface-sunken: color-mix(in srgb, #1f1f1f 5%, #f8f8f7);\n  --ds-color-text-ink: #1f1f1f;\n  --ds-color-text-body: #2a2a2a;\n  --ds-color-text-muted: #666562;\n  --ds-color-border-default: #e6e5e3;\n  --ds-color-border-subtle: #efeeec;\n  --ds-color-red-solid: #e03e3e;\n  --ds-color-blue-soft: #ddebf1;\n  --ds-font-family-sans: Inter, ui-sans-serif, system-ui, sans-serif;\n  --ds-font-family-mono: \"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;\n  --ds-font-size-ui-xs: 12px;\n  --ds-font-size-ui-sm: 13px;\n  --ds-font-size-ui-md: 13.5px;\n  --ds-font-weight-medium: 500;\n  --ds-font-weight-semibold: 600;\n  --ds-space-1: 4px;\n  --ds-space-2: 8px;\n  --ds-space-3: 12px;\n  --ds-space-4: 16px;\n  --ds-radius-base: 2px;\n  --ds-radius-pill: 9999px;\n  --ds-border-width-hairline: 1px;\n  --ds-border-width-focus: 2px;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --ds-color-surface-page: #0d1117;\n    --ds-color-surface-panel: #151b23;\n    --ds-color-surface-sidebar: #010409;\n    --ds-color-surface-sunken: color-mix(in srgb, #f0f6fc 5%, #151b23);\n    --ds-color-text-ink: #f0f6fc;\n    --ds-color-text-body: #d1d9e0;\n    --ds-color-text-muted: #9198a1;\n    --ds-color-border-default: #3d444d;\n    --ds-color-border-subtle: #262c36;\n    --ds-color-red-solid: #f85149;\n    --ds-color-blue-soft: color-mix(in srgb, #4493f8 13%, #151b23);\n  }\n}\n* { box-sizing: border-box; }\nhtml, body { margin: 0; padding: 0; font-family: var(--ds-font-family-sans); color: var(--ds-color-text-body); }\nfigure { margin: 0; }\n.viewport {\n  position: relative;\n  background: var(--ds-color-surface-page);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  border-radius: var(--ds-radius-base);\n  overflow: hidden;\n}\n.titlebar {\n  display: flex;\n  align-items: center;\n  gap: var(--ds-space-2);\n  height: 30px;\n  padding: 0 var(--ds-space-3);\n  background: var(--ds-color-surface-panel);\n  border-bottom: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n}\n.dots { display: flex; gap: 5px; }\n.dot {\n  width: 8px;\n  height: 8px;\n  border-radius: var(--ds-radius-pill);\n  background: var(--ds-color-border-default);\n}\n.win-title {\n  font-size: var(--ds-font-size-ui-xs);\n  color: var(--ds-color-text-muted);\n  font-weight: var(--ds-font-weight-medium);\n}\n.app-body {\n  display: grid;\n  grid-template-columns: 160px 1fr;\n  min-height: 210px;\n}\n.sidebar {\n  background: var(--ds-color-surface-sidebar);\n  border-right: var(--ds-border-width-hairline) solid var(--ds-color-border-subtle);\n  padding: var(--ds-space-3);\n  display: flex;\n  flex-direction: column;\n  gap: var(--ds-space-1);\n}\n.nav-head {\n  font-size: var(--ds-font-size-ui-xs);\n  font-weight: var(--ds-font-weight-semibold);\n  color: var(--ds-color-text-muted);\n  margin-bottom: var(--ds-space-1);\n}\n.nav-item {\n  font-size: var(--ds-font-size-ui-sm);\n  color: var(--ds-color-text-body);\n  padding: var(--ds-space-1) var(--ds-space-2);\n  border-radius: var(--ds-radius-base);\n}\n.nav-item.active {\n  background: var(--ds-color-blue-soft);\n  color: var(--ds-color-text-ink);\n  font-weight: var(--ds-font-weight-medium);\n}\n.main {\n  padding: var(--ds-space-4);\n  display: flex;\n  flex-direction: column;\n  gap: var(--ds-space-3);\n}\n.heading {\n  font-size: var(--ds-font-size-ui-md);\n  font-weight: var(--ds-font-weight-semibold);\n  color: var(--ds-color-text-ink);\n}\n.cards {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: var(--ds-space-4);\n}\n.card {\n  position: relative;\n  background: var(--ds-color-surface-panel);\n  border: var(--ds-border-width-hairline) solid var(--ds-color-border-default);\n  border-radius: var(--ds-radius-base);\n  padding: var(--ds-space-3);\n  display: flex;\n  flex-direction: column;\n  gap: var(--ds-space-2);\n}\n.card-title {\n  font-size: var(--ds-font-size-ui-sm);\n  font-weight: var(--ds-font-weight-semibold);\n  color: var(--ds-color-text-ink);\n}\n.line {\n  height: 8px;\n  border-radius: var(--ds-radius-base);\n  background: var(--ds-color-surface-sunken);\n}\n.line.short { width: 65%; }\n.line.mid { width: 82%; }\n.box-mark {\n  position: absolute;\n  inset: -6px;\n  border: var(--ds-border-width-focus) solid var(--ds-color-red-solid);\n  background: transparent;\n  pointer-events: none;\n}\n.cursor {\n  position: absolute;\n  right: -7px;\n  bottom: -14px;\n  width: 14px;\n  height: 18px;\n}\nfigcaption {\n  margin-top: var(--ds-space-2);\n  font-size: var(--ds-font-size-ui-xs);\n  color: var(--ds-color-text-muted);\n}\n@media (max-width: 480px) {\n  .app-body { grid-template-columns: 110px 1fr; }\n  .cards { grid-template-columns: 1fr; }\n}\n</style>\n</head>\n<body>\n<figure>\n  <div class=\"viewport\">\n    <div class=\"titlebar\">\n      <div class=\"dots\"><span class=\"dot\"></span><span class=\"dot\"></span><span class=\"dot\"></span></div>\n      <div class=\"win-title\">Workspace Settings</div>\n    </div>\n    <div class=\"app-body\">\n      <div class=\"sidebar\">\n        <div class=\"nav-head\">Sections</div>\n        <div class=\"nav-item active\">General</div>\n        <div class=\"nav-item\">Shortcuts</div>\n        <div class=\"nav-item\">Storage</div>\n        <div class=\"nav-item\">Privacy</div>\n      </div>\n      <div class=\"main\">\n        <div class=\"heading\">Capture Output</div>\n        <div class=\"cards\">\n          <div class=\"card\">\n            <div class=\"card-title\">Keyframe Crop</div>\n            <div class=\"line mid\"></div>\n            <div class=\"line short\"></div>\n            <div class=\"line mid\"></div>\n            <div class=\"box-mark\" aria-hidden=\"true\">\n              <svg class=\"cursor\" viewBox=\"0 0 14 18\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n                <path d=\"M1 1L1 14L4.6 10.7L7.3 16.5L9.4 15.5L6.7 9.8L12 9.5L1 1Z\" fill=\"var(--ds-color-text-ink)\" stroke=\"var(--ds-color-surface-page)\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/>\n              </svg>\n            </div>\n          </div>\n          <div class=\"card\">\n            <div class=\"card-title\">Retention</div>\n            <div class=\"line\"></div>\n            <div class=\"line short\"></div>\n            <div class=\"line mid\"></div>\n          </div>\n        </div>\n      </div>\n    </div>\n  </div>\n  <figcaption>The box mark adds a thin red outline to the click-through overlay. It adds no dimming or size readout. This illustration shows the outline by itself.</figcaption>\n</figure>\n</body>\n</html>",
+        "title": "Thin red box outline over a screen region"
+      },
+      "children": []
+    },
+    "p-outline-lead": {
+      "id": "p-outline-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Capture state supplies the corners, and "
+        },
+        {
+          "insert": "src/laser_overlay.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/laser_overlay.rs"
+            }
+          }
+        },
+        {
+          "insert": " paints the preview and fades the committed box."
+        }
+      ],
+      "children": []
+    },
+    "l-outline-1": {
+      "id": "l-outline-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "box_preview()",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/capture.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/capture.rs"
+            }
+          }
+        },
+        {
+          "insert": " supplies the press corner and current pointer corner while "
+        },
+        {
+          "insert": "box_live",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is true."
+        }
+      ],
+      "children": []
+    },
+    "l-outline-2": {
+      "id": "l-outline-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "box_segments",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " draws four red edges at "
+        },
+        {
+          "insert": "BOX_EDGE_PRESSURE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " (0.55), the thinnest ink width the shader draws."
+        }
+      ],
+      "children": []
+    },
+    "l-outline-3": {
+      "id": "l-outline-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "After release, the overlay holds the four edges at full opacity for 650 ms and fades them out over the next 650 ms."
+        }
+      ],
+      "children": []
+    },
+    "h-gestures": {
+      "id": "h-gestures",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Gesture Outcomes"
+        }
+      ],
+      "children": []
+    },
+    "p-gestures": {
+      "id": "p-gestures",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "When the key tap keeps a press while the draw key is held alone, Annotator resolves it by distance, duration, and experiment state."
+        }
+      ],
+      "children": []
+    },
+    "t-gestures": {
+      "id": "t-gestures",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Input",
+          "Condition",
+          "Outcome"
+        ],
+        "rows": [
+          [
+            "Click",
+            [
+              {
+                "insert": "No box won. Release is less than 12 pt ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "CLICK_SLOP_PT"
+              },
+              {
+                "insert": ") from press, at most 1,000 ms ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "PIN_MAX_PRESS_MS"
+              },
+              {
+                "insert": ") after pressing."
+              }
+            ],
+            "Drops a numbered pin at press. Keeps pre-press live ink if it has at least 2 points and spans 6 pt or more."
+          ],
+          [
+            "Flick",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "box-mark"
+              },
+              {
+                "insert": " is on and the key tap kept the press. No box won. Release is 12 pt to under 24 pt ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "FLICK_MAX_PT"
+              },
+              {
+                "insert": "), within 1,000 ms."
+              }
+            ],
+            "Drops a numbered pin at press and keeps qualifying pre-press live ink."
+          ],
+          [
+            "Thin drag or long press",
+            "No box won. Release is at least 24 pt from press, or more than 1,000 ms after pressing.",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "end_press"
+              },
+              {
+                "insert": " adds no pin or box. The poller can sample freehand ink while the draw key is held alone inside the target."
+              }
+            ]
+          ],
+          [
+            "Wide drag",
+            [
+              {
+                "insert": "Kept, box-enabled press reaches 12 pt or more on both axes ("
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "spans_box"
+              },
+              {
+                "insert": ") in a drag sample or at release."
+              }
+            ],
+            "A qualifying drag clears live ink and latches the box. A matched active release clears any live ink and commits one box."
+          ],
+          [
+            "Box unavailable",
+            [
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "box-mark"
+              },
+              {
+                "insert": " is off, "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "blockDrawClicks"
+              },
+              {
+                "insert": " is off, capture mode is "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "Device"
+              },
+              {
+                "insert": ", or the key tap did not keep the press."
+              }
+            ],
+            [
+              {
+                "insert": "No box. Normal pin and freehand ink rules apply. With "
+              },
+              {
+                "attributes": {
+                  "code": true
+                },
+                "insert": "blockDrawClicks"
+              },
+              {
+                "insert": " off, clicks pass to the app."
+              }
+            ]
+          ]
+        ],
+        "title": "Gesture outcome by draw-key input"
+      },
+      "children": []
+    },
+    "p-gestures-lead": {
+      "id": "p-gestures-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three rules govern latched boxes, stationary presses, and non-target clicks."
+        }
+      ],
+      "children": []
+    },
+    "g-gest-latch": {
+      "id": "g-gest-latch",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Latched Box",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-gest-1",
+        "l-gest-1b"
+      ]
+    },
+    "l-gest-1": {
+      "id": "l-gest-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "After "
+        },
+        {
+          "insert": "drag_press",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " sets "
+        },
+        {
+          "insert": "PinPress.boxed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", the latch survives a smaller drag or releasing the draw key."
+        }
+      ],
+      "children": []
+    },
+    "l-gest-1b": {
+      "id": "l-gest-1b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Pause, stop, or tap recovery can discard the pending press before release."
+        }
+      ],
+      "children": []
+    },
+    "g-gest-still": {
+      "id": "g-gest-still",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Stationary Press",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-gest-2",
+        "l-gest-2b"
+      ]
+    },
+    "l-gest-2": {
+      "id": "l-gest-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "A stationary press held longer than 1,000 ms drops no pin."
+        }
+      ],
+      "children": []
+    },
+    "l-gest-2b": {
+      "id": "l-gest-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "When the draw key comes up, the poller keeps live ink with at least two samples. One sample must be 6 pt ("
+        },
+        {
+          "insert": "MIN_INK_SPAN_PT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") or more from the first."
+        }
+      ],
+      "children": []
+    },
+    "g-gest-pass": {
+      "id": "g-gest-pass",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Non-Target Clicks",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-gest-3"
+      ]
+    },
+    "l-gest-3": {
+      "id": "l-gest-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "A draw press on an Annotator window, a macOS prompt, or an unrecorded window passes to macOS and never starts a box."
+        }
+      ],
+      "children": []
+    },
+    "h-states": {
+      "id": "h-states",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Press State Machine"
+        }
+      ],
+      "children": []
+    },
+    "p-states": {
+      "id": "p-states",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "A kept press moves through "
+        },
+        {
+          "insert": "PinPress",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/capture.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and ends as a box, a pin, neither, or an abandoned press. Eligible freehand ink resumes while the draw key stays held alone inside the target."
+        }
+      ],
+      "children": []
+    },
+    "c-states": {
+      "id": "c-states",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/box-press-states.canvas.json",
+        "title": "Draw-key press state machine"
+      },
+      "children": []
+    },
+    "p-states-after": {
+      "id": "p-states-after",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "SharedCaptureTelemetry::reset_for_session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " one time at recording start for non-Device Mac captures. "
+        },
+        {
+          "insert": "start_press",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stores "
+        },
+        {
+          "insert": "box_mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "at",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", and "
+        },
+        {
+          "insert": "boxed = false",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on "
+        },
+        {
+          "insert": "PinPress",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " under the "
+        },
+        {
+          "insert": "shift_press",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " lock. The overlay paints the preview only while "
+        },
+        {
+          "insert": "box_live",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is true, meaning "
+        },
+        {
+          "insert": "boxed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is set and the last poll saw left down. While "
+        },
+        {
+          "insert": "box_live",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is true, "
+        },
+        {
+          "insert": "track_shift_ink",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns early so no freehand ink grows over the preview."
+        }
+      ],
+      "children": []
+    },
+    "h-edge-cases": {
+      "id": "h-edge-cases",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Edge Cases"
+        }
+      ],
+      "children": []
+    },
+    "p-edge-cases": {
+      "id": "p-edge-cases",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Three lifecycle guards cancel an in-flight press instead of committing a mark."
+        }
+      ],
+      "children": []
+    },
+    "l-edge-1": {
+      "id": "l-edge-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Pausing or stopping recording clears "
+        },
+        {
+          "insert": "PinPress",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " before release and cancels any pending box or pin."
+        }
+      ],
+      "children": []
+    },
+    "l-edge-2": {
+      "id": "l-edge-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "On release, Annotator compares the stored target frame with the frame saved at press. A difference over 0.5 pt in x, y, width or height cancels the mark."
+        }
+      ],
+      "children": []
+    },
+    "l-edge-3": {
+      "id": "l-edge-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "A normal release resolves a press only while recording accepts input, so a late mouse-up commits nothing."
+        }
+      ],
+      "children": []
+    },
+    "h-sequence": {
+      "id": "h-sequence",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Input and Preview Sequence"
+        }
+      ],
+      "children": []
+    },
+    "p-sequence": {
+      "id": "p-sequence",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The key tap, roughly 120 Hz HID poller, capture state, UI session, and overlay coordinate from mouse-down to the next ink stroke."
+        }
+      ],
+      "children": []
+    },
+    "seq-input": {
+      "id": "seq-input",
+      "type": "sequence",
+      "props": {
+        "src": "./assets/sequences/box-input-flow.sequence.json",
+        "title": "Mouse-down to next ink in one hold"
+      },
+      "children": []
+    },
+    "p-seq-lead": {
+      "id": "p-seq-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "KeptPointer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " bridges stale HID pointer readings after a kept gesture, and lost releases hide the preview without committing."
+        }
+      ],
+      "children": []
+    },
+    "g-seq-pointer": {
+      "id": "g-seq-pointer",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Kept Pointer",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-seq-1",
+        "l-seq-2"
+      ]
+    },
+    "l-seq-1": {
+      "id": "l-seq-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "left_button_kept",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/capture/macos.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " keeps the press, drags and release from macOS. So the HID poller can still see the last location that macOS reported."
+        }
+      ],
+      "children": []
+    },
+    "l-seq-2": {
+      "id": "l-seq-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "drag_press",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "end_press",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " call "
+        },
+        {
+          "insert": "keep_pointer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " to store the tap coordinates. While the system reading stays stale, "
+        },
+        {
+          "insert": "true_pointer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " returns that corner, and a moved reading drops the override."
+        }
+      ],
+      "children": []
+    },
+    "g-seq-lost": {
+      "id": "g-seq-lost",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Lost Release",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-seq-3",
+        "l-seq-4"
+      ]
+    },
+    "l-seq-3": {
+      "id": "l-seq-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "If the tap misses mouse-up, the next left-button-up poll hides the preview without committing a box. The waiting "
+        },
+        {
+          "insert": "PinPress",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " stays, and ink can resume while the draw key is held alone inside the target."
+        }
+      ],
+      "children": []
+    },
+    "l-seq-4": {
+      "id": "l-seq-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "If the press still waits, the next left press at the tap clears it through "
+        },
+        {
+          "insert": "forget_press",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". A changed press count on a later drag or release clears it, as does a tap timeout after a kept last event."
+        }
+      ],
+      "children": []
+    },
+    "h-stroke": {
+      "id": "h-stroke",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Boxed Stroke Record"
+        }
+      ],
+      "children": []
+    },
+    "p-stroke": {
+      "id": "p-stroke",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "commit_box",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/capture.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " writes one "
+        },
+        {
+          "insert": "Stroke",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " with "
+        },
+        {
+          "insert": "boxed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " set to true and only the press and release corners in "
+        },
+        {
+          "insert": "pts",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "."
+        }
+      ],
+      "children": []
+    },
+    "ss-box-stroke": {
+      "id": "ss-box-stroke",
+      "type": "state-shape",
+      "props": {
+        "description": "One committed box stroke in scrawl.json. Fields pin and laser are omitted when unused.",
+        "example": "{\n  \"t0\": 14200,\n  \"t1\": 15100,\n  \"fw\": 1728,\n  \"fh\": 1117,\n  \"on\": \"group “Sidebar”\",\n  \"boxed\": true,\n  \"place\": {\n    \"app\": \"com.apple.Safari\",\n    \"id\": \"panel:sidebar\",\n    \"block\": \"block:sidebar\",\n    \"source\": \"accessibility\"\n  },\n  \"pts\": [1200, 2000, 0, 5800, 7100, 900]\n}",
+        "fields": [
+          {
+            "description": "Press time in ms on the bundle clock.",
+            "name": "t0",
+            "type": "u64"
+          },
+          {
+            "description": "Release time in ms on the bundle clock.",
+            "name": "t1",
+            "type": "u64"
+          },
+          {
+            "description": "Target frame width in points when the box completed.",
+            "name": "fw",
+            "type": "u32"
+          },
+          {
+            "description": "Target frame height in points when the box completed.",
+            "name": "fh",
+            "type": "u32"
+          },
+          {
+            "description": "Optional description of what the box marks. App state can supply it from Accessibility or a matching browser page mark.",
+            "name": "on",
+            "required": false,
+            "type": "String"
+          },
+          {
+            "description": "Marks this stroke as a box. Omitted when false.",
+            "name": "boxed",
+            "required": false,
+            "type": "bool"
+          },
+          {
+            "description": "Optional place lookup result when app state and the `place` experiment are on. It includes a source and can include an ID, block, page, app, route, and selection state.",
+            "name": "place",
+            "required": false,
+            "type": "Place"
+          },
+          {
+            "description": "Two flat triples `[x0, y0, 0, x1, y1, t1 - t0]`. Coordinates are normalized to integers from 0 through 10,000. The third value of each triple is milliseconds since `t0`.",
+            "name": "pts",
+            "type": "Vec<i32>"
+          }
+        ],
+        "name": "Stroke (boxed)",
+        "source": {
+          "path": "src/model.rs",
+          "symbol": "Stroke"
+        }
+      },
+      "children": []
+    },
+    "p-stroke-after": {
+      "id": "p-stroke-after",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "commit_box",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " clamps both corners to the target frame and scales each coordinate to 0 through 10,000 ("
+        },
+        {
+          "insert": "SCALE",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). With app state on, "
+        },
+        {
+          "insert": "ax::stroke_probe_point",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/ax.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/ax.rs"
+            }
+          }
+        },
+        {
+          "insert": " always probes the box center, even for flat boxes. When "
+        },
+        {
+          "insert": "place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is enabled too, "
+        },
+        {
+          "insert": "ax::stroke_probe_points",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " adds up to two inner points halfway from the center to each corner ("
+        },
+        {
+          "insert": "MAX_PROBES",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is 3)."
+        }
+      ],
+      "children": []
+    },
+    "h-pipeline": {
+      "id": "h-pipeline",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Bundle Pipeline"
+        }
+      ],
+      "children": []
+    },
+    "p-pipeline": {
+      "id": "p-pipeline",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The bundle builder gives each box its own mark and, when candidate frames are available, a keyframe. It also writes the paste summary. Video export can draw the box later when the Ink layer is on."
+        }
+      ],
+      "children": []
+    },
+    "c-pipeline": {
+      "id": "c-pipeline",
+      "type": "canvas",
+      "props": {
+        "src": "./assets/canvases/box-bundle-flow.canvas.json",
+        "title": "Box stroke to bundle pipeline"
+      },
+      "children": []
+    },
+    "p-pipe-lead": {
+      "id": "p-pipe-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Each downstream stage handles a boxed stroke differently from freehand ink."
+        }
+      ],
+      "children": []
+    },
+    "g-pipe-mark": {
+      "id": "g-pipe-mark",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Mark and Keyframe",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-pipe-1",
+        "l-pipe-2",
+        "l-pipe-2b"
+      ]
+    },
+    "l-pipe-1": {
+      "id": "l-pipe-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "marks_of",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/sketch.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/sketch.rs"
+            }
+          }
+        },
+        {
+          "insert": " keeps each box as its own "
+        },
+        {
+          "insert": "Shape::Box",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " mark. "
+        },
+        {
+          "insert": "describe_mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " writes "
+        },
+        {
+          "insert": "boxed region x …–…, y …–…",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and appends "
+        },
+        {
+          "insert": "over <label>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " when a label exists."
+        }
+      ],
+      "children": []
+    },
+    "l-pipe-2": {
+      "id": "l-pipe-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "group_marks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "select_keyframes",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/keyframes.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/keyframes.rs"
+            }
+          }
+        },
+        {
+          "insert": " give each box its own keyframe at "
+        },
+        {
+          "insert": "t1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " outside the mark budget."
+        }
+      ],
+      "children": []
+    },
+    "l-pipe-2b": {
+      "id": "l-pipe-2b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Its candidate is the first frame at or after "
+        },
+        {
+          "insert": "t1",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or the last frame."
+        }
+      ],
+      "children": []
+    },
+    "g-pipe-visual": {
+      "id": "g-pipe-visual",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Render and Auto-Crop",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-pipe-3",
+        "l-pipe-3b",
+        "l-pipe-4"
+      ]
+    },
+    "l-pipe-3": {
+      "id": "l-pipe-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "draw_box",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/render.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/render.rs"
+            }
+          }
+        },
+        {
+          "insert": " paints four non-overlapping red edge rectangles at half-width "
+        },
+        {
+          "insert": "1.25 * k",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", or one filled strip if too thin."
+        }
+      ],
+      "children": []
+    },
+    "l-pipe-3b": {
+      "id": "l-pipe-3b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Top-left badge avoidance checks the full box bounds, not only its two corners."
+        }
+      ],
+      "children": []
+    },
+    "l-pipe-4": {
+      "id": "l-pipe-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "When Screen auto-crop runs, "
+        },
+        {
+          "insert": "keep_boxes",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/autocrop.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/autocrop.rs"
+            }
+          }
+        },
+        {
+          "insert": " expands crops that lack room for the box plus up to 32 pt ("
+        },
+        {
+          "insert": "BOX_MARGIN_PT",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). It clips the margin to the capture bounds, and whole-recording scope applies every box to every crop."
+        }
+      ],
+      "children": []
+    },
+    "g-pipe-out": {
+      "id": "g-pipe-out",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Export and Paste",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-pipe-5",
+        "l-pipe-5b",
+        "l-pipe-5c"
+      ]
+    },
+    "l-pipe-5": {
+      "id": "l-pipe-5",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "With Ink on, "
+        },
+        {
+          "insert": "box_edges",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/export/ink.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " draws four edge polygons from release, or one filled strip for a thin box. The box fades over 500 ms from 2,500 ms after release, and export clamps both times to zero after the video offset."
+        }
+      ],
+      "children": []
+    },
+    "l-pipe-5b": {
+      "id": "l-pipe-5b",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "In "
+        },
+        {
+          "insert": "src/paste_xml.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/paste_xml.rs"
+            }
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "src/agent_context.rs",
+          "attributes": {
+            "code": true,
+            "reference": {
+              "kind": "source",
+              "path": "src/agent_context.rs"
+            }
+          }
+        },
+        {
+          "insert": ", the box's release moment prints "
+        },
+        {
+          "insert": "- M:SS boxed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "<marks>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", plus any label. The line uses press time "
+        },
+        {
+          "insert": "t0",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and omits coordinates."
+        }
+      ],
+      "children": []
+    },
+    "l-pipe-5c": {
+      "id": "l-pipe-5c",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "With app state on, a stored place whose source is "
+        },
+        {
+          "insert": "accessibility",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " or "
+        },
+        {
+          "insert": "conflict",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " adds "
+        },
+        {
+          "insert": "<place for=\"box\" … />",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " under "
+        },
+        {
+          "insert": "<places>",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in that same moment."
+        }
+      ],
+      "children": []
+    }
+  }
+}

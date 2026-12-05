@@ -492,7 +492,11 @@ pub fn build_movie_bundle(
 ) -> Result<(PathBuf, ScrawlBundle, String)> {
     let started_at = Instant::now();
     let wav = bundle_dir.join("audio.wav");
-    let mut mark_times: Vec<u64> = crate::sketch::marks_of(&capture.strokes)
+    let marks = crate::sketch::marks_of(&capture.strokes);
+    // A box's keyframe is its release frame exactly, which the direct decode below can miss in a
+    // batch, so a capture with a box decodes candidates and then its keyframes at their times.
+    let boxed = marks.iter().any(|m| m.shape == crate::model::Shape::Box);
+    let mut mark_times: Vec<u64> = marks
         .into_iter()
         .map(|m| m.t1)
         .chain(capture.flags.iter().copied())
@@ -518,7 +522,7 @@ pub fn build_movie_bundle(
             let budget = crate::model::keyframe_budget(probe.duration_ms);
             // With a mark for every slot, only the frames under the marks are needed, unless
             // marks on one screen share a keyframe and leave slots for other moments.
-            if mark_times.len() >= budget {
+            if mark_times.len() >= budget && !boxed {
                 let direct =
                     helper::frames(movie_ref, FrameTimes::At(&mark_times), PHONE_FRAME_EDGE);
                 let decode_ms = t0.elapsed().as_millis() as u64;
@@ -1034,6 +1038,7 @@ pub fn import(
                 on: None,
                 pin: None,
                 laser: false,
+                boxed: false,
                 pts,
                 place: None,
             })

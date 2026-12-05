@@ -26,6 +26,10 @@
         "cur-links-p",
         "cur-video",
         "cur-agent",
+        "cur-box-p",
+        "cur-box-1",
+        "cur-box-2",
+        "cur-box-3",
         "eval-p",
         "map-h",
         "map-p",
@@ -544,7 +548,7 @@
       "props": {},
       "text": [
         {
-          "insert": "The code asks about four experiments, and the feature map lists one more flag with an experiment status. All five are off by default. The rows follow the order of the feature map."
+          "insert": "The code asks about five experiments, and the feature map lists one more flag with an experiment status. All six are off by default. The rows follow the order of the feature map."
         }
       ],
       "children": []
@@ -561,6 +565,27 @@
           "Documented in"
         ],
         "rows": [
+          [
+            [
+              {
+                "insert": "box-mark",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "macOS",
+            "A draw-key left drag draws a box mark in place of ink, in a Mac screen recording",
+            [
+              {
+                "insert": "\"experiments\"",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "Capture, Capture Bundle and Paste, Keyframes and Images"
+          ],
           [
             [
               {
@@ -684,8 +709,7 @@
             ],
             [
               {
-                "insert": "Top-level ",
-                "attributes": {}
+                "insert": "Top-level "
               },
               {
                 "insert": "\"videoExport\"",
@@ -705,6 +729,30 @@
       "type": "paragraph",
       "props": {},
       "text": [
+        {
+          "insert": "Capture",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "Keyframes and Images",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/30-keyframes-and-images"
+            }
+          }
+        },
+        {
+          "insert": ", "
+        },
         {
           "insert": "Transcription",
           "attributes": {
@@ -763,7 +811,7 @@
           }
         },
         {
-          "insert": " hold the behavior of each flag. Two flag names do not work like the other four experiments."
+          "insert": " hold the behavior of each flag. Two flag names do not work like the other five experiments."
         }
       ],
       "children": []
@@ -894,6 +942,104 @@
         },
         {
           "insert": " still turns app state on for one run."
+        }
+      ],
+      "children": []
+    },
+    "cur-box-p": {
+      "id": "cur-box-p",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is the constant "
+        },
+        {
+          "insert": "handoff::BOX_MARK",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Its feature map entry has the id "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the status "
+        },
+        {
+          "insert": "experiment:box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ". Three limits apply to it that the other experiments do not have."
+        }
+      ],
+      "children": []
+    },
+    "cur-box-1": {
+      "id": "cur-box-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "SharedCaptureTelemetry::reset_for_session",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " reads it once when a recording starts. A change during a recording counts from the next recording."
+        }
+      ],
+      "children": []
+    },
+    "cur-box-2": {
+      "id": "cur-box-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "It acts only in a Mac screen recording, never in the iPhone mirror."
+        }
+      ],
+      "children": []
+    },
+    "cur-box-3": {
+      "id": "cur-box-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "It works only with "
+        },
+        {
+          "insert": "blockDrawClicks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on, because only a press the key tap keeps can become a box."
         }
       ],
       "children": []

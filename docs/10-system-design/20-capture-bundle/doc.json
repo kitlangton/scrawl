@@ -50,6 +50,13 @@
         "dig-lead",
         "dig-table",
         "dig-b1",
+        "h-box",
+        "box-lead",
+        "box-table",
+        "box-json",
+        "box-paste-lead",
+        "box-xml",
+        "box-probe",
         "h-manifest",
         "man-lead",
         "ss-bundle",
@@ -2104,6 +2111,404 @@
       ],
       "children": []
     },
+    "h-box": {
+      "id": "h-box",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Box Mark"
+        }
+      ],
+      "children": []
+    },
+    "box-lead": {
+      "id": "box-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "With the experiment "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on, a draw-key drag can leave a box, as "
+        },
+        {
+          "insert": "Capture",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture"
+            }
+          }
+        },
+        {
+          "insert": " says. "
+        },
+        {
+          "insert": "Drawing a Box",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/10-drawing-a-box"
+            }
+          }
+        },
+        {
+          "insert": " covers the full gesture, preview, and bundle pipeline. The bundle keeps each box as one stroke and one mark of its own. Each row is one place a box shows:"
+        }
+      ],
+      "children": []
+    },
+    "box-table": {
+      "id": "box-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Where",
+          "What a box writes",
+          "Code"
+        ],
+        "rows": [
+          [
+            [
+              {
+                "insert": "Stroke in "
+              },
+              {
+                "insert": "scrawl.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "\"boxed\": true",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", left out when false, so old bundles load unchanged. "
+              },
+              {
+                "insert": "pts",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " holds the two corners: the press at "
+              },
+              {
+                "insert": "dt",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " 0 and the release at "
+              },
+              {
+                "insert": "t1 - t0",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ],
+            [
+              {
+                "insert": "model::Stroke",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Mark in "
+              },
+              {
+                "insert": "scrawl.json",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "\"shape\": \"box\"",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", with "
+              },
+              {
+                "insert": "boxNorm",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " its exact rectangle. A box never merges with other strokes, and no classifier sees it."
+              }
+            ],
+            [
+              {
+                "insert": "sketch::marks_of",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Mark "
+              },
+              {
+                "insert": "description",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            [
+              {
+                "insert": "boxed region x 0.12–0.58, y 0.20–0.71",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", plus "
+              },
+              {
+                "insert": " over …",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " when the stroke probe names what it holds."
+              }
+            ],
+            [
+              {
+                "insert": "sketch::describe_mark",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "insert": "Mark line in "
+              },
+              {
+                "insert": "summary.md",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " and the paste"
+              }
+            ],
+            [
+              {
+                "insert": "- 0:14 boxed",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", plus what the box holds when the stroke probe names it. No coordinates."
+              }
+            ],
+            [
+              {
+                "insert": "agent_context::mark_text",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Place line",
+            [
+              {
+                "insert": "for=\"box\"",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", in the moment of the box's keyframe. Capture stores a place only with app state and "
+              },
+              {
+                "insert": "place",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " on. The paste writes it with app state on, for a stored source other than "
+              },
+              {
+                "insert": "none",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": "."
+              }
+            ],
+            [
+              {
+                "insert": "paste_xml::place_tags",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "box-json": {
+      "id": "box-json",
+      "type": "code",
+      "props": {
+        "language": "json"
+      },
+      "text": [
+        {
+          "insert": "{\n  \"id\": \"m3\",\n  \"strokes\": [4],\n  \"t0\": 14200,\n  \"t1\": 15100,\n  \"boxNorm\": [0.12, 0.20, 0.58, 0.71],\n  \"shape\": \"box\",\n  \"on\": \"group “Sidebar”\",\n  \"description\": \"boxed region x 0.12–0.58, y 0.20–0.71 over group “Sidebar”\",\n  \"frame\": \"frames/frame-03.png\"\n}"
+        }
+      ],
+      "children": []
+    },
+    "box-paste-lead": {
+      "id": "box-paste-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "In a moment, the mark line says "
+        },
+        {
+          "insert": "boxed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and the name of what the box holds:"
+        }
+      ],
+      "children": []
+    },
+    "box-xml": {
+      "id": "box-xml",
+      "type": "code",
+      "props": {
+        "language": "xml"
+      },
+      "text": [
+        {
+          "insert": "<marks>\n    - 0:14 boxed group “Sidebar”\n</marks>"
+        }
+      ],
+      "children": []
+    },
+    "box-probe": {
+      "id": "box-probe",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The stroke probe runs only with app state ("
+        },
+        {
+          "insert": "appState",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") on and the Accessibility grant, and never for the iPhone mirror ("
+        },
+        {
+          "insert": "probing",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " in "
+        },
+        {
+          "insert": "src/capture.rs",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). It looks at the middle of the box, never above it, even for a flat box ("
+        },
+        {
+          "insert": "ax::stroke_probe_point",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). With "
+        },
+        {
+          "insert": "place",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on too, it can also try up to two inner points, each halfway from the middle to a corner. When the probe names nothing, the line reads "
+        },
+        {
+          "insert": "boxed",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " alone."
+        }
+      ],
+      "children": []
+    },
     "h-manifest": {
       "id": "h-manifest",
       "type": "heading",
@@ -2496,6 +2901,12 @@
             "description": "`true` for a laser trail."
           },
           {
+            "name": "boxed",
+            "type": "bool",
+            "required": false,
+            "description": "`true` for a box mark (the `box-mark` experiment). Left out when false. `pts` then holds the two corners."
+          },
+          {
             "name": "pts",
             "type": "Vec<i32>",
             "description": "Flat triples `[x, y, dt_ms, …]`. `x` and `y` run from 0 to 10000 of the target, and `dt_ms` counts from `t0`."
@@ -2544,7 +2955,7 @@
           {
             "name": "shape",
             "type": "Shape",
-            "description": "One of `circle`, `underline`, `line`, `arrow`, `tap`, `pin`, `mark` or `flag`."
+            "description": "One of `circle`, `underline`, `line`, `arrow`, `tap`, `pin`, `mark`, `box` or `flag`."
           },
           {
             "name": "from",

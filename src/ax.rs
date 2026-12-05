@@ -933,7 +933,8 @@ fn probe_points(
 }
 
 /// Where to look for what a stroke marks: the middle of its box, or just above a flat stroke
-/// (an underline sits under the thing it marks). Global top-left points.
+/// (an underline sits under the thing it marks). A box mark always looks at its middle, as it
+/// holds what it marks however flat it is. Global top-left points.
 pub fn stroke_probe_point(
     stroke: &crate::model::Stroke,
     frame: crate::model::TargetFrame,
@@ -949,7 +950,7 @@ pub fn stroke_probe_point(
     );
     let cx = frame.x + f64::from(x0 + x1) / 2.0 * frame.width;
     let top = frame.y + f64::from(y0) * frame.height;
-    if h < 24.0 && w > 3.0 * h {
+    if !stroke.boxed && h < 24.0 && w > 3.0 * h {
         Some((cx, top - 8.0))
     } else {
         Some((cx, top + h / 2.0))
@@ -974,7 +975,7 @@ pub fn stroke_probe_points(
             f64::from(x1 - x0) * frame.width,
             f64::from(y1 - y0) * frame.height,
         );
-        h < 24.0 && w > 3.0 * h
+        !stroke.boxed && h < 24.0 && w > 3.0 * h
     };
     let (cx, cy) = first;
     let mut out = vec![first];
@@ -1241,6 +1242,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             place: None,
             pts: vec![0, 0, 0],
         }];
@@ -1310,6 +1312,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             place: None,
             pts: vec![0, 0, 0],
         };
@@ -1370,6 +1373,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             place: None,
             pts: vec![1000, 5000, 0, 3000, 5050, 5],
         };
@@ -1380,13 +1384,26 @@ mod tests {
         );
         let circle = Stroke {
             pts: vec![1000, 1000, 0, 3000, 3000, 5],
-            ..flat
+            ..flat.clone()
         };
         let (x, y) = stroke_probe_point(&circle, frame).unwrap();
         assert!(
             (x - 300.0).abs() < 0.5 && (y - 250.0).abs() < 0.5,
             "{x} {y}"
         );
+        // A box as flat as the underline holds what it marks: every probe is inside it.
+        let boxed = Stroke {
+            boxed: true,
+            ..flat
+        };
+        let points = stroke_probe_points(&boxed, frame);
+        assert_eq!(points.len(), 3);
+        for (x, y) in points {
+            assert!(
+                (200.0..=400.0).contains(&x) && (550.0..=555.0).contains(&y),
+                "{x} {y}"
+            );
+        }
     }
 
     #[test]
@@ -2039,6 +2056,7 @@ mod tests {
             on: None,
             pin,
             laser: false,
+            boxed: false,
             place: None,
             pts: vec![0, 0, 0],
         };
@@ -2285,6 +2303,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             place: None,
             pts: ring
                 .iter()

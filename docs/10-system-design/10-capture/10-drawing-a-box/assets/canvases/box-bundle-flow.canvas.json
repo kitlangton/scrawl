@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "id": "box-bundle-flow",
+  "title": "Box Stroke to Bundle Pipeline",
+  "family": "flow",
+  "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "size": {
+    "width": 1280,
+    "height": 720
+  },
+  "objects": [
+    {
+      "id": "stroke",
+      "type": "rectangle",
+      "text": "Boxed Stroke",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 40,
+        "y": 80,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "sketch",
+      "type": "rectangle",
+      "text": "Sketch Mark",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 320,
+        "y": 80,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "keyframe",
+      "type": "rectangle",
+      "text": "Box Keyframe",
+      "color": "orange",
+      "parentId": null,
+      "geometry": {
+        "x": 600,
+        "y": 80,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "render",
+      "type": "rectangle",
+      "text": "Keyframe Render",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 1308,
+        "y": 80,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "autocrop",
+      "type": "rectangle",
+      "text": "Screen Auto-Crop Plan",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 968,
+        "y": 80,
+        "width": 220,
+        "height": 76
+      }
+    },
+    {
+      "id": "export",
+      "type": "rectangle",
+      "text": "Video Ink Export",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 40,
+        "y": 280,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "paste",
+      "type": "rectangle",
+      "text": "Paste XML",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 600,
+        "y": 280,
+        "width": 200,
+        "height": 76
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "f1",
+      "from": {
+        "objectId": "stroke",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "sketch",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f2",
+      "from": {
+        "objectId": "sketch",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "keyframe",
+        "anchor": "left"
+      },
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f3",
+      "from": {
+        "objectId": "keyframe",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "autocrop",
+        "anchor": "left"
+      },
+      "label": "when enabled",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f4",
+      "from": {
+        "objectId": "autocrop",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "render",
+        "anchor": "left"
+      },
+      "label": "",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f5",
+      "from": {
+        "objectId": "stroke",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "export",
+        "anchor": "top"
+      },
+      "label": "export with Ink on",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f6",
+      "from": {
+        "objectId": "keyframe",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "paste",
+        "anchor": "top"
+      },
+      "label": "owns box moment",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f3b",
+      "from": {
+        "objectId": "keyframe",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "render",
+        "anchor": "top"
+      },
+      "label": "no crop",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "f7",
+      "from": {
+        "objectId": "stroke",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "paste",
+        "anchor": "left"
+      },
+      "label": "optional place",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    }
+  ],
+  "annotations": []
+}

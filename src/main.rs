@@ -1519,6 +1519,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
         on: Some("Band header".into()),
         pin: None,
         laser: false,
+        boxed: false,
         pts: circle_pts,
         place: None,
     };
@@ -1539,6 +1540,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
         on: Some("Used 12 tools".into()),
         pin: None,
         laser: false,
+        boxed: false,
         pts: shaft_pts,
         place: None,
     };
@@ -1550,6 +1552,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
         on: Some("Used 12 tools".into()),
         pin: None,
         laser: false,
+        boxed: false,
         pts: vec![
             (0.41 * SCALE as f32) as i32,
             (0.35 * SCALE as f32) as i32,
@@ -1573,6 +1576,7 @@ pub fn generate_demo_bundle(out: Option<PathBuf>) -> Result<(PathBuf, ScrawlBund
         on: Some("Send button".into()),
         pin: Some(1),
         laser: false,
+        boxed: false,
         pts: vec![
             (0.88 * SCALE as f32) as i32,
             (0.88 * SCALE as f32) as i32,

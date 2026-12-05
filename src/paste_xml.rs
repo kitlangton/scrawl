@@ -166,8 +166,8 @@ fn moments(bundle: &ScrawlBundle, agent_context: bool) -> String {
     }
     let mut places: Vec<Vec<String>> = vec![Vec::new(); frames.len()];
     if agent_context {
-        for (t, tag) in place_tags(bundle) {
-            let i = frames.iter().rposition(|k| k.t <= t).unwrap_or(0);
+        for (t, frame, tag) in place_tags(bundle) {
+            let i = frame.unwrap_or_else(|| frames.iter().rposition(|k| k.t <= t).unwrap_or(0));
             places[i].push(tag);
         }
     }
@@ -368,33 +368,53 @@ fn event_lines(bundle: &ScrawlBundle, agent_context: bool) -> Vec<(u64, String)>
 }
 
 /// Each click's, pin's and mark's place that names something (the `place` experiment), as
-/// `(t, <place … />)` in time order. A place with source `none` stays in `scrawl.json` only.
-fn place_tags(bundle: &ScrawlBundle) -> Vec<(u64, String)> {
+/// `(t, keyframe, <place … />)` in time order. `keyframe` is the index in `bundle.keyframes` of
+/// the frame a box owns, so its place sits in that moment beside its boxed line. A place with
+/// source `none` stays in `scrawl.json` only.
+fn place_tags(bundle: &ScrawlBundle) -> Vec<(u64, Option<usize>, String)> {
     let clicks = bundle.events.iter().filter_map(|event| match event {
         InteractionEvent::Click {
             t,
             place: Some(place),
             ..
-        } => Some(("click".to_owned(), *t, place)),
+        } => Some(("click".to_owned(), *t, None, place)),
         _ => None,
     });
     let strokes = bundle
         .strokes
         .iter()
-        .filter(|s| !s.laser)
-        .filter_map(|stroke| {
-            let of = stroke
-                .pin
-                .map_or_else(|| "mark".to_owned(), |n| format!("pin {n}"));
-            stroke.place.as_ref().map(|place| (of, stroke.t0, place))
+        .enumerate()
+        .filter(|(_, s)| !s.laser)
+        .filter_map(|(index, stroke)| {
+            let of = match stroke.pin {
+                Some(n) => format!("pin {n}"),
+                None if stroke.boxed => "box".to_owned(),
+                None => "mark".to_owned(),
+            };
+            let frame = stroke.boxed.then(|| box_keyframe(bundle, index)).flatten();
+            stroke
+                .place
+                .as_ref()
+                .map(|place| (of, stroke.t0, frame, place))
         });
-    let mut tags: Vec<(u64, String)> = clicks
+    let mut tags: Vec<(u64, Option<usize>, String)> = clicks
         .chain(strokes)
-        .filter(|(_, _, place)| place.source != PlaceSource::None)
-        .map(|(of, t, place)| (t, place_tag(&of, t, place)))
+        .filter(|(_, _, _, place)| place.source != PlaceSource::None)
+        .map(|(of, t, frame, place)| (t, frame, place_tag(&of, t, place)))
         .collect();
-    tags.sort_by_key(|(t, _)| *t);
+    tags.sort_by_key(|(t, _, _)| *t);
     tags
+}
+
+/// The index of the keyframe that the box mark of stroke `index` owns.
+fn box_keyframe(bundle: &ScrawlBundle, index: usize) -> Option<usize> {
+    let file = bundle
+        .marks
+        .iter()
+        .find(|m| m.shape == Shape::Box && m.strokes.contains(&index))?
+        .frame
+        .as_ref()?;
+    bundle.keyframes.iter().position(|k| &k.file == file)
 }
 
 /// `<place for="click" t="0:04" source="accessibility" id="opt:a" block="block:intro" … />`.
@@ -448,7 +468,7 @@ fn without_moments(bundle: &ScrawlBundle, agent_context: bool) -> String {
     };
     if !places.is_empty() {
         out.push_str("    <places>\n");
-        for (_, tag) in places {
+        for (_, _, tag) in places {
             let _ = writeln!(out, "        {tag}");
         }
         out.push_str("    </places>\n");
@@ -572,6 +592,77 @@ mod tests {
         assert!(!out.contains("x 0.36"), "{out}");
     }
 
+    /// A box reads as `boxed` and what it holds, with no coordinates, and its place line is for
+    /// the box, so an agent can pair the two.
+    #[test]
+    fn a_box_reads_as_a_boxed_line_and_its_place_is_for_the_box() {
+        // Ink at 0:03 has a keyframe at 0:03; the box pressed at 0:04 owns the one at 0:06.
+        let ink = mark("m0", "mark", 3000, [0.1, 0.1, 0.2, 0.2], None);
+        let mut boxed = mark("m1", "box", 4000, [0.55, 0.45, 0.98, 0.85], None);
+        boxed["on"] = "group “Sidebar”".into();
+        boxed["strokes"] = serde_json::json!([1]);
+        boxed["frame"] = "frames/frame-02.png".into();
+        let frames = serde_json::json!([{
+            "index": 1, "t": 3200, "reason": "mark", "file": "frames/frame-01.png",
+            "event": "marked region", "markId": "m0"
+        }, {
+            "index": 2, "t": 6000, "reason": "mark", "file": "frames/frame-02.png",
+            "event": "boxed region x 0.55–0.98, y 0.45–0.85 over group “Sidebar”", "markId": "m1"
+        }, {
+            "index": 3, "t": 6000, "reason": "click", "file": "frames/frame-03.png",
+            "event": "clicked"
+        }]);
+        let mut b = bundle(serde_json::json!([ink, boxed]), frames);
+        let ink_stroke = Stroke {
+            t0: 3000,
+            t1: 3100,
+            fw: 1000,
+            fh: 1000,
+            on: None,
+            pin: None,
+            laser: false,
+            boxed: false,
+            place: None,
+            pts: vec![1000, 1000, 0, 2000, 2000, 100],
+        };
+        b.strokes = vec![
+            ink_stroke,
+            Stroke {
+                t0: 4000,
+                t1: 5900,
+                fw: 1000,
+                fh: 1000,
+                on: Some("group “Sidebar”".into()),
+                pin: None,
+                laser: false,
+                boxed: true,
+                place: Some(Place {
+                    block: Some("block:side".into()),
+                    id: Some("block:side".into()),
+                    source: PlaceSource::Accessibility,
+                    ..Place::default()
+                }),
+                pts: vec![9_800, 8_500, 0, 5_500, 4_500, 100],
+            },
+        ];
+        let out = summary_xml(&b, std::path::Path::new("/b.scrawl"), true);
+        // Moment 3 has the same time as the box's own moment 2; the place stays beside the box.
+        let moment = out
+            .split("<moment n=\"2\"")
+            .nth(1)
+            .and_then(|m| m.split("<moment n=\"3\"").next())
+            .expect("moment 2");
+        assert!(
+            moment.contains("            <marks>\n                - 0:04 boxed group “Sidebar”\n"),
+            "{out}"
+        );
+        assert!(
+            moment.contains("<place for=\"box\" t=\"0:04\" source=\"accessibility\" id=\"block:side\" block=\"block:side\" />"),
+            "{out}"
+        );
+        assert!(!out.contains("0.55") && !out.contains("0.98"), "{out}");
+    }
+
     #[test]
     fn places_are_typed_fields_in_scrawl_json_and_the_paste() {
         let mut b = bundle(
@@ -607,6 +698,7 @@ mod tests {
             on: None,
             pin,
             laser: false,
+            boxed: false,
             place,
             pts: vec![5000, 5000, 0],
         };

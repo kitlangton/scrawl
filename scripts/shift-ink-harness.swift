@@ -28,6 +28,12 @@
 //                only the plain click (Annotator keeps a draw-press from the app)
 //   chord-drag   hold ⌘⇧ (⌥ with ⇧ when ⌘ draws), let ⌘ go, ⇧-drag: nothing drawn, and the
 //                window gets the press (⇧ left over from a chord neither draws nor is kept)
+//   box          hold ⇧, move to a corner, press, drag a box, let go: 1 box and no ink with the
+//                box-mark experiment on, else 1 stroke
+//
+// With `"experiments": {"box-mark": true}` (and blockDrawClicks on) in Dev's config, a ⇧-drag
+// the key tap keeps is a box, so `drag`, `all` and `blocked` want a box in place of that ink.
+// Boxes are counted apart from ink (strokes with `"boxed": true`).
 //
 // Every scenario also counts the left presses the harness window receives: with ⇧ held
 // (draw presses) and without, and any drag or release that arrives without its press (a kept
@@ -35,7 +41,8 @@
 // counts differ by design.
 //
 // --screenshot <png> saves the main display (screencapture) 0.4 s after the last ⇧-click, to
-// show the live overlay's pins.
+// show the live overlay's pins. In `box` it saves the outline mid-drag to <png>, and the kept
+// box just after the release to <png> with `-after` before its extension.
 //
 // The terminal that runs it needs Accessibility (to post events). Annotator Dev must be running.
 
@@ -52,14 +59,17 @@ func stop(_ code: Int32, _ message: String) -> Never {
   exit(code)
 }
 
-/// What a scenario must leave: ink strokes and pin numbers.
+/// What a scenario must leave with box-mark off: ink strokes and pin numbers.
 let wanted: [String: (ink: Int, pins: [Int])] = [
   "all": (2, [1]), "move": (1, []), "drag": (1, []), "click": (0, [1]),
   "move-then-pin": (1, [1]), "pins": (0, [1, 2, 3]), "held-pins": (2, [1, 2, 3]),
   "button-first": (1, []),
   "late-shift": (0, []),
   "blocked": (1, [1]), "chord-drag": (0, []),
+  "box": (1, []),
 ]
+/// With box-mark on, the scenarios whose kept ⇧-drag becomes a box: that ink is a box instead.
+let boxedDrags: Set<String> = ["all", "drag", "blocked", "box"]
 /// The left presses the harness window must receive: (with ⇧ held, without).
 let wantedPresses: [String: (draw: Int, plain: Int)] = [
   "button-first": (0, 1), "late-shift": (0, 1), "blocked": (0, 1), "chord-drag": (1, 0),
@@ -76,7 +86,7 @@ while let arg = args.next() {
   default: stop(2, usage)
   }
 }
-guard let want = wanted[scenario] else { stop(2, usage) }
+guard let baseWant = wanted[scenario] else { stop(2, usage) }
 let wantPresses = wantedPresses[scenario] ?? (0, 0)
 
 let home = FileManager.default.homeDirectoryForCurrentUser
@@ -132,13 +142,21 @@ let drawModifiers: [String: (key: CGKeyCode, flag: CGEventFlags, log: String)] =
   "shift": (56, .maskShift, "shift"), "option": (58, .maskAlternate, "alt"),
   "control": (59, .maskControl, "ctrl"), "command": (55, .maskCommand, "cmd"),
 ]
-let configured: String? = {
+let devConfig: [String: Any] = {
   let config = home.appendingPathComponent(".config/scrawl-dev/config.json")
   guard let data = try? Data(contentsOf: config),
     let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-  else { return nil }
-  return (root["shortcuts"] as? [String: Any])?["draw"] as? String
+  else { return [:] }
+  return root
 }()
+let configured = (devConfig["shortcuts"] as? [String: Any])?["draw"] as? String
+/// A kept ⇧-drag is a box: the box-mark experiment is on, and blockDrawClicks too (only a press
+/// the key tap keeps can become a box).
+let boxMark = ((devConfig["experiments"] as? [String: Any])?["box-mark"] as? Bool ?? false)
+  && (devConfig["blockDrawClicks"] as? Bool ?? true)
+let want: (ink: Int, pins: [Int], boxes: Int) =
+  boxMark && boxedDrags.contains(scenario)
+  ? (baseWant.ink - 1, baseWant.pins, 1) : (baseWant.ink, baseWant.pins, 0)
 guard let draw = drawModifiers[configured ?? "shift"] else {
   stop(2, "unknown draw modifier \(configured ?? "") in Annotator Dev's config")
 }
@@ -198,12 +216,16 @@ func click(_ at: CGPoint) {
   Thread.sleep(forTimeInterval: 0.06)
 }
 
-func capture() {
+func capture(suffix: String = "") {
   guard let screenshot else { return }
   Thread.sleep(forTimeInterval: 0.4)
+  let url = URL(fileURLWithPath: screenshot)
+  let path = suffix.isEmpty
+    ? screenshot
+    : url.deletingPathExtension().path + suffix + "." + (url.pathExtension.isEmpty ? "png" : url.pathExtension)
   let task = Process()
   task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-  task.arguments = ["-x", "-m", screenshot]
+  task.arguments = ["-x", "-m", path]
   try? task.run()
   task.waitUntilExit()
 }
@@ -357,6 +379,18 @@ func play(_ name: String) {
     mouse(.mouseMoved, point(300, 260))
     Thread.sleep(forTimeInterval: 0.1)
     click(point(300, 260))
+  case "box":
+    // ⇧ held on the way to the first corner leaves a trail the box must drop.
+    mouse(.mouseMoved, point(20, 20))
+    shift(true)
+    glide(.mouseMoved, from: point(20, 20), to: point(60, 60), seconds: 0.25)
+    mouse(.leftMouseDown, point(60, 60))
+    glide(.leftMouseDragged, from: point(60, 60), to: point(260, 220))
+    capture()
+    mouse(.leftMouseUp, point(260, 220))
+    Thread.sleep(forTimeInterval: 0.1)
+    capture(suffix: "-after")
+    shift(false)
   case "chord-drag":
     mouse(.mouseMoved, point(0, 120))
     // A second modifier that is not the draw modifier, so this is a chord whatever draws.
@@ -408,6 +442,7 @@ struct Outcome {
   let bundle: URL
   let ink: Int
   let pins: [Int]
+  let boxes: Int
   let marks: Int
   let presses: (draw: Int, plain: Int, orphans: Int)
   /// The poller saw ⇧ go down more often than this run pressed it. The posted ⇧ lasts only
@@ -459,8 +494,11 @@ func record() -> Outcome {
   else { stop(2, "could not read \(bundle.path)/scrawl.json") }
   let strokes = root["strokes"] as? [[String: Any]] ?? []
   let pins = strokes.compactMap { ($0["pin"] as? NSNumber)?.intValue }
+  let boxes = strokes.filter { ($0["boxed"] as? Bool) == true }.count
+  let boxMarks = (root["marks"] as? [[String: Any]] ?? []).filter { ($0["shape"] as? String) == "box" }
+  if boxes != boxMarks.count { say("box strokes \(boxes) but box marks \(boxMarks.count)") }
   return Outcome(
-    bundle: bundle, ink: strokes.count - pins.count, pins: pins,
+    bundle: bundle, ink: strokes.count - pins.count - boxes, pins: pins, boxes: boxMarks.count,
     marks: (root["marks"] as? [Any])?.count ?? 0, presses: received,
     disturbed: shiftSeen > shiftPresses)
 }
@@ -473,13 +511,14 @@ for attempt in 1...attempts {
     Thread.sleep(forTimeInterval: 2)
     continue
   }
-  let ok = outcome.ink == want.ink && outcome.pins == want.pins
+  let ok = outcome.ink == want.ink && outcome.pins == want.pins && outcome.boxes == want.boxes
     && outcome.presses.draw == wantPresses.draw && outcome.presses.plain == wantPresses.plain
     && outcome.presses.orphans == 0
   print("bundle: \(outcome.bundle.path)")
   print("scenario: \(scenario) (attempt \(attempt))")
   print("ink strokes: \(outcome.ink) (want \(want.ink))")
   print("pins: \(outcome.pins) (want \(want.pins))")
+  print("boxes: \(outcome.boxes) (want \(want.boxes)); box-mark \(boxMark ? "on" : "off")")
   print("marks: \(outcome.marks)")
   print("window presses: \(outcome.presses.draw) draw, \(outcome.presses.plain) plain (want \(wantPresses.draw), \(wantPresses.plain)); drags or releases without their press: \(outcome.presses.orphans) (want 0)")
   if outcome.disturbed && !ok {

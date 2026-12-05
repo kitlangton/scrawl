@@ -633,6 +633,7 @@ mod tests {
             on: Some("group".into()),
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![0, 0, 0],
             place: None,
         }];

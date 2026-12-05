@@ -586,6 +586,15 @@ fn latch_after(latched: bool, draw: u32, held: u32) -> bool {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LatchMark(u64);
 
+/// The pointer as the key tap last saw it on a box press (`at`), and the location the poller
+/// read while the tap kept that press's events (`polled`): while the poller still reads that,
+/// the system has seen no event since, and `at` is where the pointer is (global points).
+#[derive(Clone, Copy, Debug)]
+struct KeptPointer {
+    at: (f64, f64),
+    polled: Option<(f64, f64)>,
+}
+
 /// A draw-press waiting for its release: when, where (global points) and on which frame.
 #[derive(Clone, Copy, Debug)]
 struct PinPress {
@@ -596,6 +605,15 @@ struct PinPress {
     /// The key tap kept this press from the app and ends it (`release_press`). Otherwise the
     /// mouse monitor or the polled buttons saw it and end it (`shift_up`).
     by_tap: bool,
+    /// The press can become a box (the `box-mark` experiment, a press the key tap kept), as
+    /// decided when it went down: a draw key let go during the drag does not change it.
+    box_mark: bool,
+    /// Where the pointer is on the press's drag (global points), as the key tap saw it.
+    at: (f64, f64),
+    /// The drag spans a box, both sides at the pin distance or more (`spans_box`): the press is
+    /// a box, and the ink
+    /// of its hold is gone.
+    boxed: bool,
 }
 
 /// What is under a global point, from one read of the window list (`window_hit_in`).
@@ -1013,6 +1031,17 @@ pub struct SharedCaptureTelemetry {
     shift_press: Mutex<Option<PinPress>>,
     /// `blockDrawClicks` as the recording started (`handoff::block_draw_clicks`).
     block_draw_clicks: AtomicBool,
+    /// The `box-mark` experiment was on as this Mac screen recording started: a draw press the
+    /// key tap keeps can become a box. Never for the iPhone mirror.
+    box_mark: AtomicBool,
+    /// The poller found the left button down at its last poll (`note_left_button`). A box is
+    /// live, with its preview up and the draw key's ink held back, only while it is (`box_live`):
+    /// a box press whose release the key tap missed then shows nothing, and the next press
+    /// forgets it as main forgets a kept pin press.
+    left_down: AtomicBool,
+    /// Where the pointer really is while the key tap keeps a box press's drag and release from
+    /// the system, which then reports the pointer where it last saw it (`true_pointer`).
+    kept_pointer: Mutex<Option<KeptPointer>>,
     /// The chord latch (bit `DRAW_LATCHED`): the draw modifier came down with another one and
     /// doesn't draw until it is let go, so a press then is not a draw-press either. The bits
     /// above count the key tap's modifier events, so a polled sample taken before the tap's
@@ -1109,6 +1138,9 @@ impl SharedCaptureTelemetry {
             agent_context: AtomicBool::new(false),
             shift_press: Mutex::new(None),
             block_draw_clicks: AtomicBool::new(true),
+            box_mark: AtomicBool::new(false),
+            left_down: AtomicBool::new(false),
+            kept_pointer: Mutex::new(None),
             draw_latch: AtomicU64::new(0),
             blocked_press: AtomicBool::new(false),
             tap_events: AtomicU64::new(0),
@@ -1341,6 +1373,7 @@ impl SharedCaptureTelemetry {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clear();
+        self.forget_kept_pointer();
         self.shift_held.store(false, Ordering::Release);
         self.paused.store(false, Ordering::Release);
         self.active_before_pause.store(false, Ordering::Release);
@@ -1349,6 +1382,13 @@ impl SharedCaptureTelemetry {
         self.agent_context.store(agent_context, Ordering::Release);
         self.block_draw_clicks
             .store(crate::handoff::block_draw_clicks(), Ordering::Release);
+        // Read once per recording, and only for a Mac screen recording (not the iPhone mirror).
+        let mac_screen =
+            cfg!(target_os = "macos") && self.capture_mode.load(Ordering::Acquire) != 3;
+        self.box_mark.store(
+            mac_screen && crate::handoff::experiment(crate::handoff::BOX_MARK),
+            Ordering::Release,
+        );
         if agent_context {
             crate::ax::Prober::shared().begin(crate::handoff::experiment(crate::handoff::PLACE));
         }
@@ -1428,6 +1468,7 @@ impl SharedCaptureTelemetry {
 
     /// Ends a press, drag, laser trail or ink stroke in progress, keeping what was drawn.
     fn end_gestures(&self) {
+        self.forget_kept_pointer();
         *self
             .drag_start
             .lock()
@@ -1804,6 +1845,106 @@ impl SharedCaptureTelemetry {
         if press.is_some_and(|press| press.by_tap) {
             *press = None;
         }
+        drop(press);
+        self.forget_kept_pointer();
+    }
+
+    /// A drag of the kept press reached global (`screen_x`, `screen_y`), as the key tap saw it.
+    /// A press that can become a box (`PinPress::box_mark`) follows the pointer, and past the
+    /// pin distance it is a box: the ink of its draw-key hold is dropped, once.
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    pub(crate) fn drag_press(&self, screen_x: f64, screen_y: f64) {
+        let mut guard = self
+            .shift_press
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(press) = guard.as_mut().filter(|p| p.by_tap && p.box_mark) else {
+            return;
+        };
+        if !self.active.load(Ordering::Acquire) {
+            return;
+        }
+        press.at = (screen_x, screen_y);
+        self.keep_pointer(press.at);
+        if !press.boxed && spans_box((press.x, press.y), press.at) {
+            press.boxed = true;
+            // Lock order: `shift_press`, then `live_ink` (as in `track_shift_ink`).
+            *self
+                .live_ink
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        }
+    }
+
+    /// The poller read the left button (`down`), for `box_live`.
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    pub(crate) fn note_left_button(&self, down: bool) {
+        self.left_down.store(down, Ordering::Release);
+    }
+
+    /// The key tap saw the pointer at `at` on a box press whose events it keeps from the system.
+    /// Lock order: last (`shift_press` may be held).
+    fn keep_pointer(&self, at: (f64, f64)) {
+        let mut kept = self
+            .kept_pointer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        match kept.as_mut() {
+            Some(kept) => kept.at = at,
+            None => *kept = Some(KeptPointer { at, polled: None }),
+        }
+    }
+
+    /// Where the pointer is, for the poller that read `polled` (global points). While the key
+    /// tap keeps a box press's drag and release, the system reports the pointer where its last
+    /// event left it, so the poller's reading stays put: the tap's own location stands in until
+    /// the reading moves, when the system has the pointer again. With box-mark off this is
+    /// `polled`.
+    #[cfg_attr(target_os = "windows", allow(dead_code))]
+    pub(crate) fn true_pointer(&self, polled: (f64, f64)) -> (f64, f64) {
+        let mut guard = self
+            .kept_pointer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(kept) = guard.as_mut() else {
+            return polled;
+        };
+        match kept.polled {
+            None => {
+                kept.polled = Some(polled);
+                kept.at
+            }
+            Some(stale) if stale == polled => kept.at,
+            Some(_) => {
+                *guard = None;
+                polled
+            }
+        }
+    }
+
+    /// Forgets the tap's location (`true_pointer`): the gesture is over.
+    fn forget_kept_pointer(&self) {
+        *self
+            .kept_pointer
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+
+    /// Whether a box is being dragged: a kept press that spans a box, with the left button
+    /// down as the poller last saw it.
+    fn box_live(press: Option<PinPress>, left_down: bool) -> bool {
+        left_down && press.is_some_and(|p| p.boxed)
+    }
+
+    /// The box being dragged, as its corner where the press went down and the pointer's corner
+    /// (global points), for the overlay's live outline. `None` once it is let go, the
+    /// recording pauses or finishes, or the press is forgotten.
+    pub fn box_preview(&self) -> Option<[f64; 4]> {
+        self.shift_press
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .filter(|&p| Self::box_live(Some(p), self.left_down.load(Ordering::Acquire)))
+            .map(|p| [p.x, p.y, p.at.0, p.at.1])
     }
 
     /// Whether the left button is down on a kept press, so a drag is kept too.
@@ -1857,12 +1998,22 @@ impl SharedCaptureTelemetry {
         if !by_tap && self.tap_owns_draw_presses() {
             return false;
         }
+        // Under the lock a pause clears presses under (`end_gestures`): a press that can become
+        // a box, judged before a pause and landing after it, starts nothing and goes to the app.
+        // Other presses are kept as on main.
+        let box_mark = by_tap && self.box_mark.load(Ordering::Acquire);
+        if box_mark && !self.active.load(Ordering::Acquire) {
+            return false;
+        }
         *press = Some(PinPress {
             t_ms,
             x: screen_x,
             y: screen_y,
             frame,
             by_tap,
+            box_mark,
+            at: (screen_x, screen_y),
+            boxed: false,
         });
         if by_tap {
             self.kept_at_event
@@ -1920,6 +2071,8 @@ impl SharedCaptureTelemetry {
             x: x0,
             y: y0,
             frame: start_frame,
+            box_mark,
+            boxed,
             ..
         }) = self.take_press(by_tap)
         else {
@@ -1929,9 +2082,23 @@ impl SharedCaptureTelemetry {
             .target_frame
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if !same_target_frame(start_frame, frame)
-            || !is_pin_click((t0, x0, y0), (t_ms, screen_x, screen_y))
-        {
+        if !same_target_frame(start_frame, frame) {
+            return true;
+        }
+        if box_mark {
+            // The tap kept the release too, so the system still reports the pointer as before.
+            self.keep_pointer((screen_x, screen_y));
+        }
+        if box_mark && (boxed || spans_box((x0, y0), (screen_x, screen_y))) {
+            self.commit_box(t0, (x0, y0), t_ms, (screen_x, screen_y));
+            return true;
+        }
+        // A box-mark press that spans no box: a quick one flicked under `FLICK_MAX_PT` is a
+        // click too.
+        let flick = box_mark
+            && t_ms.saturating_sub(t0) <= PIN_MAX_PRESS_MS
+            && ((screen_x - x0).hypot(screen_y - y0) as f32) < FLICK_MAX_PT;
+        if !flick && !is_pin_click((t0, x0, y0), (t_ms, screen_x, screen_y)) {
             return true;
         }
         // ⇧ draws as it's held. A line drawn before the press is kept without the click's
@@ -1959,6 +2126,7 @@ impl SharedCaptureTelemetry {
             on: None,
             pin: Some(number),
             laser: false,
+            boxed: false,
             pts: vec![
                 (nx * SCALE as f32).round() as i32,
                 (ny * SCALE as f32).round() as i32,
@@ -1975,6 +2143,39 @@ impl SharedCaptureTelemetry {
         self.window_log_request.store(true, Ordering::Release);
         let _ = self.ui_sender.try_send(LiveOverlayEvent::RequestSnapshot);
         true
+    }
+
+    /// Keeps a box dragged from global `from` at `t0` to `to` at `t1`: one boxed stroke with its
+    /// two corners, clamped to the target. The ink of its draw-key hold goes, if a drag event
+    /// did not drop it already.
+    fn commit_box(&self, t0: u64, from: (f64, f64), t1: u64, to: (f64, f64)) {
+        *self
+            .live_ink
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        let (x0, y0, fw, fh) = self.normalize_point(from.0, from.1);
+        let (x1, y1, _, _) = self.normalize_point(to.0, to.1);
+        let at = |v: f32| (v * SCALE as f32).round() as i32;
+        self.commit_ink(Stroke {
+            t0,
+            t1,
+            fw,
+            fh,
+            on: None,
+            pin: None,
+            laser: false,
+            boxed: true,
+            pts: vec![
+                at(x0),
+                at(y0),
+                0,
+                at(x1),
+                at(y1),
+                t1.saturating_sub(t0) as i32,
+            ],
+            place: None,
+        });
+        self.window_log_request.store(true, Ordering::Release);
     }
 
     /// Keeps finished ink as a stroke, and with app state on looks up what it was drawn on.
@@ -2261,6 +2462,18 @@ const PIN_MAX_PRESS_MS: u64 = 1_000;
 /// Ink spanning less than this (points) is a stationary ⇧ tap, not a stroke.
 const MIN_INK_SPAN_PT: f32 = 6.0;
 
+/// Whether a press from `from` to `at` (global points) spans a box: both its sides reach the
+/// pin distance (`CLICK_SLOP_PT`). A thinner drag is no box, so a click flicked sideways stays
+/// a click and a long thin drag stays ink.
+fn spans_box(from: (f64, f64), at: (f64, f64)) -> bool {
+    ((at.0 - from.0).abs() as f32) >= CLICK_SLOP_PT
+        && ((at.1 - from.1).abs() as f32) >= CLICK_SLOP_PT
+}
+
+/// A quick box-mark press that spans no box drops a pin when it moved less than this (points),
+/// twice the pin distance: a click flicked sideways. Past it, a thin drag is ink, as on main.
+const FLICK_MAX_PT: f32 = 2.0 * CLICK_SLOP_PT;
+
 /// Whether a ⇧-press (`t`, global `x`, `y`) let go at `up` is a ⇧-click, which drops a pin.
 fn is_pin_click(down: (u64, f64, f64), up: (u64, f64, f64)) -> bool {
     up.0.saturating_sub(down.0) <= PIN_MAX_PRESS_MS
@@ -2328,6 +2541,19 @@ fn track_shift_ink(
     let inside_target = telemetry.contains_screen_point(x, y);
     if pure_shift && inside_target {
         telemetry.shift_held.store(true, Ordering::Release);
+        // A box is being dragged: its hold's ink was dropped as it became one (`drag_press`),
+        // and none grows until it is let go.
+        if telemetry.box_mark.load(Ordering::Acquire)
+            && SharedCaptureTelemetry::box_live(
+                *telemetry
+                    .shift_press
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+                telemetry.left_down.load(Ordering::Acquire),
+            )
+        {
+            return;
+        }
         let t_ms = telemetry.elapsed_ms();
         let (nx, ny, fw, fh) = telemetry.normalize_point(x, y);
         let sx = (nx * SCALE as f32).round() as i32;
@@ -2347,6 +2573,7 @@ fn track_shift_ink(
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: Vec::new(),
             place: None,
         });
@@ -3089,6 +3316,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: pts.iter().flat_map(|&(x, y, t)| [x, y, t]).collect(),
             place: None,
         };
@@ -3887,6 +4115,183 @@ mod tests {
     /// Holding ⇧ and clicking three places drops three pins, and the lines the poller draws on
     /// the way from one pin to the next stay, each before the pin it ends at. The next hold
     /// carries on the numbering.
+    /// With box-mark on, a kept draw-key drag past the pin distance is one box: the trail ink
+    /// of its hold goes, no ink grows while it is dragged, a draw key let go mid-drag keeps the
+    /// box and clears the cursor dot, the overlay sees its outline until release, and its far
+    /// corner is clamped to the target. A release the key tap missed leaves a press that shows
+    /// nothing once the button is up, and the next press forgets it. A short press is still a
+    /// pin, and with box-mark off or from the polled buttons a drag makes no box.
+    #[test]
+    fn a_kept_draw_key_drag_with_box_mark_on_becomes_one_box() {
+        let telemetry = session(1000.0, 1000.0);
+        let draw = telemetry.draw_mask();
+        telemetry.box_mark.store(true, Ordering::Release);
+        let ink_points = || {
+            telemetry
+                .live_ink
+                .lock()
+                .unwrap()
+                .as_ref()
+                .map(|s| s.pts.len() / 3)
+        };
+        // The draw key held, moving to the first corner: a trail of ink.
+        for x in [100.0, 150.0, 200.0] {
+            track_shift_ink(&telemetry, (x, x), true, true);
+        }
+        assert!(telemetry.block_press(200.0, 200.0, draw, || false));
+        telemetry.note_left_button(true);
+        // Within the pin distance it is no box yet.
+        telemetry.drag_press(205.0, 203.0);
+        assert_eq!(telemetry.box_preview(), None);
+        // Past it: a box, and the trail is gone; no ink grows while it is dragged.
+        telemetry.drag_press(400.0, 350.0);
+        assert_eq!(telemetry.box_preview(), Some([200.0, 200.0, 400.0, 350.0]));
+        assert_eq!(ink_points(), None);
+        track_shift_ink(&telemetry, (400.0, 350.0), true, true);
+        assert_eq!(ink_points(), None);
+        // The draw key let go mid-drag: still a box, no ink is kept, and the dot goes.
+        track_shift_ink(&telemetry, (450.0, 380.0), false, true);
+        assert!(!telemetry.shift_held.load(Ordering::Acquire));
+        telemetry.drag_press(1200.0, 600.0);
+        assert!(telemetry.release_press(1200.0, 600.0));
+        telemetry.note_left_button(false);
+        assert_eq!(telemetry.box_preview(), None);
+
+        // A box whose release the key tap missed: once the button is up its outline goes and
+        // the draw key inks again; the next press forgets it.
+        assert!(telemetry.block_press(300.0, 700.0, draw, || false));
+        telemetry.note_left_button(true);
+        telemetry.drag_press(500.0, 800.0);
+        assert!(telemetry.box_preview().is_some());
+        telemetry.note_left_button(false);
+        assert_eq!(telemetry.box_preview(), None);
+        track_shift_ink(&telemetry, (500.0, 800.0), true, false);
+        track_shift_ink(&telemetry, (540.0, 800.0), true, true);
+        track_shift_ink(&telemetry, (540.0, 800.0), false, true);
+
+        // A short press is a pin, and it forgets the missed box.
+        assert!(telemetry.block_press(700.0, 700.0, draw, || false));
+        telemetry.note_left_button(true);
+        telemetry.drag_press(704.0, 702.0);
+        assert!(telemetry.release_press(704.0, 702.0));
+        telemetry.note_left_button(false);
+        // From the polled buttons, or with box-mark off, a drag is no box.
+        telemetry.tap_presses_off(|| {});
+        telemetry.shift_down(telemetry.elapsed_ms(), 300.0, 300.0);
+        assert!(telemetry.shift_up(telemetry.elapsed_ms() + 50, 600.0, 600.0));
+        assert!(telemetry.tap_presses_on(|| true));
+        telemetry.box_mark.store(false, Ordering::Release);
+        assert!(telemetry.block_press(300.0, 300.0, draw, || false));
+        telemetry.note_left_button(true);
+        telemetry.drag_press(600.0, 600.0);
+        assert_eq!(telemetry.box_preview(), None);
+        assert!(telemetry.release_press(600.0, 600.0));
+
+        let (_, strokes) = telemetry.finish_session();
+        let kinds: Vec<_> = strokes
+            .iter()
+            .map(|s| (s.boxed, s.pin, s.normalized_points()[0]))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![
+                (true, None, [0.2, 0.2]),
+                (false, None, [0.5, 0.8]),
+                (false, Some(1), [0.7, 0.7]),
+            ]
+        );
+        assert_eq!(strokes[0].normalized_points()[1], [1.0, 0.6]);
+    }
+
+    /// A box needs both its sides at the pin distance: a quick click flicked sideways drops a
+    /// pin, and a long thin drag is no box (the poller's ink, as on main).
+    #[test]
+    fn a_flicked_click_is_a_pin_and_a_thin_drag_is_no_box() {
+        let telemetry = session(1000.0, 1000.0);
+        let draw = telemetry.draw_mask();
+        telemetry.box_mark.store(true, Ordering::Release);
+        // Ford's flick: 14.7 by 2.2 points in 77 ms.
+        assert!(telemetry.block_press(100.0, 100.0, draw, || false));
+        telemetry.note_left_button(true);
+        telemetry.drag_press(114.7, 102.2);
+        assert_eq!(telemetry.box_preview(), None);
+        assert!(telemetry.release_press(114.7, 102.2));
+        // A thin drag 200 points long.
+        assert!(telemetry.block_press(300.0, 300.0, draw, || false));
+        telemetry.drag_press(500.0, 305.0);
+        assert_eq!(telemetry.box_preview(), None);
+        assert!(telemetry.release_press(500.0, 305.0));
+        telemetry.note_left_button(false);
+
+        let (_, strokes) = telemetry.finish_session();
+        let kinds: Vec<_> = strokes
+            .iter()
+            .map(|s| (s.boxed, s.pin, s.normalized_points()[0]))
+            .collect();
+        assert_eq!(kinds, vec![(false, Some(1), [0.1, 0.1])]);
+    }
+
+    /// The key tap keeps a box press's drag and release from the system, which goes on
+    /// reporting the pointer where its last event left it. Until that reading moves, the
+    /// poller's pointer is where the tap saw it, so ink after a box in the same draw-key hold
+    /// starts where the box was let go, never at the stale point. With no move after the
+    /// release, the box is alone.
+    #[test]
+    fn ink_after_a_box_in_one_hold_starts_where_the_box_was_let_go() {
+        let telemetry = session(1000.0, 1000.0);
+        let draw = telemetry.draw_mask();
+        telemetry.box_mark.store(true, Ordering::Release);
+        // The system's last event before the press: the stale reading for the whole box.
+        let stale = (195.0, 198.0);
+        let poll = |polled: (f64, f64), held: bool, prev: bool| {
+            let at = telemetry.true_pointer(polled);
+            track_shift_ink(&telemetry, at, held, prev);
+            at
+        };
+        assert_eq!(
+            poll(stale, true, false),
+            stale,
+            "no box press: the reading as is"
+        );
+        assert!(telemetry.block_press(200.0, 200.0, draw, || false));
+        telemetry.note_left_button(true);
+        telemetry.drag_press(300.0, 260.0);
+        assert_eq!(
+            poll(stale, true, true),
+            (300.0, 260.0),
+            "the dot follows the drag"
+        );
+        telemetry.drag_press(400.0, 300.0);
+        assert!(telemetry.release_press(400.0, 300.0));
+        telemetry.note_left_button(false);
+        // Still the stale reading: ink waits at the release corner, then the pointer moves.
+        for _ in 0..3 {
+            assert_eq!(poll(stale, true, true), (400.0, 300.0));
+        }
+        assert_eq!(poll((440.0, 300.0), true, true), (440.0, 300.0));
+        poll((480.0, 300.0), true, true);
+        poll((480.0, 300.0), false, true);
+
+        // A box with no move after it, the draw key let go: the box alone.
+        assert!(telemetry.block_press(600.0, 600.0, draw, || false));
+        telemetry.note_left_button(true);
+        telemetry.drag_press(700.0, 700.0);
+        assert!(telemetry.release_press(700.0, 700.0));
+        telemetry.note_left_button(false);
+        poll((480.0, 300.0), true, false);
+        poll((480.0, 300.0), false, true);
+
+        let (_, strokes) = telemetry.finish_session();
+        let kinds: Vec<_> = strokes
+            .iter()
+            .map(|s| (s.boxed, s.normalized_points()[0]))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![(true, [0.2, 0.2]), (false, [0.4, 0.3]), (true, [0.6, 0.6])]
+        );
+    }
+
     #[test]
     fn shift_clicks_in_one_hold_each_drop_a_pin() {
         let telemetry = session(1000.0, 1000.0);

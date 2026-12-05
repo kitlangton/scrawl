@@ -310,8 +310,11 @@ pub fn marks_of(strokes: &[Stroke]) -> Vec<Mark> {
     for (i, stroke) in strokes.iter().enumerate().filter(|(_, s)| !s.laser) {
         if let Some(group) = groups.last_mut() {
             let prev = &strokes[*group.last().unwrap()];
+            // A pin and a box each stay a mark of their own.
             if prev.pin.is_none()
                 && stroke.pin.is_none()
+                && !prev.boxed
+                && !stroke.boxed
                 && stroke.t0.saturating_sub(prev.t1) <= MARK_GAP_MS
                 && group.len() < MAX_MARK_STROKES
             {
@@ -356,6 +359,10 @@ pub fn marks_of(strokes: &[Stroke]) -> Vec<Mark> {
                     .unwrap_or([0.0; 2]);
                 mark.box_norm = [x, y, x, y];
                 mark.shape = Shape::Pin;
+            } else if first.boxed {
+                // The box's own corners: no classifier, and no merge (above), so `box_norm` is
+                // exactly the dragged rectangle.
+                mark.shape = Shape::Box;
             } else {
                 let mut sized: Vec<_> = group
                     .iter()
@@ -464,6 +471,7 @@ pub fn describe_mark(mark: &Mark) -> String {
         Shape::Pin => format!("pin {} at {}", mark.pin.unwrap_or(1), at([x0, y0])),
         Shape::Tap => format!("tapped {}{many}", at([(x0 + x1) / 2.0, (y0 + y1) / 2.0])),
         Shape::Mark => format!("marked region {region}{many}"),
+        Shape::Box => format!("boxed region {region}"),
         Shape::Flag => "flagged this moment".into(),
     };
     if let Some(on) = &mark.on {
@@ -1314,6 +1322,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: points
                 .iter()
                 .flat_map(|p| {
@@ -1481,6 +1490,27 @@ mod tests {
             };
             assert_ne!(marks_of(&[stroke])[0].shape, Shape::Arrow);
         }
+    }
+
+    /// A box drawn between two ink strokes, close enough in time to group with both, stays a
+    /// mark of its own with exactly its dragged rectangle, whichever corner it started from.
+    #[test]
+    fn a_box_is_its_own_mark_with_its_exact_rectangle() {
+        let ink = |t| stroke(&[[0.1, 0.1], [0.15, 0.12], [0.2, 0.1]], t);
+        let boxed = Stroke {
+            boxed: true,
+            ..stroke(&[[0.6, 0.7], [0.2, 0.3]], 300)
+        };
+        let marks = marks_of(&[ink(0), boxed, ink(600)]);
+        assert_eq!(marks.len(), 3);
+        let b = &marks[1];
+        assert_eq!((b.shape, b.strokes.clone()), (Shape::Box, vec![1]));
+        assert_eq!(b.box_norm, [0.2, 0.3, 0.6, 0.7]);
+        assert_eq!(b.description, "boxed region x 0.20–0.60, y 0.30–0.70");
+        assert_eq!(
+            (marks[0].strokes.clone(), marks[2].strokes.clone()),
+            (vec![0], vec![2])
+        );
     }
 
     fn norm(x: i32, y: i32) -> [f32; 2] {

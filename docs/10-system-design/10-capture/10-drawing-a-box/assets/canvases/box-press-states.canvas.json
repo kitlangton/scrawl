@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "id": "box-press-states",
+  "title": "Draw-Key Press States",
+  "family": "state-machine",
+  "mode": "diagram",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "size": {
+    "width": 1280,
+    "height": 720
+  },
+  "objects": [
+    {
+      "id": "ink",
+      "type": "rectangle",
+      "text": "Draw Key Ink",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 40,
+        "y": 100,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "pending",
+      "type": "rectangle",
+      "text": "Pending Press",
+      "color": "orange",
+      "parentId": null,
+      "geometry": {
+        "x": 420,
+        "y": 100,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "live",
+      "type": "rectangle",
+      "text": "Box Latched\n(preview while left down)",
+      "color": "blue",
+      "parentId": null,
+      "geometry": {
+        "x": 1000,
+        "y": 92,
+        "width": 240,
+        "height": 92
+      }
+    },
+    {
+      "id": "committed",
+      "type": "rectangle",
+      "text": "Committed Box",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 1560,
+        "y": 100,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "pin",
+      "type": "rectangle",
+      "text": "Dropped Pin",
+      "color": "green",
+      "parentId": null,
+      "geometry": {
+        "x": 180,
+        "y": 380,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "nomark",
+      "type": "rectangle",
+      "text": "No Pin or Box",
+      "color": "gray",
+      "parentId": null,
+      "geometry": {
+        "x": 460,
+        "y": 380,
+        "width": 200,
+        "height": 76
+      }
+    },
+    {
+      "id": "lost",
+      "type": "rectangle",
+      "text": "Preview Hidden\n(press waits, ink can resume)",
+      "color": "orange",
+      "parentId": null,
+      "geometry": {
+        "x": 1460,
+        "y": 380,
+        "width": 260,
+        "height": 88
+      }
+    },
+    {
+      "id": "abandoned",
+      "type": "rectangle",
+      "text": "Abandoned Press",
+      "color": "red",
+      "parentId": null,
+      "geometry": {
+        "x": 740,
+        "y": 380,
+        "width": 200,
+        "height": 76
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e-down",
+      "from": {
+        "objectId": "ink",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "pending",
+        "anchor": "left"
+      },
+      "label": "down [kept]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-span",
+      "from": {
+        "objectId": "pending",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "live",
+        "anchor": "left"
+      },
+      "label": "drag [box on, both axes ≥ 12 pt]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-commit",
+      "from": {
+        "objectId": "live",
+        "anchor": "right"
+      },
+      "to": {
+        "objectId": "committed",
+        "anchor": "left"
+      },
+      "label": "release [active, target ok]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-pin",
+      "from": {
+        "objectId": "pending",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "pin",
+        "anchor": "top"
+      },
+      "label": "release [click or flick, target ok]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-thin",
+      "from": {
+        "objectId": "pending",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "nomark",
+        "anchor": "top"
+      },
+      "label": "release [neither box nor pin]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-lost",
+      "from": {
+        "objectId": "live",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "lost",
+        "anchor": "top"
+      },
+      "label": "polled left up [release missed]",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "red"
+    },
+    {
+      "id": "e-box-ink",
+      "from": {
+        "objectId": "committed",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "ink",
+        "anchor": "bottom"
+      },
+      "label": "sample ink [draw key alone, in target]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue"
+    },
+    {
+      "id": "e-pin-ink",
+      "from": {
+        "objectId": "pin",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "ink",
+        "anchor": "bottom"
+      },
+      "label": "sample ink [draw key alone]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue"
+    },
+    {
+      "id": "e-nomark-ink",
+      "from": {
+        "objectId": "nomark",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "ink",
+        "anchor": "left"
+      },
+      "label": "sample ink [draw key alone]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "blue"
+    },
+    {
+      "id": "e-direct",
+      "from": {
+        "objectId": "pending",
+        "anchor": "top"
+      },
+      "to": {
+        "objectId": "committed",
+        "anchor": "top"
+      },
+      "label": "release [active, frame matches, box on, both axes ≥ 12 pt]",
+      "style": "solid",
+      "arrow": "forward",
+      "color": "gray"
+    },
+    {
+      "id": "e-abort-pending",
+      "from": {
+        "objectId": "pending",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "abandoned",
+        "anchor": "top"
+      },
+      "label": "pause, stop, forget, or release [frame mismatch]",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "red"
+    },
+    {
+      "id": "e-abort-live",
+      "from": {
+        "objectId": "live",
+        "anchor": "bottom"
+      },
+      "to": {
+        "objectId": "abandoned",
+        "anchor": "top"
+      },
+      "label": "pause, stop, forget, or release [frame mismatch]",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "red"
+    },
+    {
+      "id": "e-lost-clear",
+      "from": {
+        "objectId": "lost",
+        "anchor": "left"
+      },
+      "to": {
+        "objectId": "abandoned",
+        "anchor": "right"
+      },
+      "label": "next press, count change, or timeout [press last]",
+      "style": "dashed",
+      "arrow": "forward",
+      "color": "red"
+    }
+  ],
+  "annotations": []
+}

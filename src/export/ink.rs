@@ -8,7 +8,7 @@
 use serde::Serialize;
 
 use crate::model::{InteractionEvent, LASER_MS, ScrawlBundle, Stroke};
-use crate::render::{annotation_sizes as sizes, is_long_press};
+use crate::render::{annotation_sizes as sizes, box_edge, is_long_press};
 use crate::sketch::{FreehandOptions, freehand_outline, slice_laser_window, smooth_laser_points};
 
 /// Ink stays on screen this long after its mark's last stroke, then fades.
@@ -159,6 +159,9 @@ pub fn plan(bundle: &ScrawlBundle, video_px: (u32, u32), layers: Layers) -> InkP
                         fade_ms: FADE_MS,
                     });
                 }
+            } else if stroke.boxed {
+                plan.strokes
+                    .extend(box_edges(stroke, (w, h), box_edge(k), fade_at, &vt));
             } else if let Some(ink) = ink_stroke(stroke, (w, h), size, fade_at, vt) {
                 plan.strokes.push(ink);
             }
@@ -280,6 +283,49 @@ fn ink_stroke(
     })
 }
 
+/// A box mark as four thin edges, each its own stroke with one outline from the box's release,
+/// as the keyframes draw it (`render::draw_box`): never a line from corner to corner.
+fn box_edges(
+    stroke: &Stroke,
+    (w, h): (f32, f32),
+    r: f32,
+    fade_at: u64,
+    vt: impl Fn(u64) -> u64,
+) -> Vec<InkStroke> {
+    let timed = stroke.timed_points();
+    let (Some(a), Some(b)) = (timed.first(), timed.last()) else {
+        return Vec::new();
+    };
+    let (x0, x1) = (a.0.min(b.0) * w, a.0.max(b.0) * w);
+    let (y0, y1) = (a.1.min(b.1) * h, a.1.max(b.1) * h);
+    let (ol, ot, or, ob) = (x0 - r, y0 - r, x1 + r, y1 + r);
+    let (il, it, ir, ib) = (x0 + r, y0 + r, x1 - r, y1 - r);
+    let edges = if ir <= il || ib <= it {
+        vec![[ol, ot, or, ob]]
+    } else {
+        vec![
+            [ol, ot, or, it],
+            [ol, ib, or, ob],
+            [ol, it, il, ib],
+            [ir, it, or, ib],
+        ]
+    };
+    edges
+        .into_iter()
+        .map(|[l, t, r, b]| InkStroke {
+            snaps: vec![Snap {
+                t: vt(stroke.t1),
+                poly: [[l, t], [r, t], [r, b], [l, b]]
+                    .iter()
+                    .flat_map(|p| [round(p[0] / w), round(p[1] / h)])
+                    .collect(),
+            }],
+            fade_at,
+            fade_ms: FADE_MS,
+        })
+        .collect()
+}
+
 fn laser(stroke: &Stroke, (w, h): (f32, f32), vt: impl Fn(u64) -> u64) -> Option<Laser> {
     let timed = stroke.timed_points();
     let first = timed.first()?.2;
@@ -330,6 +376,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: pts.iter().flat_map(|&(x, y, t)| [x, y, t]).collect(),
             place: None,
         }
@@ -473,6 +520,59 @@ mod tests {
         assert!(frames.iter().any(|f| f.pts.len() >= 6));
         assert_eq!(plan.trails.len(), 1);
         assert_eq!(plan.trails[0].pts, vec![0.2, 0.2, 0.4, 0.5]);
+    }
+
+    /// A box exports as its four thin edges, shown at its release and faded with its mark, never
+    /// as a line from one corner to the other.
+    #[test]
+    fn a_box_exports_as_four_edges_at_its_release() {
+        let mut b = bundle();
+        // Dragged from (1920, 1080) up to (640, 360) on the 2560×1440 video.
+        let mut boxed = stroke(4_000, &[(7_500, 7_500, 0), (2_500, 2_500, 400)]);
+        boxed.boxed = true;
+        b.strokes = vec![boxed];
+        let layers = Layers {
+            ink: true,
+            clicks: false,
+        };
+        let plan = plan(&b, (2560, 1440), layers);
+        // Each edge 2.5 px either side of the box's lines, as `[x0, y0, x1, y1]` in pixels.
+        let mut want = vec![
+            [637.5, 357.5, 1922.5, 362.5],
+            [637.5, 1077.5, 1922.5, 1082.5],
+            [637.5, 362.5, 642.5, 1077.5],
+            [1917.5, 362.5, 1922.5, 1077.5],
+        ];
+        let mut got: Vec<[f32; 4]> = plan
+            .strokes
+            .iter()
+            .map(|edge| {
+                assert_eq!(edge.snaps.len(), 1);
+                assert_eq!(
+                    (edge.snaps[0].t, edge.fade_at),
+                    (4_300, 4_400 - 100 + HOLD_MS)
+                );
+                let p = &edge.snaps[0].poly;
+                let xs = p.iter().step_by(2).map(|x| x * 2560.0);
+                let ys = p.iter().skip(1).step_by(2).map(|y| y * 1440.0);
+                [
+                    xs.clone().fold(f32::MAX, f32::min),
+                    ys.clone().fold(f32::MAX, f32::min),
+                    xs.fold(f32::MIN, f32::max),
+                    ys.fold(f32::MIN, f32::max),
+                ]
+            })
+            .collect();
+        let order = |a: &[f32; 4], b: &[f32; 4]| a.partial_cmp(b).unwrap();
+        got.sort_by(order);
+        want.sort_by(order);
+        assert_eq!(got.len(), 4);
+        for (g, w) in got.iter().zip(&want) {
+            assert!(
+                g.iter().zip(w).all(|(a, b)| (a - b).abs() < 0.05),
+                "{g:?} != {w:?}"
+            );
+        }
     }
 
     #[test]

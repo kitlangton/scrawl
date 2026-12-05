@@ -1740,7 +1740,13 @@ fn left_button_kept(telemetry: &SharedCaptureTelemetry, event_type: u32, event: 
         }
         EVENT_LEFT_MOUSE_DRAGGED => {
             telemetry.check_kept_press(left_downs());
-            telemetry.press_blocked()
+            let kept = telemetry.press_blocked();
+            if kept {
+                // A kept press can become a box as it is dragged (`drag_press`).
+                let loc = unsafe { CGEventGetLocation(event) };
+                telemetry.drag_press(loc.x, loc.y);
+            }
+            kept
         }
         EVENT_LEFT_MOUSE_UP => {
             telemetry.check_kept_press(left_downs());
@@ -1975,9 +1981,13 @@ fn run_global_hid_poller(telemetry: Arc<SharedCaptureTelemetry>) {
             continue;
         }
 
-        let Some(loc) = current_mouse_location() else {
+        telemetry.note_left_button(buttons[0]);
+        let Some(polled) = current_mouse_location() else {
             continue;
         };
+        // While the key tap keeps a box press, the system's reading lags (`true_pointer`).
+        let (x, y) = telemetry.true_pointer((polled.x, polled.y));
+        let loc = CGPoint { x, y };
         *telemetry
             .pointer_screen
             .lock()
@@ -1987,7 +1997,7 @@ fn run_global_hid_poller(telemetry: Arc<SharedCaptureTelemetry>) {
             &telemetry,
             &mut prev_buttons,
             buttons,
-            (loc.x, loc.y),
+            (polled.x, polled.y),
             draws(draw, held) && !await_shift_release,
             |x, y| telemetry.on_scrawl_window(x, y),
         );

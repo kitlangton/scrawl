@@ -367,6 +367,7 @@ pub(crate) fn mark_text(mark: &Mark) -> String {
         Shape::Pin => format!("pin {}", mark.pin.unwrap_or(1)),
         Shape::Tap => "tapped".to_owned(),
         Shape::Mark => "marked".to_owned(),
+        Shape::Box => "boxed".to_owned(),
         Shape::Flag => "flagged this moment".to_owned(),
     };
     if let Some(on) = mark.on.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -475,6 +476,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![p(x), p(y), 0, p(x + 0.05), p(y), 200, p(x + 0.1), p(y), 400],
             place: None,
         }

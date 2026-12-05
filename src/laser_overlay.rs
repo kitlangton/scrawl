@@ -69,6 +69,26 @@ struct PathSegment {
     width: f32,
 }
 
+/// Pressure of a box's edges: the thinnest ink the shader draws (`laser_fragment` clamps an ink
+/// segment's pressure to 0.55 or more), a thin outline.
+const BOX_EDGE_PRESSURE: f32 = 0.55;
+
+/// A box with corners `a` and `b` (overlay points, in either order) as its four edges of thin
+/// ink, `alpha` opaque. Never a line from corner to corner.
+fn box_segments(segments: &mut Vec<PathSegment>, a: [f32; 2], b: [f32; 2], alpha: f32) {
+    let corners = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]];
+    for i in 0..4 {
+        segments.push(PathSegment {
+            a: corners[i],
+            b: corners[(i + 1) % 4],
+            w0: BOX_EDGE_PRESSURE,
+            w1: BOX_EDGE_PRESSURE,
+            kind: 1.0,
+            width: alpha,
+        });
+    }
+}
+
 /// A pin on screen: its entrance ring (`radius`, `alpha`) and its numbered disc.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -553,6 +573,12 @@ impl SharedMetalOverlay {
         let mut segments = Vec::with_capacity(256);
         let mut pins = Vec::new();
 
+        // A box being dragged: a thin red outline from its corner to the pointer.
+        if let Some([x0, y0, x1, y1]) = self.telemetry.box_preview() {
+            let corner = |x: f64, y: f64| [x as f32 - ox, y as f32 - oy];
+            box_segments(&mut segments, corner(x0, y0), corner(x1, y1), 1.0);
+        }
+
         for (stroke, is_live) in &strokes {
             if let Some(number) = stroke.pin {
                 if let Some([nx, ny]) = stroke.normalized_points().first().copied()
@@ -581,6 +607,27 @@ impl SharedMetalOverlay {
                         kind: 0.0,
                         width: 3.0,
                     });
+                }
+            } else if stroke.boxed {
+                // A kept box: its four edges, fading as ink does.
+                let age_ms = now_ms.saturating_sub(stroke.t1);
+                if age_ms >= 1_300 {
+                    continue;
+                }
+                let fade_alpha = if age_ms <= 650 {
+                    1.0
+                } else {
+                    let t = ((age_ms - 650) as f32 / 650.0).clamp(0.0, 1.0);
+                    (1.0 - t) * (1.0 - t)
+                };
+                let corners = stroke.normalized_points();
+                if let (Some(&[ax, ay]), Some(&[bx, by])) = (corners.first(), corners.last()) {
+                    box_segments(
+                        &mut segments,
+                        to_screen(ax, ay),
+                        to_screen(bx, by),
+                        fade_alpha,
+                    );
                 }
             } else {
                 // Keep live Shift strokes at 100% while held, then hold for 650ms and fade out over 650ms.

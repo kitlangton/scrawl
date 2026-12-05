@@ -61,9 +61,17 @@
         "l-outage",
         "l-off",
         "p-ink-test",
-        "l-harness-1",
-        "l-harness-2",
-        "l-harness-3",
+        "l-harness-run",
+        "l-harness-scen",
+        "h-boxmarks",
+        "p-boxmarks",
+        "t-boxmarks",
+        "h-boxpress",
+        "p-boxpress",
+        "po-boxpress",
+        "p-boxrules",
+        "l-boxpointer",
+        "l-boxlost",
         "h-pause",
         "p-pause",
         "p-classify",
@@ -2881,6 +2889,25 @@
       ],
       "children": []
     },
+    "l-harness-run": {
+      "id": "l-harness-run",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "A Run",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-harness-1",
+        "l-harness-2"
+      ]
+    },
     "l-harness-1": {
       "id": "l-harness-1",
       "type": "list-item",
@@ -2916,6 +2943,25 @@
       ],
       "children": []
     },
+    "l-harness-scen": {
+      "id": "l-harness-scen",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Scenarios",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-harness-3",
+        "l-harness-4"
+      ]
+    },
     "l-harness-3": {
       "id": "l-harness-3",
       "type": "list-item",
@@ -2924,7 +2970,7 @@
       },
       "text": [
         {
-          "insert": "--scenario all|move|drag|click|move-then-pin|pins|held-pins|button-first|late-shift|blocked|chord-drag",
+          "insert": "--scenario all|move|drag|click|move-then-pin|pins|held-pins|button-first|late-shift|blocked|chord-drag|box",
           "attributes": {
             "code": true
           }
@@ -2940,6 +2986,448 @@
         },
         {
           "insert": " saves the live pins."
+        }
+      ],
+      "children": []
+    },
+    "l-harness-4": {
+      "id": "l-harness-4",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "With "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on in Dev's config, a kept ⇧-drag is a box. So "
+        },
+        {
+          "insert": "drag",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ", "
+        },
+        {
+          "insert": "all",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " and "
+        },
+        {
+          "insert": "blocked",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " want a box in place of that ink, and "
+        },
+        {
+          "insert": "box",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " wants one box and no ink."
+        }
+      ],
+      "children": []
+    },
+    "h-boxmarks": {
+      "id": "h-boxmarks",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "Draw-Key Marks"
+        }
+      ],
+      "children": []
+    },
+    "p-boxmarks": {
+      "id": "p-boxmarks",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "With the experiment "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on, a Mac screen recording gives the draw key a third mark, a box. "
+        },
+        {
+          "insert": "Drawing a Box",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/10-drawing-a-box"
+            }
+          }
+        },
+        {
+          "insert": " covers the press states, preview sequence, and bundle pipeline. "
+        },
+        {
+          "insert": "spans_box",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " is the box rule. Each row is one draw-key input and the mark it leaves:"
+        }
+      ],
+      "children": []
+    },
+    "t-boxmarks": {
+      "id": "t-boxmarks",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Input",
+          "Mark"
+        ],
+        "rows": [
+          [
+            "Draw key and move",
+            "Freehand ink"
+          ],
+          [
+            "Draw key and click",
+            "A numbered pin"
+          ],
+          [
+            [
+              {
+                "insert": "Draw key and a left drag whose two sides both reach 12 pt, the pin distance ("
+              },
+              {
+                "insert": "CLICK_SLOP_PT",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ")"
+              }
+            ],
+            "A box. It stays a box until the release, even if the drag shrinks back or the draw key comes up mid-drag"
+          ],
+          [
+            [
+              {
+                "insert": "A press let go within 1 s that moved under 24 pt ("
+              },
+              {
+                "insert": "FLICK_MAX_PT",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ") and never spanned a box"
+              }
+            ],
+            "A pin"
+          ],
+          [
+            "A longer thin drag that never spanned a box",
+            "Ink, as with the experiment off"
+          ]
+        ]
+      },
+      "children": []
+    },
+    "h-boxpress": {
+      "id": "h-boxpress",
+      "type": "heading",
+      "props": {
+        "level": 3
+      },
+      "text": [
+        {
+          "insert": "How a Draw Press Becomes a Box"
+        }
+      ],
+      "children": []
+    },
+    "p-boxpress": {
+      "id": "p-boxpress",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Only a press the key tap keeps from the app can become a box, so "
+        },
+        {
+          "insert": "blockDrawClicks",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " must be on. The outline traces one such press:"
+        }
+      ],
+      "children": []
+    },
+    "po-boxpress": {
+      "id": "po-boxpress",
+      "type": "process-outline",
+      "props": {
+        "steps": [
+          {
+            "text": "Draw a Box",
+            "steps": [
+              {
+                "text": "At the Recording Start",
+                "steps": [
+                  {
+                    "text": "Read `box-mark` once in `SharedCaptureTelemetry::reset_for_session`"
+                  },
+                  {
+                    "text": "never for the iPhone mirror, capture mode `Device`",
+                    "kind": "note"
+                  }
+                ]
+              },
+              {
+                "text": "At Mouse-Down",
+                "steps": [
+                  {
+                    "text": "If the key tap keeps the press",
+                    "steps": [
+                      {
+                        "text": "Lock the press's mode: it can become a box"
+                      }
+                    ]
+                  },
+                  {
+                    "text": "Else",
+                    "steps": [
+                      {
+                        "text": "Leave the press a pin or ink, as with the experiment off"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "text": "While the Press Drags",
+                "steps": [
+                  {
+                    "text": "Follow the tap's pointer in `drag_press`"
+                  },
+                  {
+                    "text": "If the drag spans a box for the first time",
+                    "steps": [
+                      {
+                        "text": "Mark the press boxed"
+                      },
+                      {
+                        "text": "the press stays boxed until the release, even if the drag shrinks back or the draw key comes up",
+                        "kind": "note"
+                      },
+                      {
+                        "text": "Drop the ink of the same draw-key hold, one time"
+                      }
+                    ]
+                  },
+                  {
+                    "text": "If the press is boxed and the poller sees the left button down (`box_live`)",
+                    "steps": [
+                      {
+                        "text": "Draw a thin red outline on the laser overlay as four ink segments (`box_segments` in `src/laser_overlay.rs`)"
+                      },
+                      {
+                        "text": "the outline has no dimming and no size readout",
+                        "kind": "note"
+                      },
+                      {
+                        "text": "Grow no ink"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "text": "At the Key Tap's Release (`end_press`)",
+                "steps": [
+                  {
+                    "text": "If the press is boxed, or spans a box at the release",
+                    "steps": [
+                      {
+                        "text": "Keep one boxed stroke from the press point to the release point, clamped to the target (`commit_box`)"
+                      }
+                    ]
+                  },
+                  {
+                    "text": "Else if it moved under 24 pt within 1 s",
+                    "steps": [
+                      {
+                        "text": "Drop a pin"
+                      }
+                    ]
+                  },
+                  {
+                    "text": "Else",
+                    "steps": [
+                      {
+                        "text": "Leave the drag to the ink"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "text": "After the Release",
+                "steps": [
+                  {
+                    "text": "Draw the kept box on the overlay as four edges, and fade it like ink"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "children": []
+    },
+    "p-boxrules": {
+      "id": "p-boxrules",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "Two more rules cover the pointer after a box and a lost release."
+        }
+      ],
+      "children": []
+    },
+    "l-boxpointer": {
+      "id": "l-boxpointer",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Ink After a Box",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-boxpointer-1",
+        "l-boxpointer-2",
+        "l-boxpointer-3"
+      ]
+    },
+    "l-boxpointer-1": {
+      "id": "l-boxpointer-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "Ink in the same draw-key hold after a box starts at the point where the box ended."
+        }
+      ],
+      "children": []
+    },
+    "l-boxpointer-2": {
+      "id": "l-boxpointer-2",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "The tap swallows the box's drag and release. So the system keeps reporting the pointer where its last event left it."
+        }
+      ],
+      "children": []
+    },
+    "l-boxpointer-3": {
+      "id": "l-boxpointer-3",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "true_pointer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " ("
+        },
+        {
+          "insert": "KeptPointer",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": ") puts the tap's location in its place for the ink and the cursor dot until the poller's reading moves. Clicks keep the raw reading."
+        }
+      ],
+      "children": []
+    },
+    "l-boxlost": {
+      "id": "l-boxlost",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "A Lost Release",
+          "attributes": {
+            "bold": true
+          }
+        }
+      ],
+      "children": [
+        "l-boxlost-1"
+      ]
+    },
+    "l-boxlost-1": {
+      "id": "l-boxlost-1",
+      "type": "list-item",
+      "props": {
+        "ordered": false
+      },
+      "text": [
+        {
+          "insert": "If macOS drops a box's mouse-up at the tap, the box is lost. Its outline goes when the button is up, as main loses a pin."
         }
       ],
       "children": []

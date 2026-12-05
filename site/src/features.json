@@ -125,6 +125,18 @@
       "docs": ["README.md#capture-controls"]
     },
     {
+      "id": "box-mark",
+      "group": "record",
+      "name": "Box mark",
+      "says": "⇧ + left drag draws a thin red box over a screen section. The bundle keeps it as a box mark with its exact rectangle and its own keyframe, and the paste reads boxed and what the box holds.",
+      "status": "experiment:box-mark",
+      "platforms": ["mac"],
+      "added": "2026-12-05",
+      "note": "Mac screen recordings only, never the iPhone mirror. Needs Block clicks while drawing (blockDrawClicks), as only a press the key tap keeps can become a box.",
+      "shortcuts": [{ "keys": "⇧ + left drag", "does": "Draw a box" }],
+      "docs": ["docs/10-system-design/10-capture", "docs/10-system-design/20-capture-bundle", "docs/10-system-design/30-keyframes-and-images"]
+    },
+    {
       "id": "draw-clicks-stop",
       "group": "record",
       "name": "Draw clicks stay out of the app",

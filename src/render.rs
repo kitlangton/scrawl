@@ -274,6 +274,35 @@ fn polygon(frame: &mut RgbaFrame, points: &[[f32; 2]], color: Color) {
     }
 }
 
+/// Half the width of a box mark's edge, in pixels, for annotation scale `k`: a thin line, under
+/// half a freehand stroke's width.
+pub(crate) fn box_edge(k: f32) -> f32 {
+    1.25 * k
+}
+
+/// A box mark: a thin red rectangle with corners `a` and `b` (in either order), its edges `r`
+/// pixels either side of the box's own lines. The four edges never overlap, so no corner is
+/// blended twice.
+fn draw_box(frame: &mut RgbaFrame, a: [f32; 2], b: [f32; 2], r: f32) {
+    let (x0, x1) = (a[0].min(b[0]), a[0].max(b[0]));
+    let (y0, y1) = (a[1].min(b[1]), a[1].max(b[1]));
+    let rect = |frame: &mut RgbaFrame, l: f32, t: f32, r: f32, b: f32| {
+        if r > l && b > t {
+            polygon(frame, &[[l, t], [r, t], [r, b], [l, b]], RED);
+        }
+    };
+    let (ol, ot, or, ob) = (x0 - r, y0 - r, x1 + r, y1 + r);
+    let (il, it, ir, ib) = (x0 + r, y0 + r, x1 - r, y1 - r);
+    if ir <= il || ib <= it {
+        rect(frame, ol, ot, or, ob);
+        return;
+    }
+    rect(frame, ol, ot, or, it);
+    rect(frame, ol, ib, or, ob);
+    rect(frame, ol, it, il, ib);
+    rect(frame, ir, it, or, ib);
+}
+
 fn line(frame: &mut RgbaFrame, a: [f32; 2], b: [f32; 2], r0: f32, r1: f32, color: Color) {
     let dx = b[0] - a[0];
     let dy = b[1] - a[1];
@@ -371,6 +400,11 @@ pub fn annotate_keyframe_marks_in_place(
             if let Some(&point) = points.first() {
                 draw_pin(frame, point, number, pin_scale);
             }
+        } else if stroke.boxed {
+            // A box shows once it is let go: its two corners, both kept.
+            if let [a, .., b] = points[..] {
+                draw_box(frame, a, b, box_edge(k));
+            }
         } else if !points.is_empty() {
             let outline = freehand_outline(
                 &points,
@@ -450,14 +484,21 @@ pub fn annotate_keyframe_marks_in_place(
     let in_top_right = |[x, y]: [f32; 2]| x > 0.70 && y < 0.18;
     let focus_pt = keyframe.cursor.or(click);
     let stroke_in_tl = strokes.iter().enumerate().any(|(idx, s)| {
+        let belongs = shown.iter().any(|m| m.strokes.contains(&idx));
         !s.laser
-            && (shown.iter().any(|m| m.strokes.contains(&idx))
+            && (belongs
                 || (shown.is_empty()
                     && s.t0 <= keyframe.t
                     && keyframe.t.saturating_sub(s.t1) <= MARK_GAP_MS))
-            && s.timed_points()
-                .into_iter()
-                .any(|(x, y, t)| t <= keyframe.t && in_top_left([x, y]))
+            && if s.boxed {
+                // Any of a box's edges, not only its two corners.
+                let [x0, y0, x1, y1] = crate::sketch::bounds(&s.normalized_points());
+                (belongs || s.t1 <= keyframe.t) && x0 < 0.30 && y0 < 0.18 && x1 >= 0.0 && y1 >= 0.0
+            } else {
+                s.timed_points()
+                    .into_iter()
+                    .any(|(x, y, t)| t <= keyframe.t && in_top_left([x, y]))
+            }
     });
     let busy_top_left = focus_pt.is_some_and(in_top_left) || stroke_in_tl;
     let busy_top_right = focus_pt.is_some_and(in_top_right);
@@ -1956,6 +1997,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![1500, 6000, 0, 5000, 6000, 200, 8500, 6000, 400],
             place: None,
         };
@@ -1980,6 +2022,45 @@ mod tests {
         assert!(base.rgba.chunks_exact(4).all(|p| p == [20, 20, 20, 255]));
     }
 
+    /// A box is a thin red outline once it is let go: its inside, the diagonal between its corners
+    /// and the screen just past its edges stay as they were, and while it is still dragged it
+    /// draws nothing.
+    #[test]
+    fn a_box_draws_as_a_red_outline_after_its_release() {
+        let base = solid(1280, 800, [20, 20, 20, 255]);
+        // Dragged from (960, 600) up to (320, 200).
+        let boxed = Stroke {
+            t0: 3_500,
+            t1: 3_900,
+            fw: 1280,
+            fh: 800,
+            on: None,
+            pin: None,
+            laser: false,
+            boxed: true,
+            pts: vec![7_500, 7_500, 0, 2_500, 2_500, 400],
+            place: None,
+        };
+        let frame = render_annotated_keyframe(&base, &key(1), &[boxed.clone()], &[], &[]);
+        let at = |x: usize, y: usize| -> [u8; 4] {
+            frame.rgba[(y * 1280 + x) * 4..][..4].try_into().unwrap()
+        };
+        for (x, y) in [(640, 200), (640, 600), (320, 400), (960, 400), (320, 200)] {
+            assert_eq!(at(x, y), RED, "edge at ({x}, {y})");
+        }
+        for (x, y) in [(640, 400), (480, 300), (800, 500), (640, 196), (316, 400)] {
+            assert_eq!(at(x, y), [20, 20, 20, 255], "({x}, {y}) painted");
+        }
+        let mut dragging = key(1);
+        dragging.t = 3_700;
+        let frame = render_annotated_keyframe(&base, &dragging, &[boxed], &[], &[]);
+        let bare = render_annotated_keyframe(&base, &dragging, &[], &[], &[]);
+        assert!(
+            frame.rgba == bare.rgba,
+            "a box still being dragged is drawn"
+        );
+    }
+
     /// Pins are the one mark the images number: each is a red disc in a white ring with its own
     /// number in white, where it was dropped.
     #[test]
@@ -1993,6 +2074,7 @@ mod tests {
             on: None,
             pin: Some(number),
             laser: false,
+            boxed: false,
             pts: vec![x, 5_000, 0],
             place: None,
         };
@@ -2042,6 +2124,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![1500, y, 0, 5000, y, 100, 8500, y, 200],
             place: None,
         };

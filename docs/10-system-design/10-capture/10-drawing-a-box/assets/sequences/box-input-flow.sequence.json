@@ -1,0 +1,224 @@
+{
+  "id": "sequence",
+  "items": [
+    {
+      "kind": "message",
+      "id": "m1",
+      "from": "p1",
+      "to": "p3",
+      "line": "sync",
+      "text": "block_press(x, y, held)"
+    },
+    {
+      "kind": "message",
+      "id": "m2",
+      "from": "p3",
+      "to": "p3",
+      "line": "sync",
+      "text": "store box eligibility under press lock"
+    },
+    {
+      "kind": "message",
+      "id": "m3",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "note_left_button(true)"
+    },
+    {
+      "kind": "message",
+      "id": "m4",
+      "from": "p1",
+      "to": "p3",
+      "line": "sync",
+      "text": "drag_press(x, y)"
+    },
+    {
+      "kind": "message",
+      "id": "m5",
+      "from": "p3",
+      "to": "p3",
+      "line": "sync",
+      "text": "keep_pointer(at)"
+    },
+    {
+      "kind": "message",
+      "id": "m6",
+      "from": "p3",
+      "to": "p3",
+      "line": "sync",
+      "text": "latch box on first qualifying drag, clear live ink"
+    },
+    {
+      "kind": "message",
+      "id": "m7",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "true_pointer(polled)"
+    },
+    {
+      "kind": "message",
+      "id": "m8",
+      "from": "p3",
+      "to": "p2",
+      "line": "return",
+      "text": "kept at"
+    },
+    {
+      "kind": "message",
+      "id": "m9",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "skip new ink while preview is live"
+    },
+    {
+      "kind": "message",
+      "id": "m10",
+      "from": "p4",
+      "to": "p3",
+      "line": "sync",
+      "text": "box_preview()"
+    },
+    {
+      "kind": "message",
+      "id": "m11",
+      "from": "p3",
+      "to": "p4",
+      "line": "return",
+      "text": "[x0, y0, x1, y1]"
+    },
+    {
+      "kind": "note",
+      "id": "n1",
+      "anchor": "p4",
+      "side": "over",
+      "text": "box_segments draws 4 red edges"
+    },
+    {
+      "kind": "message",
+      "id": "m12",
+      "from": "p1",
+      "to": "p3",
+      "line": "sync",
+      "text": "release_press(x, y)"
+    },
+    {
+      "kind": "message",
+      "id": "m13",
+      "from": "p3",
+      "to": "p3",
+      "line": "sync",
+      "text": "end_press -> keep_pointer(release)"
+    },
+    {
+      "kind": "message",
+      "id": "m14",
+      "from": "p3",
+      "to": "p3",
+      "line": "sync",
+      "text": "commit_box(t0, from, t1, to)"
+    },
+    {
+      "kind": "message",
+      "id": "m15",
+      "from": "p3",
+      "to": "p5",
+      "line": "async",
+      "text": "RequestSnapshot (immediate frame)"
+    },
+    {
+      "kind": "message",
+      "id": "m16",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "note_left_button(false)"
+    },
+    {
+      "kind": "message",
+      "id": "m17",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "true_pointer(polled)"
+    },
+    {
+      "kind": "fragment",
+      "id": "f1",
+      "op": "alt",
+      "operands": [
+        {
+          "guard": "no baseline yet or system reading unchanged from baseline",
+          "items": [
+            {
+              "kind": "message",
+              "id": "m18",
+              "from": "p3",
+              "to": "p2",
+              "line": "return",
+              "text": "release corner"
+            }
+          ]
+        },
+        {
+          "guard": "system reading changed",
+          "items": [
+            {
+              "kind": "message",
+              "id": "m19",
+              "from": "p3",
+              "to": "p2",
+              "line": "return",
+              "text": "polled location"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "message",
+      "id": "m20",
+      "from": "p2",
+      "to": "p3",
+      "line": "sync",
+      "text": "sample ink [draw key alone, in target]"
+    }
+  ],
+  "participants": [
+    {
+      "id": "p1",
+      "name": "Key Tap",
+      "kind": "participant",
+      "stereotype": "left_button_kept"
+    },
+    {
+      "id": "p2",
+      "name": "HID Poller",
+      "kind": "participant",
+      "stereotype": "run_global_hid_poller"
+    },
+    {
+      "id": "p3",
+      "name": "Capture State",
+      "kind": "participant",
+      "stereotype": "SharedCaptureTelemetry"
+    },
+    {
+      "id": "p4",
+      "name": "Overlay",
+      "kind": "participant",
+      "stereotype": "laser_overlay"
+    },
+    {
+      "id": "p5",
+      "name": "UI / Capture Session",
+      "kind": "participant",
+      "stereotype": "ui"
+    }
+  ],
+  "style": {},
+  "title": "Mouse-Down to Next Ink in One Hold",
+  "version": 1
+}

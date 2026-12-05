@@ -41,6 +41,10 @@
         "g-img-chip",
         "g-img-pins",
         "img-sheet",
+        "h-box",
+        "box-lead",
+        "box-table",
+        "box-after",
         "h-crop",
         "crop-lead",
         "cr-1",
@@ -668,7 +672,7 @@
       "props": {},
       "text": [
         {
-          "insert": "Flags stay on their own, and no other keyframe cuts into the span of a group with more than one mark."
+          "insert": "Flags stay on their own, and a keyframe that no mark cuts never cuts into the span of a group with more than one mark. Another mark's keyframe, a box among them, can fall inside such a span."
         }
       ],
       "children": []
@@ -1382,6 +1386,213 @@
         },
         {
           "insert": " packs the keyframes in time order, left to right and top to bottom, into aspect-ratio-justified rows of 1 to 6 frames. The rows sit on a dark canvas with 6 px gutters and no card borders or rounded frame masks. The sheet is capped at 1600 px on its long edge and about 1.56 megapixels."
+        }
+      ],
+      "children": []
+    },
+    "h-box": {
+      "id": "h-box",
+      "type": "heading",
+      "props": {
+        "level": 2
+      },
+      "text": [
+        {
+          "insert": "Box Marks on Keyframes"
+        }
+      ],
+      "children": []
+    },
+    "box-lead": {
+      "id": "box-lead",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "With the experiment "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " on, a draw-key drag can leave a box mark, as "
+        },
+        {
+          "insert": "Capture",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture"
+            }
+          }
+        },
+        {
+          "insert": " says. "
+        },
+        {
+          "insert": "Drawing a Box",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture/10-drawing-a-box"
+            }
+          }
+        },
+        {
+          "insert": " covers the full gesture, preview, and bundle pipeline. A box follows the rules of other marks, except in the steps below. Each row is one step:"
+        }
+      ],
+      "children": []
+    },
+    "box-table": {
+      "id": "box-table",
+      "type": "structured-table",
+      "props": {
+        "columns": [
+          "Step",
+          "What a box does",
+          "Code"
+        ],
+        "rows": [
+          [
+            "Grouping",
+            "Each box gets a keyframe of its own, which can fall inside the span of another mark group. The other marks group and merge exactly as if no box were there.",
+            [
+              {
+                "insert": "keyframes::group_marks",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Budget",
+            "Boxes take keyframes on top of the budget for marks and flags, and the other marks keep that whole budget. The selected boxes still count toward the cap of the later pass that adds click, scene-change and speech keyframes.",
+            [
+              {
+                "insert": "keyframes::select_keyframes",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Time",
+            [
+              {
+                "insert": "The keyframe's "
+              },
+              {
+                "insert": "t",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " is the release time exactly. Its candidate is the first frame from the release on, else the last frame."
+              }
+            ],
+            [
+              {
+                "insert": "keyframes::select_keyframes",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Frames and contact sheet",
+            [
+              {
+                "insert": "A thin red rectangle with the keyframe corner chip, never a corner-to-corner line. Each edge reaches 1.25 × the annotation scale "
+              },
+              {
+                "insert": "k",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": " either side of the box's line."
+              }
+            ],
+            [
+              {
+                "insert": "render::box_edge",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Video export",
+            "Four edge strokes, shown at the release and faded with the mark. A box too thin to have an inside exports as one filled strip.",
+            [
+              {
+                "insert": "export::ink::box_edges",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ],
+          [
+            "Auto-crop",
+            "The crop of the box's keyframe keeps the box plus 32 pt, clipped to the capture. Auto-crop writes no separate box crop file.",
+            [
+              {
+                "insert": "autocrop::keep_boxes",
+                "attributes": {
+                  "code": true
+                }
+              },
+              {
+                "insert": ", "
+              },
+              {
+                "insert": "BOX_MARGIN_PT",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ]
+          ]
+        ]
+      },
+      "children": []
+    },
+    "box-after": {
+      "id": "box-after",
+      "type": "paragraph",
+      "props": {},
+      "text": [
+        {
+          "insert": "The full-size image is the frame the video decoder returns when asked for the release time, clamped to the movie. The decoder allows about 80 ms either side of that requested time ("
+        },
+        {
+          "insert": "helper/Media.swift",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": "). If that decode fails, the keyframe keeps its candidate frame. "
+        },
+        {
+          "insert": "scrawl zoom --mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " works on a box as on any other mark."
         }
       ],
       "children": []
@@ -3331,7 +3542,16 @@
       "props": {},
       "text": [
         {
-          "insert": "No current experiment changes keyframe selection, the images or the summary text. "
+          "insert": "Only "
+        },
+        {
+          "insert": "box-mark",
+          "attributes": {
+            "code": true
+          }
+        },
+        {
+          "insert": " changes keyframe selection and the images, as Box Marks on Keyframes says. "
         },
         {
           "insert": "handoff::experiment",
@@ -3373,6 +3593,18 @@
           "Owner page"
         ],
         "rows": [
+          [
+            [
+              {
+                "insert": "box-mark",
+                "attributes": {
+                  "code": true
+                }
+              }
+            ],
+            "A draw-key drag leaves a box mark with its own keyframe, drawn as a thin red rectangle",
+            "Capture"
+          ],
           [
             [
               {
@@ -3433,6 +3665,18 @@
       "text": [
         {
           "insert": "The owner pages are "
+        },
+        {
+          "insert": "Capture",
+          "attributes": {
+            "reference": {
+              "kind": "doc",
+              "path": "10-system-design/10-capture"
+            }
+          }
+        },
+        {
+          "insert": ", "
         },
         {
           "insert": "Transcription",

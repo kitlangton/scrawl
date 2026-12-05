@@ -447,6 +447,10 @@ pub struct Stroke {
     pub pin: Option<u32>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub laser: bool,
+    /// A box mark (the `box-mark` experiment): `pts` holds the two corners of the dragged box,
+    /// the press point at `dt` 0 and the release point at `t1 - t0`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub boxed: bool,
     /// What the pin or the mark is on, as the app names it (the `place` experiment).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<Place>,
@@ -514,6 +518,8 @@ pub enum Shape {
     Mark,
     /// A time-only "look here" marker (M in the mirror, or a ScrawlKit marker).
     Flag,
+    /// A rectangle dragged over a screen section (a boxed stroke, the `box-mark` experiment).
+    Box,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -781,6 +787,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![10, 20, 0, 30, 40, 300],
             place: None,
         };
@@ -794,6 +801,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![10, 20, 0, 20, 30, 150, 30, 40, 200, 50, 60, 400],
             place: None,
         };
@@ -810,6 +818,7 @@ mod tests {
             on: None,
             pin: None,
             laser: false,
+            boxed: false,
             pts: vec![10, 20, 0, 50, 60, 200],
             place: None,
         };
