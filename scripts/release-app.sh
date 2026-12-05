@@ -65,6 +65,8 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<PLIST
   <true/>
   <key>NSScreenCaptureUsageDescription</key>
   <string>Scrawl captures your screen to build annotated agent bundles.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Scrawl muffles other apps' audio in your headphones while you record. It never records that audio.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>Scrawl records your voice to align transcripts with keyframes.</string>
   <key>NSCameraUsageDescription</key>

@@ -462,6 +462,10 @@ pub struct Config {
     pub url_scheme: Option<bool>,
     #[serde(default)]
     pub playback_level: Option<u8>,
+    /// With `lowerPlayback` on, muffle other apps' audio (low-pass, quieter) instead of
+    /// lowering the device volume (`playback`). Off unless set.
+    #[serde(default)]
+    pub muffle_playback: Option<bool>,
     /// The Hex model to use when `transcriber` is `"hex"` (default: the first ready one of
     /// `hex::PREFERRED_MODELS`).
     #[serde(default)]

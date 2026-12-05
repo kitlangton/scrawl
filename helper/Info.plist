@@ -8,6 +8,8 @@
   <string>Scrawl Helper</string>
   <key>NSCameraUsageDescription</key>
   <string>Scrawl mirrors and records a cabled iPhone's screen.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Scrawl muffles other apps' audio in your headphones while you record. It never records that audio.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>Scrawl records your voice to align transcripts with keyframes.</string>
   <key>NSSpeechRecognitionUsageDescription</key>

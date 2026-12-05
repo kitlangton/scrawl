@@ -626,6 +626,8 @@ pub struct View {
     pub transcriber: TranscriberView,
     pub lower_playback: bool,
     pub playback_level: u8,
+    /// General › Muffle effect (under Lower other audio): `mufflePlayback`.
+    pub muffle_playback: bool,
     pub video_export: bool,
     /// Agents & API › API: `urlScheme`.
     pub url_scheme: bool,
@@ -960,7 +962,7 @@ fn shortcut_view(
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "action", rename_all = "kebab-case")]
 pub enum Action {
-    /// A settings control: `launchAtLogin`, `autoSend`, `videoExport`, `lowerPlayback`,
+    /// A settings control: `launchAtLogin`, `autoSend`, `videoExport`, `lowerPlayback`, `mufflePlayback`,
     /// `urlScheme` (bool),
     /// `playbackLevel` (u8), `microphone` ("default" or a device id), `transcriber`
     /// ("apple"/"hex"/"command"), `hexModel` (an id), `hexLanguage` (a code), `appleLocale`
@@ -1197,7 +1199,7 @@ impl Panel {
                 }
             }
             (
-                "autoSend" | "videoExport" | "lowerPlayback" | "urlScheme",
+                "autoSend" | "videoExport" | "lowerPlayback" | "mufflePlayback" | "urlScheme",
                 serde_json::Value::Bool(on),
             ) => write(key, (*on).into()),
             ("playbackLevel", serde_json::Value::Number(level))
@@ -1354,6 +1356,7 @@ impl Panel {
             ),
             lower_playback: config.lower_playback.unwrap_or(false),
             playback_level: config.recording_volume(),
+            muffle_playback: config.muffle_playback.unwrap_or(false),
             url_scheme: config.url_scheme.unwrap_or(false),
             transcriber: TranscriberView {
                 engine: match engine {
@@ -2317,6 +2320,9 @@ mod tests {
         set(&mut panel, &mut host, "playbackLevel", 0.5.into());
         assert!(Panel::default().view(&host).lower_playback);
         assert_eq!(Panel::default().view(&host).playback_level, 35);
+        assert!(!panel.view(&host).muffle_playback);
+        set(&mut panel, &mut host, "mufflePlayback", true.into());
+        assert!(Panel::default().view(&host).muffle_playback);
         assert!(!panel.view(&host).url_scheme);
         set(&mut panel, &mut host, "urlScheme", true.into());
         assert!(Panel::default().view(&host).url_scheme);

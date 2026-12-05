@@ -160,6 +160,7 @@ struct SettingsState: Decodable, Equatable {
   var videoExport = false
   var lowerPlayback = false
   var playbackLevel = 20
+  var mufflePlayback = false
   var urlScheme = false
   var retention = SettingsRetention()
   var capturesSize: String?
@@ -545,13 +546,24 @@ struct SettingsRow<Trailing: View>: View {
   @Environment(\.settingsTheme) private var theme
   let title: String
   var enabled = true
+  var badge: String? = nil // A small tag after the title, such as "Experimental".
   @ViewBuilder let trailing: () -> Trailing
 
   var body: some View {
     HStack(spacing: 12) {
-      Text(title)
-        .font(.system(size: 14))
-        .foregroundStyle(enabled ? theme.text : theme.secondary)
+      HStack(spacing: 6) {
+        Text(title)
+          .font(.system(size: 14))
+          .foregroundStyle(enabled ? theme.text : theme.secondary)
+        if let badge {
+          Text(badge)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(theme.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .overlay(Capsule().strokeBorder(theme.secondary.opacity(0.5), lineWidth: 1))
+        }
+      }
       Spacer(minLength: 8)
       trailing()
     }
@@ -927,6 +939,10 @@ struct SettingsView: View {
         if state.lowerPlayback {
           SettingsSeparator()
           PlaybackLevelRow(model: model, level: state.playbackLevel)
+          SettingsSeparator()
+          SettingsRow(title: "Muffle effect", badge: "Experimental") {
+            SettingsSwitch(on: state.mufflePlayback) { model.set("mufflePlayback", $0) }
+          }
         }
       }
       if state.login.needsApproval {
@@ -1580,6 +1596,7 @@ final class SettingsWindow: NSObject, NSApplicationDelegate, NSWindowDelegate {
     pasteListening.shortcuts[1].recording = true
     var lowered = base
     lowered.lowerPlayback = true
+    lowered.mufflePlayback = true
     // The shortcut keys are drawn at a moment after a few steps: (time, step).
     let rest: [(Double, (SettingsModel) -> Void)] = [(0, { $0.show(base, at: 0) })]
     let listen = rest + [(1, { $0.show(listening, at: 1) })]

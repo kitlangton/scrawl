@@ -11,7 +11,9 @@ CONTENTS_DIR="${APP_DIR}/Contents"
 MACOS_DIR="${CONTENTS_DIR}/MacOS"
 RESOURCES_DIR="${CONTENTS_DIR}/Resources"
 FRAMEWORKS_DIR="${CONTENTS_DIR}/Frameworks"
-SIGN_ID="Developer ID Application: Christopher Langton (QC99C9JE59)"
+# SCRAWL_SIGN_ID signs with your own Developer ID on a Mac without Kit's. Ad-hoc signing (the
+# fallback) changes the app's identity on every build, so macOS asks for every permission again.
+SIGN_ID="${SCRAWL_SIGN_ID:-Developer ID Application: Christopher Langton (QC99C9JE59)}"
 SPARKLE_PUBLIC_KEY="mIek27lttJe8cIBqVZFhh6reRKjpTx1h9ZY9OKWPtuM="
 
 cd "${REPO_DIR}"
@@ -66,6 +68,8 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
   <true/>
   <key>NSScreenCaptureUsageDescription</key>
   <string>Scrawl captures your screen to build annotated agent bundles.</string>
+  <key>NSAudioCaptureUsageDescription</key>
+  <string>Scrawl muffles other apps' audio in your headphones while you record. It never records that audio.</string>
   <key>NSMicrophoneUsageDescription</key>
   <string>Scrawl records your voice to align transcripts with keyframes.</string>
   <key>NSCameraUsageDescription</key>

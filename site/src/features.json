@@ -198,6 +198,20 @@
       "docs": ["docs/onboarding-and-settings.md"]
     },
     {
+      "id": "muffle-playback",
+      "group": "record",
+      "name": "Muffle effect",
+      "says": "An experimental addition to Lower other audio: while the volume is lowered, other apps' audio also plays through a low-pass filter, as if from the next room. Only you hear it: the capture records just the microphone.",
+      "status": "main",
+      "platforms": ["mac"],
+      "added": "2026-12-03",
+      "note": "Needs Lower other audio on, macOS 14.2 and System Audio Recording; without the permission it asks once and lowers the volume instead.",
+      "config": [
+        { "key": "mufflePlayback", "value": "true", "does": "Muffle other audio instead of lowering the volume" }
+      ],
+      "docs": ["docs/onboarding-and-settings.md"]
+    },
+    {
       "id": "live-transcribe",
       "group": "record",
       "name": "Transcribe while recording",
