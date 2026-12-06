@@ -496,9 +496,6 @@ pub struct Config {
     /// The microphone Mac captures record from (`mic`); absent follows the macOS default.
     #[serde(default)]
     pub microphone: Option<crate::mic::Choice>,
-    /// Smart routing's settings (`routing::look`).
-    #[serde(default)]
-    pub routing: Option<RoutingConfig>,
     /// Where new captures go (`default_captures_dir`); absent keeps the built-in folder.
     #[serde(default)]
     pub captures_dir: Option<String>,
@@ -509,20 +506,6 @@ impl Config {
     pub fn recording_volume(&self) -> u8 {
         self.playback_level.unwrap_or(20).min(100)
     }
-}
-
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct RoutingConfig {
-    /// The checkout each app is built from, by bundle ID or a prefix of one
-    /// (`{"ai.opencode.desktop": "~/code/opencode"}`), for apps whose checkout isn't named like
-    /// them.
-    #[serde(default)]
-    pub apps: std::collections::BTreeMap<String, String>,
-    /// The folder a URL prefix serves, for file servers whose pages aren't their own project's
-    /// (`{"https://studio.example.ts.net:8444/raw/": "~/code/home/artifacts"}`).
-    #[serde(default)]
-    pub servers: std::collections::BTreeMap<String, String>,
 }
 
 /// Config problems are logged once per process, not on every read.
@@ -691,38 +674,6 @@ pub fn ensure_ingest_token_in(path: &Path) -> Result<String> {
 
 pub fn ensure_ingest_token() -> Result<String> {
     ensure_ingest_token_in(&default_config_path())
-}
-
-/// `routing.apps` from config.json, `~` expanded. Tests see none.
-pub fn routing_apps() -> Vec<(String, PathBuf)> {
-    routing_paths(|routing| routing.apps)
-}
-
-/// `routing.servers` in config.json: URL prefixes and the folders they serve, `~` expanded.
-pub fn routing_servers() -> Vec<(String, PathBuf)> {
-    routing_paths(|routing| routing.servers)
-}
-
-fn routing_paths(
-    pick: fn(RoutingConfig) -> std::collections::BTreeMap<String, String>,
-) -> Vec<(String, PathBuf)> {
-    if cfg!(test) {
-        return Vec::new();
-    }
-    let home = dirs::home_dir().unwrap_or_default();
-    config()
-        .routing
-        .map(pick)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(id, path)| {
-            let path = match path.strip_prefix("~/") {
-                Some(rest) => home.join(rest),
-                None => PathBuf::from(path),
-            };
-            (id, path)
-        })
-        .collect()
 }
 
 /// Whether Mac captures of a dev site go straight to its session (`autoSend`, default on).
@@ -2096,6 +2047,10 @@ mod tests {
         assert!(config("{}").blocks_draw_clicks());
         assert!(config(r#"{"blockDrawClicks": true}"#).blocks_draw_clicks());
         assert!(!config(r#"{"blockDrawClicks": false}"#).blocks_draw_clicks());
+        // A key from an older release (`routing`, smart routing's) still lets the file read.
+        let old: Config =
+            serde_json::from_str(r#"{"blockDrawClicks": false, "routing": {"apps": {}}}"#).unwrap();
+        assert!(!old.blocks_draw_clicks());
     }
 
     #[test]

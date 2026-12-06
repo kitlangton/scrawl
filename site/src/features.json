@@ -538,17 +538,6 @@
       "docs": ["README.md#sending-captures-of-a-dev-site-to-its-session"]
     },
     {
-      "id": "smart-routing",
-      "group": "delivery",
-      "name": "Smart routing",
-      "says": "Weighs more clues (tab, Ghostty pane, window title, transcript) and sends with a 3 s undo, or offers a choice.",
-      "status": "experiment:smartRouting",
-      "platforms": ["mac"],
-      "added": "2026-10-19",
-      "config": [{ "key": "routing", "value": "{\"apps\": {…}, \"servers\": {…}}", "does": "Checkouts for apps and folders for file servers" }],
-      "docs": ["docs/10-system-design/50-routing-and-delivery"]
-    },
-    {
       "id": "delivery-retries",
       "group": "delivery",
       "name": "Retries",

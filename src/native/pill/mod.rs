@@ -53,13 +53,8 @@ static CANCEL_KEY: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::
 fn measure_labels(atlas: &mut GlyphAtlas, model: &mut PillModel, pres: &Pres) {
     let mut labels = model.labels;
     match pres {
-        Pres::Completed { label, routes } => {
+        Pres::Completed { label } => {
             labels.completed = atlas.update_completed(label).size_pt[0];
-            for (i, width) in labels.routes.iter_mut().enumerate() {
-                *width = routes
-                    .get(i)
-                    .map_or(0.0, |route| atlas.update_route(i, route).size_pt[0]);
-            }
         }
         Pres::Recording { keys, .. } => {
             labels.keys = [
@@ -945,8 +940,6 @@ impl PillRuntimeState {
             }
             ElemId::Paste => PillAction::Paste(None),
             ElemId::Inspect => PillAction::Inspect,
-            ElemId::Route0 => PillAction::Route(0),
-            ElemId::Route1 => PillAction::Route(1),
             _ => return,
         };
         let _ = self.action_tx.try_send(action);
@@ -1454,31 +1447,6 @@ fn emit_elem_prims(
             push_sprite(out, text, tx.uv, [fg, fg, fg, swap]);
             push_sprite(out, key_rect, key.uv, [fg, fg, fg, 0.55]);
         }
-        ElemId::Route0 | ElemId::Route1 => {
-            let index = usize::from(elem.id == ElemId::Route1);
-            // "Send to DESKTOP" is a suggestion: a faint fill sets it apart from the runner-up
-            // without competing with Paste.
-            let suggestion = atlas.route_text(index).starts_with("Send to ");
-            let rest = if suggestion { 0.07 } else { 0.0 };
-            if is_glass {
-                let smoke_a = 0.20 + rest + 0.12 * elem.hover + 0.06 * elem.press;
-                push_shape(out, [ox, oy, bw, bh], bh * 0.5, [0.06, 0.07, 0.10, smoke_a]);
-            } else {
-                let bg_a = rest + 0.08 * elem.hover + 0.06 * elem.press;
-                if bg_a > 0.002 {
-                    push_shape(out, [ox, oy, bw, bh], bh * 0.5, [1.0, 1.0, 1.0, bg_a]);
-                }
-            }
-            let tx = atlas.route_sprites[index];
-            let fg = if is_glass {
-                0.92 + 0.08 * elem.hover
-            } else if suggestion {
-                0.88 + 0.08 * elem.hover
-            } else {
-                0.74 + 0.22 * elem.hover
-            };
-            push_sprite(out, center_text(tx), tx.uv, [fg, fg, fg, 1.0]);
-        }
         ElemId::Cancel | ElemId::Inspect => {
             let label = if elem.id == ElemId::Cancel {
                 "Cancel"
@@ -1694,15 +1662,6 @@ mod tests {
 
     /// Draws the capsule for `pres` offscreen (never on screen) after `seconds` of motion from
     /// `from`, over a grey backdrop, as RGBA at 2x.
-    fn still(
-        pipelines: &mut MetalPipelines,
-        model: &mut PillModel,
-        pres: &Pres,
-        seconds: f32,
-    ) -> crate::model::RgbaFrame {
-        still_live(pipelines, model, pres, seconds, &LiveDraw::default())
-    }
-
     fn still_live(
         pipelines: &mut MetalPipelines,
         model: &mut PillModel,
@@ -1975,71 +1934,6 @@ mod tests {
             }
             if let Some(dir) = &out {
                 crate::render::save_png(&frame, &dir.join(format!("{name}.png"))).unwrap();
-            }
-        }
-    }
-
-    /// The Completed island's routing states, drawn offscreen. With `SCRAWL_PILL_STILLS=DIR` the
-    /// stills, and frames of the morph from "Copied" to the question, are written there.
-    #[test]
-    fn route_chips_render_offscreen() {
-        let mut pipelines = MetalPipelines::new(2.0).expect("MetalPipelines::new failed");
-        let mut model = PillModel::new(atlas::measure_metrics());
-        let completed = |label: &str, routes: &[&str]| Pres::Completed {
-            label: label.into(),
-            routes: routes.iter().map(|r| (*r).to_owned()).collect(),
-        };
-        let states = [
-            ("1-copied", completed("Copied", &[])),
-            (
-                "2-ask",
-                completed("Copied", &["Send to DESKTOP", "OPENCODE IOS"]),
-            ),
-            (
-                "3-undo-window",
-                completed("Sending to DESKTOP…", &["Send to OPENCODE IOS"]),
-            ),
-            ("4-sent", completed("Sent to OPENCODE IOS", &[])),
-        ];
-        let out = std::env::var_os("SCRAWL_PILL_STILLS").map(std::path::PathBuf::from);
-        if let Some(dir) = &out {
-            std::fs::create_dir_all(dir).unwrap();
-        }
-        let mut widths = Vec::new();
-        for (name, pres) in &states {
-            let frame = still(&mut pipelines, &mut model, pres, 1.5);
-            assert!(model.is_at_rest(), "{name} didn't settle");
-            let (_, items) = model::layout_of(pres, "0:00", model.labels, &model.metrics);
-            widths.push(items.last().map_or(0.0, |i| i.rect[0] + i.rect[2]) - items[0].rect[0]);
-            // Something was drawn: some pixels differ from the backdrop.
-            assert!(
-                frame.rgba.chunks_exact(4).any(|px| px[0] < 0x30),
-                "{name} drew nothing"
-            );
-            if let Some(dir) = &out {
-                crate::render::save_png(&frame, &dir.join(format!("{name}.png"))).unwrap();
-            }
-        }
-        // The question is wider than plain Copied by its two chips and still fits the panel.
-        assert!(widths[1] > widths[0] + 150.0, "{widths:?}");
-        assert!(widths.iter().all(|w| *w < PANEL_W - 40.0), "{widths:?}");
-        if let Some(dir) = &out {
-            still(&mut pipelines, &mut model, &states[0].1, 1.5);
-            for (i, t) in [0.0_f32, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45]
-                .into_iter()
-                .enumerate()
-            {
-                let dt = t - if i == 0 {
-                    0.0
-                } else {
-                    [0.0, 0.05, 0.1, 0.15, 0.2, 0.3][i - 1]
-                };
-                let frame = still(&mut pipelines, &mut model, &states[1].1, dt);
-                crate::render::save_png(
-                    &frame,
-                    &dir.join(format!("morph-{:03}ms.png", (t * 1000.0) as u32)),
-                )
-                .unwrap();
             }
         }
     }
