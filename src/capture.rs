@@ -1387,7 +1387,8 @@ impl SharedCaptureTelemetry {
             cfg!(target_os = "macos") && self.capture_mode.load(Ordering::Acquire) != 3;
         self.box_mark.store(mac_screen, Ordering::Release);
         if agent_context {
-            crate::ax::Prober::shared().begin(true);
+            // Places come from the Mac's Accessibility tree. Windows' UI Automation has none.
+            crate::ax::Prober::shared().begin(cfg!(target_os = "macos"));
         }
         self.active.store(true, Ordering::Release);
         let clicks = if self.mouse_live.load(Ordering::Acquire) {
@@ -4117,7 +4118,10 @@ mod tests {
     #[test]
     fn box_marks_are_on_for_a_mac_screen_recording_and_off_for_the_iphone_mirror() {
         let telemetry = session(1000.0, 1000.0);
-        assert!(telemetry.box_mark.load(Ordering::Acquire));
+        assert_eq!(
+            telemetry.box_mark.load(Ordering::Acquire),
+            cfg!(target_os = "macos")
+        );
         telemetry.capture_mode.store(3, Ordering::Release);
         telemetry.reset_for_session(TargetFrame {
             x: 0.0,
@@ -4137,6 +4141,7 @@ mod tests {
     /// pin, and without box marks (the iPhone mirror) or from the polled buttons a drag makes no
     /// box.
     #[test]
+    #[cfg(target_os = "macos")]
     fn a_kept_draw_key_drag_with_box_mark_on_becomes_one_box() {
         let telemetry = session(1000.0, 1000.0);
         let draw = telemetry.draw_mask();
@@ -4222,6 +4227,7 @@ mod tests {
     /// A box needs both its sides at the pin distance: a quick click flicked sideways drops a
     /// pin, and a long thin drag is no box (the poller's ink, as on main).
     #[test]
+    #[cfg(target_os = "macos")]
     fn a_flicked_click_is_a_pin_and_a_thin_drag_is_no_box() {
         let telemetry = session(1000.0, 1000.0);
         let draw = telemetry.draw_mask();
@@ -4253,6 +4259,7 @@ mod tests {
     /// starts where the box was let go, never at the stale point. With no move after the
     /// release, the box is alone.
     #[test]
+    #[cfg(target_os = "macos")]
     fn ink_after_a_box_in_one_hold_starts_where_the_box_was_let_go() {
         let telemetry = session(1000.0, 1000.0);
         let draw = telemetry.draw_mask();

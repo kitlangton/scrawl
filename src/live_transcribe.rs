@@ -316,12 +316,14 @@ mod tests {
     }
 
     /// The process table's state for `pid` ("Z" for a zombie), or "" once it is reaped.
+    #[cfg(unix)]
     fn process_state(pid: &str) -> String {
         let out = Command::new("ps").args(["-o", "stat=", "-p", pid]).output().unwrap();
         String::from_utf8_lossy(&out.stdout).trim().to_string()
     }
 
     #[test]
+    #[cfg(unix)]
     fn a_helper_that_quits_mid_stream_is_reaped() {
         let pid_file = std::env::temp_dir().join(format!(
             "scrawl-live-pid-{}-{:?}",
