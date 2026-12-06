@@ -4280,7 +4280,7 @@
       },
       "text": [
         {
-          "insert": "A live transcription that heard the pauses is dropped, and the cut WAV is transcribed instead."
+          "insert": "The transcript always comes from the cut WAV after the recording stops. The live words in the capsule are only a preview."
         }
       ],
       "children": []

@@ -26,9 +26,10 @@ pub struct Live {
     feeder: Option<JoinHandle<Result<Feeding>>>,
 }
 
+/// Owns the helper from the moment it starts, so every way out of `feed` kills and reaps it.
 struct Feeding {
     child: Child,
-    _stdin: ChildStdin,
+    stdin: Option<ChildStdin>,
 }
 
 impl Drop for Feeding {
@@ -114,15 +115,15 @@ fn feed(
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         );
     };
-    let mut child = match command.spawn() {
-        Ok(child) => child,
+    let mut feeding = match command.spawn() {
+        Ok(child) => Feeding { child, stdin: None },
         Err(error) => {
             show(&caption, &Caption::failed);
             return Err(error).context("Could not start scrawl-helper transcribe-stream");
         }
     };
-    let mut stdin = child.stdin.take().context("No helper stdin")?;
-    let stdout = child.stdout.take().context("No helper stdout")?;
+    let stdout = feeding.child.stdout.take().context("No helper stdout")?;
+    let stdin = feeding.stdin.insert(feeding.child.stdin.take().context("No helper stdin")?);
     std::thread::Builder::new()
         .name("scrawl-live-transcribe-out".into())
         .spawn(move || {
@@ -170,10 +171,7 @@ fn feed(
         }
         std::thread::park_timeout(FEED_EVERY);
     }
-    Ok(Feeding {
-        child,
-        _stdin: stdin,
-    })
+    Ok(feeding)
 }
 
 #[cfg(test)]
@@ -315,5 +313,41 @@ mod tests {
         let started = Instant::now();
         drop(live);
         assert!(started.elapsed() < Duration::from_secs(2));
+    }
+
+    /// The process table's state for `pid` ("Z" for a zombie), or "" once it is reaped.
+    fn process_state(pid: &str) -> String {
+        let out = Command::new("ps").args(["-o", "stat=", "-p", pid]).output().unwrap();
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    }
+
+    #[test]
+    fn a_helper_that_quits_mid_stream_is_reaped() {
+        let pid_file = std::env::temp_dir().join(format!(
+            "scrawl-live-pid-{}-{:?}",
+            std::process::id(),
+            Instant::now()
+        ));
+        let samples = Arc::new(Mutex::new(Vec::new()));
+        let shown = caption();
+        let live = Live::start_with(
+            fake(&format!("echo $$ > '{}'", pid_file.display())),
+            Arc::clone(&samples),
+            Arc::clone(&shown),
+        )
+        .unwrap();
+        // The helper has exited when its output closes.
+        wait_for(&shown, |c| c.state == crate::live_audio::CaptionState::Failed);
+        let pid = std::fs::read_to_string(&pid_file).unwrap().trim().to_string();
+        let _ = std::fs::remove_file(&pid_file);
+        // Words now go to a helper that has quit, so the feeder's write fails and it gives up.
+        samples.lock().unwrap().extend([0.1; 1600]);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !live.feeder.as_ref().unwrap().is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(live.feeder.as_ref().unwrap().is_finished());
+        assert_eq!(process_state(&pid), "", "the helper was left as a zombie");
+        drop(live);
     }
 }

@@ -4112,6 +4112,23 @@ mod tests {
     /// Holding ⇧ and clicking three places drops three pins, and the lines the poller draws on
     /// the way from one pin to the next stay, each before the pin it ends at. The next hold
     /// carries on the numbering.
+    /// Each recording's setup turns box marks on for a Mac screen recording and off for the
+    /// iPhone mirror (capture mode 3).
+    #[test]
+    fn box_marks_are_on_for_a_mac_screen_recording_and_off_for_the_iphone_mirror() {
+        let telemetry = session(1000.0, 1000.0);
+        assert!(telemetry.box_mark.load(Ordering::Acquire));
+        telemetry.capture_mode.store(3, Ordering::Release);
+        telemetry.reset_for_session(TargetFrame {
+            x: 0.0,
+            y: 0.0,
+            width: 1000.0,
+            height: 1000.0,
+            scale: 2.0,
+        });
+        assert!(!telemetry.box_mark.load(Ordering::Acquire));
+    }
+
     /// In a Mac screen recording, a kept draw-key drag past the pin distance is one box: the trail ink
     /// of its hold goes, no ink grows while it is dragged, a draw key let go mid-drag keeps the
     /// box and clears the cursor dot, the overlay sees its outline until release, and its far
@@ -4123,7 +4140,7 @@ mod tests {
     fn a_kept_draw_key_drag_with_box_mark_on_becomes_one_box() {
         let telemetry = session(1000.0, 1000.0);
         let draw = telemetry.draw_mask();
-        telemetry.box_mark.store(true, Ordering::Release);
+        assert!(telemetry.box_mark.load(Ordering::Acquire), "a Mac screen recording marks boxes");
         let ink_points = || {
             telemetry
                 .live_ink
@@ -4178,6 +4195,7 @@ mod tests {
         telemetry.shift_down(telemetry.elapsed_ms(), 300.0, 300.0);
         assert!(telemetry.shift_up(telemetry.elapsed_ms() + 50, 600.0, 600.0));
         assert!(telemetry.tap_presses_on(|| true));
+        // As the iPhone mirror's setup leaves it (see the test above).
         telemetry.box_mark.store(false, Ordering::Release);
         assert!(telemetry.block_press(300.0, 300.0, draw, || false));
         telemetry.note_left_button(true);
@@ -4207,7 +4225,7 @@ mod tests {
     fn a_flicked_click_is_a_pin_and_a_thin_drag_is_no_box() {
         let telemetry = session(1000.0, 1000.0);
         let draw = telemetry.draw_mask();
-        telemetry.box_mark.store(true, Ordering::Release);
+        assert!(telemetry.box_mark.load(Ordering::Acquire), "a Mac screen recording marks boxes");
         // Ford's flick: 14.7 by 2.2 points in 77 ms.
         assert!(telemetry.block_press(100.0, 100.0, draw, || false));
         telemetry.note_left_button(true);
@@ -4238,7 +4256,7 @@ mod tests {
     fn ink_after_a_box_in_one_hold_starts_where_the_box_was_let_go() {
         let telemetry = session(1000.0, 1000.0);
         let draw = telemetry.draw_mask();
-        telemetry.box_mark.store(true, Ordering::Release);
+        assert!(telemetry.box_mark.load(Ordering::Acquire), "a Mac screen recording marks boxes");
         // The system's last event before the press: the stale reading for the whole box.
         let stale = (195.0, 198.0);
         let poll = |polled: (f64, f64), held: bool, prev: bool| {

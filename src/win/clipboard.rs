@@ -139,13 +139,8 @@ fn decode_png(png_bytes: &[u8]) -> Result<(u32, u32, Vec<u8>)> {
     Ok((info.width, info.height, rgba))
 }
 
+/// The image as PNG and as a DIB (`CF_DIBV5`), for apps that take either.
 pub fn set_png(png_bytes: &[u8]) -> Result<()> {
-    set_png_and_text(png_bytes, None)
-}
-
-/// The image and, with `text`, the text too, so one Ctrl+V gives each app what it takes: a
-/// browser or Electron composer attaches the image and inserts the text, a terminal the text.
-pub fn set_png_and_text(png_bytes: &[u8], text: Option<&str>) -> Result<()> {
     let (width, height, rgba) = decode_png(png_bytes)?;
     let dib = dib_v5(width, height, &rgba);
     let png_name = wide("PNG");
@@ -156,8 +151,5 @@ pub fn set_png_and_text(png_bytes: &[u8], text: Option<&str>) -> Result<()> {
         put(png_format, png_bytes)?;
     }
     put(u32::from(CF_DIBV5.0), &dib)?;
-    if let Some(text) = text {
-        put(u32::from(CF_UNICODETEXT.0), &unicode_text(text))?;
-    }
     Ok(())
 }
