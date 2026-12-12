@@ -2,42 +2,42 @@
   "capture": "scrawl-1792524740501-170ef-9.scrawl",
   "savedDecision": "send CANVAS",
   "page": {
-    "url": "https://studio.taila8e7c7.ts.net:8444/raw/2026-10-20-hex-motion/index.html",
-    "served": "https://studio.taila8e7c7.ts.net:8444/raw/",
+    "url": "https://studio.example.ts.net:8444/raw/2026-10-20-hex-motion/index.html",
+    "served": "https://studio.example.ts.net:8444/raw/",
     "file": "2026-10-20-hex-motion/index.html",
     "modifiedMs": 1792526983885,
     "writes": [
       {
-        "session": "ses_ea5ccfdb5ffexzOtV2IhepF3S4",
-        "root": "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn",
+        "session": "ses_fixture0001",
+        "root": "ses_fixture0002",
         "tool": "shell",
         "ran": 1792526934905,
         "done": 1792526940087
       },
       {
-        "session": "ses_ea5ccfdb5ffexzOtV2IhepF3S4",
-        "root": "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn",
+        "session": "ses_fixture0001",
+        "root": "ses_fixture0002",
         "tool": "read",
         "ran": 1792526954581,
         "done": 1792526954882
       },
       {
-        "session": "ses_ea5ccfdb5ffexzOtV2IhepF3S4",
-        "root": "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn",
+        "session": "ses_fixture0001",
+        "root": "ses_fixture0002",
         "tool": "read",
         "ran": 1792526954910,
         "done": 1792526955275
       },
       {
-        "session": "ses_ea5ccfdb5ffexzOtV2IhepF3S4",
-        "root": "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn",
+        "session": "ses_fixture0001",
+        "root": "ses_fixture0002",
         "tool": "edit",
         "ran": 1792526982484,
         "done": 1792526982503
       },
       {
-        "session": "ses_ea5ccfdb5ffexzOtV2IhepF3S4",
-        "root": "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn",
+        "session": "ses_fixture0001",
+        "root": "ses_fixture0002",
         "tool": "edit",
         "ran": 1792526983875,
         "done": 1792526983886
@@ -56,137 +56,137 @@
       "windowTitle": "Hex Motion & Metal Rendering — Before / After",
       "displayId": 3,
       "frame": {
-        "x": 0.0,
-        "y": 0.0,
-        "width": 2560.0,
-        "height": 1440.0,
-        "scale": 2.0
+        "x": 0,
+        "y": 0,
+        "width": 2560,
+        "height": 1440,
+        "scale": 2
       }
     },
     "transcript": {
       "source": "speech-analyzer",
       "model": "SpeechTranscriber en_US",
-      "text": "We don't need pain transitions, that's for sure. That's not great. Oh, that's nice. It's faster. Um, There's some jumps, though, in the animation.",
+      "text": "Skip the pane transitions here. The second curve feels much snappier, though there is still a small jump at the end of the animation.",
       "segments": [],
       "words": [
         {
-          "t0": 360,
-          "t1": 660,
-          "text": "We"
+          "t0": 240,
+          "t1": 420,
+          "text": "Skip"
         },
         {
-          "t0": 660,
-          "t1": 900,
-          "text": "don't"
-        },
-        {
-          "t0": 900,
-          "t1": 960,
-          "text": "need"
-        },
-        {
-          "t0": 960,
-          "t1": 1200,
-          "text": "pain"
-        },
-        {
-          "t0": 1200,
-          "t1": 2160,
-          "text": "transitions,"
-        },
-        {
-          "t0": 2160,
-          "t1": 2400,
-          "text": "that's"
-        },
-        {
-          "t0": 2400,
-          "t1": 2520,
-          "text": "for"
-        },
-        {
-          "t0": 2520,
-          "t1": 2760,
-          "text": "sure."
-        },
-        {
-          "t0": 2820,
-          "t1": 3060,
-          "text": "That's"
-        },
-        {
-          "t0": 3060,
-          "t1": 3120,
-          "text": "not"
-        },
-        {
-          "t0": 3120,
-          "t1": 3720,
-          "text": "great."
-        },
-        {
-          "t0": 5520,
-          "t1": 6060,
-          "text": "Oh,"
-        },
-        {
-          "t0": 6060,
-          "t1": 6300,
-          "text": "that's"
-        },
-        {
-          "t0": 6300,
-          "t1": 6540,
-          "text": "nice."
-        },
-        {
-          "t0": 6600,
-          "t1": 6900,
-          "text": "It's"
-        },
-        {
-          "t0": 6900,
-          "t1": 7560,
-          "text": "faster."
-        },
-        {
-          "t0": 8460,
-          "t1": 9120,
-          "text": "Um,"
-        },
-        {
-          "t0": 9120,
-          "t1": 11700,
-          "text": "There's"
-        },
-        {
-          "t0": 11700,
-          "t1": 11760,
-          "text": "some"
-        },
-        {
-          "t0": 11760,
-          "t1": 12120,
-          "text": "jumps,"
-        },
-        {
-          "t0": 12120,
-          "t1": 12300,
-          "text": "though,"
-        },
-        {
-          "t0": 12300,
-          "t1": 12420,
-          "text": "in"
-        },
-        {
-          "t0": 12420,
-          "t1": 12540,
+          "t0": 480,
+          "t1": 615,
           "text": "the"
         },
         {
-          "t0": 12540,
-          "t1": 13080,
+          "t0": 675,
+          "t1": 855,
+          "text": "pane"
+        },
+        {
+          "t0": 915,
+          "t1": 1410,
+          "text": "transitions"
+        },
+        {
+          "t0": 1470,
+          "t1": 1695,
+          "text": "here."
+        },
+        {
+          "t0": 1755,
+          "t1": 1890,
+          "text": "The"
+        },
+        {
+          "t0": 1950,
+          "t1": 2220,
+          "text": "second"
+        },
+        {
+          "t0": 2280,
+          "t1": 2505,
+          "text": "curve"
+        },
+        {
+          "t0": 2565,
+          "t1": 2790,
+          "text": "feels"
+        },
+        {
+          "t0": 2850,
+          "t1": 3030,
+          "text": "much"
+        },
+        {
+          "t0": 3090,
+          "t1": 3495,
+          "text": "snappier,"
+        },
+        {
+          "t0": 3555,
+          "t1": 3825,
+          "text": "though"
+        },
+        {
+          "t0": 3885,
+          "t1": 4110,
+          "text": "there"
+        },
+        {
+          "t0": 4170,
+          "t1": 4290,
+          "text": "is"
+        },
+        {
+          "t0": 4350,
+          "t1": 4575,
+          "text": "still"
+        },
+        {
+          "t0": 4635,
+          "t1": 4755,
+          "text": "a"
+        },
+        {
+          "t0": 4815,
+          "t1": 5040,
+          "text": "small"
+        },
+        {
+          "t0": 5100,
+          "t1": 5280,
+          "text": "jump"
+        },
+        {
+          "t0": 5340,
+          "t1": 5460,
+          "text": "at"
+        },
+        {
+          "t0": 5520,
+          "t1": 5655,
+          "text": "the"
+        },
+        {
+          "t0": 5715,
+          "t1": 5850,
+          "text": "end"
+        },
+        {
+          "t0": 5910,
+          "t1": 6030,
+          "text": "of"
+        },
+        {
+          "t0": 6090,
+          "t1": 6225,
+          "text": "the"
+        },
+        {
+          "t0": 6285,
+          "t1": 6735,
           "text": "animation."
         }
       ]
@@ -254,88 +254,88 @@
         "t": 2087,
         "x": 0.3731064,
         "y": 0.6736247,
-        "dx": 0.0,
-        "dy": 1.0
+        "dx": 0,
+        "dy": 1
       },
       {
         "kind": "scroll",
         "t": 2112,
         "x": 0.3731064,
         "y": 0.6736247,
-        "dx": 0.0,
-        "dy": 1.0
+        "dx": 0,
+        "dy": 1
       },
       {
         "kind": "scroll",
         "t": 2137,
         "x": 0.3731064,
         "y": 0.6736247,
-        "dx": 0.0,
-        "dy": 3.0
+        "dx": 0,
+        "dy": 3
       },
       {
         "kind": "scroll",
         "t": 2182,
         "x": 0.3731064,
         "y": 0.6736247,
-        "dx": 0.0,
-        "dy": 4.0
+        "dx": 0,
+        "dy": 4
       },
       {
         "kind": "scroll",
         "t": 2220,
         "x": 0.3731064,
         "y": 0.6736247,
-        "dx": 0.0,
-        "dy": 5.0
+        "dx": 0,
+        "dy": 5
       },
       {
         "kind": "scroll",
         "t": 2421,
         "x": 0.37035066,
         "y": 0.6454888,
-        "dx": 0.0,
-        "dy": 1.0
+        "dx": 0,
+        "dy": 1
       },
       {
         "kind": "scroll",
         "t": 2437,
         "x": 0.37035066,
         "y": 0.64299315,
-        "dx": 0.0,
-        "dy": 1.0
+        "dx": 0,
+        "dy": 1
       },
       {
         "kind": "scroll",
         "t": 2454,
         "x": 0.37035066,
         "y": 0.6404975,
-        "dx": 0.0,
-        "dy": 3.0
+        "dx": 0,
+        "dy": 3
       },
       {
         "kind": "scroll",
         "t": 2487,
         "x": 0.37081757,
         "y": 0.6353651,
-        "dx": 0.0,
-        "dy": 5.0
+        "dx": 0,
+        "dy": 5
       },
       {
         "kind": "scroll",
         "t": 2520,
         "x": 0.371051,
         "y": 0.627596,
-        "dx": 0.0,
-        "dy": 6.0
+        "dx": 0,
+        "dy": 6
       },
       {
         "kind": "scroll",
         "t": 3570,
         "x": 0.2516907,
         "y": 0.5198161,
-        "dx": 0.0,
-        "dy": 1.0
+        "dx": 0,
+        "dy": 1
       },
       {
         "kind": "click",
@@ -364,12 +364,12 @@
         "source": "port",
         "pointer": {
           "kind": "folder",
-          "path": "/Users/kit/code/open-source/gpu-gallery",
-          "root": "/Users/kit/code/open-source/gpu-gallery",
+          "path": "/Users/dev/code/open-source/gpu-gallery",
+          "root": "/Users/dev/code/open-source/gpu-gallery",
           "tree": true,
-          "repo": "/Users/kit/code/open-source/gpu-gallery"
+          "repo": "/Users/dev/code/open-source/gpu-gallery"
         },
-        "note": "https://studio.taila8e7c7.ts.net:8444 (port 8460 here) is served from /Users/kit/code/open-source/gpu-gallery"
+        "note": "https://studio.example.ts.net:8444 (port 8460 here) is served from /Users/dev/code/open-source/gpu-gallery"
       },
       {
         "source": "title",
@@ -389,12 +389,16 @@
         "pointer": {
           "kind": "words",
           "words": [
-            "pain",
+            "skip",
+            "pane",
             "transitions",
-            "great",
-            "faster",
-            "jumps",
+            "second",
+            "curve",
+            "snappier",
             "though",
+            "small",
+            "jump",
+            "end",
             "animation"
           ]
         },
@@ -403,285 +407,285 @@
     ],
     "candidates": [
       {
-        "id": "ses_eb96316daffevhidtO7Z4W583K",
+        "id": "ses_fixture0003",
         "title": "FLIT",
-        "directory": "/Users/kit/code/open-source/flit",
-        "repo": "/Users/kit/code/open-source/flit",
+        "directory": "/Users/dev/code/open-source/flit",
+        "repo": "/Users/dev/code/open-source/flit",
         "updatedMs": 1792524728204,
         "viewedMs": 1792523687397
       },
       {
-        "id": "ses_edb79c155ffeZ8eqFja5zoWOlX",
+        "id": "ses_fixture0004",
         "title": "DESKTOP",
-        "directory": "/Users/kit/code/open-source/opencode",
-        "repo": "/Users/kit/code/open-source/opencode",
+        "directory": "/Users/dev/code/open-source/opencode",
+        "repo": "/Users/dev/code/open-source/opencode",
         "updatedMs": 1792524692147,
         "viewedMs": 1792524529675
       },
       {
-        "id": "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn",
+        "id": "ses_fixture0002",
         "title": "HEX",
-        "directory": "/Users/kit/code/open-source/hex",
-        "repo": "/Users/kit/code/open-source/hex",
+        "directory": "/Users/dev/code/open-source/hex",
+        "repo": "/Users/dev/code/open-source/hex",
         "updatedMs": 1792524691979,
         "viewedMs": 1792522910999
       },
       {
-        "id": "ses_ec91ede28ffeFpn6L7FZtGoka0",
+        "id": "ses_fixture0005",
         "title": "KNOBS",
-        "directory": "/Users/kit/code/open-source/knobs",
-        "repo": "/Users/kit/code/open-source/knobs",
+        "directory": "/Users/dev/code/open-source/knobs",
+        "repo": "/Users/dev/code/open-source/knobs",
         "updatedMs": 1792524428015,
         "viewedMs": 1792524428209
       },
       {
-        "id": "ses_f501e10c4ffedeySM4jnNIe3AD",
+        "id": "ses_fixture0006",
         "title": "OPENCODE IOS",
-        "directory": "/Users/kit/code/open-source/opencode-ios-oc380-loading",
-        "repo": "/Users/kit/code/open-source/opencode-ios-sf-picks",
+        "directory": "/Users/dev/code/open-source/opencode-ios-oc380-loading",
+        "repo": "/Users/dev/code/open-source/opencode-ios-sf-picks",
         "updatedMs": 1792524312168,
         "viewedMs": 1792524312237
       },
       {
-        "id": "ses_efcd8972fffeT5zZbj9YtIl3LU",
+        "id": "ses_fixture0007",
         "title": "HOME",
-        "directory": "/Users/kit/code/home",
-        "repo": "/Users/kit/code/home",
+        "directory": "/Users/dev/code/home",
+        "repo": "/Users/dev/code/home",
         "updatedMs": 1792524271353,
         "viewedMs": 1792524271390
       },
       {
-        "id": "ses_ec318a614ffeQvPht0qntUnIcP",
+        "id": "ses_fixture0008",
         "title": "CANVAS",
-        "directory": "/Users/kit/code/open-source/gpu-gallery",
-        "repo": "/Users/kit/code/open-source/gpu-gallery",
+        "directory": "/Users/dev/code/open-source/gpu-gallery",
+        "repo": "/Users/dev/code/open-source/gpu-gallery",
         "updatedMs": 1792524265979,
         "viewedMs": 1792477150781
       },
       {
-        "id": "ses_ed125b1feffeX5uSGJiGJJ0Zq1",
+        "id": "ses_fixture0009",
         "title": "PROBLEMS",
-        "directory": "/Users/kit/code/worktrees/team-board/task-page",
-        "repo": "/Users/kit/code/worktrees/team-board/rewrite",
+        "directory": "/Users/dev/code/worktrees/team-board/task-page",
+        "repo": "/Users/dev/code/worktrees/team-board/rewrite",
         "updatedMs": 1792524255031,
         "viewedMs": 1792524255129
       },
       {
-        "id": "ses_edb816b31ffe4B3nexhh9rqAJp",
+        "id": "ses_fixture0010",
         "title": "SCRAWL",
-        "directory": "/Users/kit/code/open-source/scrawl",
-        "repo": "/Users/kit/code/open-source/scrawl",
+        "directory": "/Users/dev/code/open-source/scrawl",
+        "repo": "/Users/dev/code/open-source/scrawl",
         "updatedMs": 1792523771831,
         "viewedMs": 1792519144207
       },
       {
-        "id": "ses_eb97fd4bcffeuNORqi0lEBAC73",
+        "id": "ses_fixture0011",
         "title": "KIT MOTION",
-        "directory": "/Users/kit/code/home/research/2026-10-16-motion-v3",
-        "repo": "/Users/kit/code/home",
+        "directory": "/Users/dev/code/home/research/2026-10-16-motion-v3",
+        "repo": "/Users/dev/code/home",
         "updatedMs": 1792523767105,
         "viewedMs": 1792517287142
       },
       {
-        "id": "ses_ee2d10e0bffeibMGwlBmCwZoQI",
+        "id": "ses_fixture0012",
         "title": "GAME ENGINE",
-        "directory": "/Users/kit/code/open-source/arcade",
-        "repo": "/Users/kit/code/open-source/arcade",
+        "directory": "/Users/dev/code/open-source/arcade",
+        "repo": "/Users/dev/code/open-source/arcade",
         "updatedMs": 1792523704532,
         "viewedMs": 1792523704725
       },
       {
-        "id": "ses_ea859384fffdECcdg0RfwQC1HJ",
+        "id": "ses_fixture0013",
         "title": "PASSWORD AUDIT",
-        "directory": "/Users/kit/.local/share/opencode-studio-migration/data/opencode/worktree/46555d/stellar-star",
-        "repo": "/Users/kit/code/home",
+        "directory": "/Users/dev/.local/share/opencode-studio-migration/data/opencode/worktree/46555d/stellar-star",
+        "repo": "/Users/dev/code/home",
         "updatedMs": 1792520348990,
         "viewedMs": 1792478242962
       },
       {
-        "id": "ses_f13460621ffeQz0u4Attrj4Z4l",
+        "id": "ses_fixture0014",
         "title": "SLACKBOT",
-        "directory": "/Users/kit/code/open-source/opencode-slack",
-        "repo": "/Users/kit/code/open-source/opencode-slack",
+        "directory": "/Users/dev/code/open-source/opencode-slack",
+        "repo": "/Users/dev/code/open-source/opencode-slack",
         "updatedMs": 1792478486144,
         "viewedMs": 1792440889443
       },
       {
-        "id": "ses_ebd33f90bffer4eZZgeryssZt3",
+        "id": "ses_fixture0015",
         "title": "SERVER VOICE",
-        "directory": "/Users/kit/worktrees/opencode/server-voice",
-        "repo": "/Users/kit/code/open-source/opencode",
+        "directory": "/Users/dev/worktrees/opencode/server-voice",
+        "repo": "/Users/dev/code/open-source/opencode",
         "updatedMs": 1792478486119,
         "viewedMs": 1792442360125
       },
       {
-        "id": "ses_ead6919a3ffevHC33dOqB663bd",
+        "id": "ses_fixture0016",
         "title": "Feedback synonym",
-        "directory": "/Users/kit/code/open-source/arcade",
-        "repo": "/Users/kit/code/open-source/arcade",
+        "directory": "/Users/dev/code/open-source/arcade",
+        "repo": "/Users/dev/code/open-source/arcade",
         "updatedMs": 1792474285630,
         "viewedMs": 1792473284006
       },
       {
-        "id": "ses_eb4805506ffdExxfN3euuGJzSR",
+        "id": "ses_fixture0017",
         "title": "Quick check-in",
-        "directory": "/Users/kit/code/open-source/scrawl",
-        "repo": "/Users/kit/code/open-source/scrawl",
+        "directory": "/Users/dev/code/open-source/scrawl",
+        "repo": "/Users/dev/code/open-source/scrawl",
         "updatedMs": 1792472119901,
         "viewedMs": 1792302248443
       },
       {
-        "id": "ses_f0c100c89ffeta4TCCxgTHFI2J",
+        "id": "ses_fixture0018",
         "title": "UP DOWN APP",
-        "directory": "/Users/kit/code/open-source/life-hub-uikit",
-        "repo": "/Users/kit/code/open-source/life-hub-uikit",
+        "directory": "/Users/dev/code/open-source/life-hub-uikit",
+        "repo": "/Users/dev/code/open-source/life-hub-uikit",
         "updatedMs": 1792454885370,
         "viewedMs": 1792454885390
       },
       {
-        "id": "ses_ebea564f3ffeI16n54W8y9Mtyz",
+        "id": "ses_fixture0019",
         "title": "CONSOLE VORTEX",
-        "directory": "/Users/kit/code/open-source/opencode-console",
-        "repo": "/Users/kit/code/open-source/opencode-console",
+        "directory": "/Users/dev/code/open-source/opencode-console",
+        "repo": "/Users/dev/code/open-source/opencode-console",
         "updatedMs": 1792438810776,
         "viewedMs": 1792438810783
       },
       {
-        "id": "ses_ead6fc607ffeQrhX4zQOyKuUWk",
+        "id": "ses_fixture0020",
         "title": "Streaming Markdown Profiling & Library",
-        "directory": "/Users/kit/code/open-source/streaming-markdown-lab",
+        "directory": "/Users/dev/code/open-source/streaming-markdown-lab",
         "updatedMs": 1792437625175,
         "viewedMs": 1792392138105
       },
       {
-        "id": "ses_ead884a3dffephbfYhZ8yrShY4",
+        "id": "ses_fixture0021",
         "title": "JEVAL",
-        "directory": "/Users/kit/code/home",
-        "repo": "/Users/kit/code/home",
+        "directory": "/Users/dev/code/home",
+        "repo": "/Users/dev/code/home",
         "updatedMs": 1792436507580,
         "viewedMs": 1792389692797
       },
       {
-        "id": "ses_ebe313af4ffex4Y5UKIvEiftzm",
+        "id": "ses_fixture0022",
         "title": "OPENCODE CONSOLE",
-        "directory": "/Users/kit/code/open-source/opencode-console",
-        "repo": "/Users/kit/code/open-source/opencode-console",
+        "directory": "/Users/dev/code/open-source/opencode-console",
+        "repo": "/Users/dev/code/open-source/opencode-console",
         "updatedMs": 1792431356040,
         "viewedMs": 1792187291153
       },
       {
-        "id": "ses_eb480ee0affeghrrePfmjzMFLX",
+        "id": "ses_fixture0023",
         "title": "Public-site audit fixes",
-        "directory": "/Users/kit/.local/share/opencode-studio-migration/data/opencode/worktree/012780/lucky-rocket",
-        "repo": "/Users/kit/code/open-source/opencode",
+        "directory": "/Users/dev/.local/share/opencode-studio-migration/data/opencode/worktree/012780/lucky-rocket",
+        "repo": "/Users/dev/code/open-source/opencode",
         "updatedMs": 1792429760607,
         "viewedMs": 1792358813510
       },
       {
-        "id": "ses_eaf459a69ffeRF6Oq8hjTbVtvR",
+        "id": "ses_fixture0024",
         "title": "MODEL PICKER",
-        "directory": "/Users/kit/code/open-source/opencode-ios-model-picker",
-        "repo": "/Users/kit/code/open-source/opencode-ios-sf-picks",
+        "directory": "/Users/dev/code/open-source/opencode-ios-model-picker",
+        "repo": "/Users/dev/code/open-source/opencode-ios-sf-picks",
         "updatedMs": 1792424967210,
         "viewedMs": 1792363784492
       },
       {
-        "id": "ses_ead37e06cffeRfPkN2vrbdNWDs",
+        "id": "ses_fixture0025",
         "title": "SCRAWL RECORDER",
-        "directory": "/Users/kit/code/open-source/scrawl",
-        "repo": "/Users/kit/code/open-source/scrawl",
+        "directory": "/Users/dev/code/open-source/scrawl",
+        "repo": "/Users/dev/code/open-source/scrawl",
         "updatedMs": 1792391837251,
         "viewedMs": 1792391837366
       },
       {
-        "id": "ses_ead693524ffew0n2o1ghgLBa6q",
+        "id": "ses_fixture0026",
         "title": "Claude typo",
-        "directory": "/Users/kit/code",
+        "directory": "/Users/dev/code",
         "updatedMs": 1792386980319,
         "viewedMs": 1792386977838
       },
       {
-        "id": "ses_eb4808112ffdq5ncWwmVhRPaRq",
+        "id": "ses_fixture0027",
         "title": "SPR good to go?",
-        "directory": "/Users/kit/.local/share/opencode-studio-migration/data/opencode/worktree/012780/quick-tiger",
-        "repo": "/Users/kit/code/open-source/opencode",
+        "directory": "/Users/dev/.local/share/opencode-studio-migration/data/opencode/worktree/012780/quick-tiger",
+        "repo": "/Users/dev/code/open-source/opencode",
         "updatedMs": 1792269008625,
         "viewedMs": 1792268816383
       },
       {
-        "id": "ses_ec39487c0ffezso4grvaG2gs9n",
+        "id": "ses_fixture0028",
         "title": "OPEN MONEY",
-        "directory": "/Users/kit/code/open-source/openmoney",
-        "repo": "/Users/kit/code/open-source/openmoney",
+        "directory": "/Users/dev/code/open-source/openmoney",
+        "repo": "/Users/dev/code/open-source/openmoney",
         "updatedMs": 1792251233509,
         "viewedMs": 1792251233513
       },
       {
-        "id": "ses_eb8255eacffe553A73CCAC1745",
+        "id": "ses_fixture0029",
         "title": "Project screenshots",
-        "directory": "/Users/kit/code/home",
-        "repo": "/Users/kit/code/home",
+        "directory": "/Users/dev/code/home",
+        "repo": "/Users/dev/code/home",
         "updatedMs": 1792206962866,
         "viewedMs": 1792206962871
       },
       {
-        "id": "ses_eb891d476ffeDD0D2B647FDC4B",
+        "id": "ses_fixture0030",
         "title": "Taelin’s infinite-chat compaction algorithm",
-        "directory": "/Users/kit/code/home",
-        "repo": "/Users/kit/code/home",
+        "directory": "/Users/dev/code/home",
+        "repo": "/Users/dev/code/home",
         "updatedMs": 1792206712130,
         "viewedMs": 1792206712132
       },
       {
-        "id": "ses_ebd58b4a3ffeOuHOBJ84IHoNGc",
+        "id": "ses_fixture0031",
         "title": "DEADBOLT",
-        "directory": "/Users/kit/code/open-source/deadbolt",
-        "repo": "/Users/kit/code/open-source/deadbolt",
+        "directory": "/Users/dev/code/open-source/deadbolt",
+        "repo": "/Users/dev/code/open-source/deadbolt",
         "updatedMs": 1792177126854,
         "viewedMs": 1792172591104
       },
       {
-        "id": "ses_ec4dfeed7ffebmlNkG7QK04Tqq",
+        "id": "ses_fixture0032",
         "title": "AI TALK",
-        "directory": "/Users/kit/code/open-source/ai-talk",
-        "repo": "/Users/kit/code/open-source/ai-talk",
+        "directory": "/Users/dev/code/open-source/ai-talk",
+        "repo": "/Users/dev/code/open-source/ai-talk",
         "updatedMs": 1792171656850,
         "viewedMs": 1792123145000
       },
       {
-        "id": "ses_ebef6c45fffevSGyuztH3R6AVp",
+        "id": "ses_fixture0033",
         "title": "BROWSER CONTROL",
-        "directory": "/Users/kit/code/open-source/browser-control",
-        "repo": "/Users/kit/code/open-source/browser-control",
+        "directory": "/Users/dev/code/open-source/browser-control",
+        "repo": "/Users/dev/code/open-source/browser-control",
         "updatedMs": 1792094949860,
         "viewedMs": 1792094949875
       },
       {
-        "id": "ses_ec299b65affePaP87h2UYqEf3x",
+        "id": "ses_fixture0034",
         "title": "free-tier read-only test 3 (delete me)",
         "directory": "/private/var/folders/4t/_jnrck017r5f_jttbc19b7s40000gn/T/opencode/freetier-test",
         "updatedMs": 1792031486314,
         "viewedMs": 1792031486324
       },
       {
-        "id": "ses_ec29a0324ffekLZrOzpDctJphz",
+        "id": "ses_fixture0035",
         "title": "free-tier read-only test 2 (delete me)",
         "directory": "/private/var/folders/4t/_jnrck017r5f_jttbc19b7s40000gn/T/opencode/freetier-test",
         "updatedMs": 1792031462829,
         "viewedMs": 1792031462855
       },
       {
-        "id": "ses_ec29a4978ffeOYfAtDvrTaG8WG",
+        "id": "ses_fixture0036",
         "title": "free-tier read-only test (delete me)",
         "directory": "/private/var/folders/4t/_jnrck017r5f_jttbc19b7s40000gn/T/opencode/freetier-test",
         "updatedMs": 1792031446084,
         "viewedMs": 1792031446101
       },
       {
-        "id": "ses_ec8ac0d73ffeYDTUgKZeuLdJ5X",
+        "id": "ses_fixture0037",
         "title": "CHOOSER",
-        "directory": "/Users/kit/code/experiments/typescript/choose-gpu",
-        "repo": "/Users/kit/code/experiments/typescript/choose-gpu",
+        "directory": "/Users/dev/code/experiments/typescript/choose-gpu",
+        "repo": "/Users/dev/code/experiments/typescript/choose-gpu",
         "updatedMs": 1791956676331,
         "viewedMs": 1791953219243
       }

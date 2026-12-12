@@ -174,7 +174,7 @@ pub fn uninstall(places: &Places) -> Result<()> {
     Ok(())
 }
 
-/// `~/.local/bin/scrawl` rather than `/Users/kit/.local/bin/scrawl`.
+/// `~/.local/bin/scrawl` rather than `/Users/dev/.local/bin/scrawl`.
 pub fn tilde(path: &Path) -> String {
     if let Some(home) = std::env::var_os("HOME").map(PathBuf::from)
         && let Ok(rest) = path.strip_prefix(&home)
