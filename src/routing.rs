@@ -659,10 +659,10 @@ mod tests {
         let listen = "p48211\ncnode\np48211\np50002\n";
         assert_eq!(parse_lsof_pids(listen), vec![48211, 50002]);
         assert!(parse_lsof_pids("").is_empty());
-        let cwd = "p48211\nfcwd\nn/Users/kit/code/open-source/scrawl/site\n";
+        let cwd = "p48211\nfcwd\nn/Users/dev/code/open-source/scrawl/site\n";
         assert_eq!(
             parse_lsof_cwd(cwd),
-            Some(PathBuf::from("/Users/kit/code/open-source/scrawl/site"))
+            Some(PathBuf::from("/Users/dev/code/open-source/scrawl/site"))
         );
         assert_eq!(parse_lsof_cwd("p1\nfcwd\n"), None);
     }

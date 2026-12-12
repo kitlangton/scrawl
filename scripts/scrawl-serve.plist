@@ -6,21 +6,21 @@
   <string>dev.kitlangton.scrawl.serve</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Users/kit/Applications/Scrawl.app/Contents/MacOS/scrawl</string>
+    <string>/Users/dev/Applications/Scrawl.app/Contents/MacOS/scrawl</string>
     <string>serve</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key>
-    <string>/Users/kit/bin:/Users/kit/.opencode/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <string>/Users/dev/bin:/Users/dev/.opencode/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
   <true/>
   <key>StandardOutPath</key>
-  <string>/Users/kit/Library/Logs/scrawl-serve.log</string>
+  <string>/Users/dev/Library/Logs/scrawl-serve.log</string>
   <key>StandardErrorPath</key>
-  <string>/Users/kit/Library/Logs/scrawl-serve.log</string>
+  <string>/Users/dev/Library/Logs/scrawl-serve.log</string>
 </dict>
 </plist>

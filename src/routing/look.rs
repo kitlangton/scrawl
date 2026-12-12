@@ -1217,8 +1217,8 @@ mod tests {
         include_str!("fixtures/device-hub-ios.json"),
         include_str!("fixtures/device-hub-ios-2.json"),
     ];
-    const OPENCODE_IOS: &str = "ses_f501e10c4ffedeySM4jnNIe3AD";
-    const DESKTOP: &str = "ses_edb79c155ffeZ8eqFja5zoWOlX";
+    const OPENCODE_IOS: &str = "ses_fixture0006";
+    const DESKTOP: &str = "ses_fixture0004";
 
     /// A capture's bundle and the evidence its `routing.json` saved (sessions trimmed), and the
     /// decision it got then (`"send TITLE"`, `"offer"`, `"keep"`).
@@ -1259,7 +1259,7 @@ mod tests {
         }
         let text = explain(&evidence, &judgement);
         assert!(
-            text.contains("is built from /Users/kit/code/open-source/opencode"),
+            text.contains("is built from /Users/dev/code/open-source/opencode"),
             "{text}"
         );
         assert!(text.contains("OpenCode's own interface"), "{text}");
@@ -1328,7 +1328,7 @@ mod tests {
             app_checkout(target, &saved.candidates, apps)
                 .map(|(f, configured)| (f.root, configured))
         };
-        let opencode = PathBuf::from("/Users/kit/code/open-source/opencode");
+        let opencode = PathBuf::from("/Users/dev/code/open-source/opencode");
         assert_eq!(found(&bundle.target, &[]), Some((opencode, false)));
         let mut target = bundle.target.clone();
         // Kit's own apps: their checkout is named like them.
@@ -1336,7 +1336,7 @@ mod tests {
         target.bundle_id = Some("com.kitlangton.Hex".into());
         assert_eq!(
             found(&target, &[]).map(|f| f.0),
-            Some(PathBuf::from("/Users/kit/code/open-source/hex"))
+            Some(PathBuf::from("/Users/dev/code/open-source/hex"))
         );
         // A browser's name says nothing.
         target.app = Some("Brave Browser".into());
@@ -1509,9 +1509,9 @@ mod tests {
         (evidence, judgement)
     }
 
-    const CANVAS: &str = "ses_ec318a614ffeQvPht0qntUnIcP";
-    const HEX: &str = "ses_ec3d5c5d4ffeYKYSkmxIUdMuzn";
-    const GAME_ENGINE: &str = "ses_ee2d10e0bffeibMGwlBmCwZoQI";
+    const CANVAS: &str = "ses_fixture0008";
+    const HEX: &str = "ses_fixture0002";
+    const GAME_ENGINE: &str = "ses_fixture0012";
 
     /// Three captures of pages on the shared artifact gallery (`:8444/raw/…`, served by a server
     /// whose working directory is gpu-gallery) were all sent to CANVAS, the session in
@@ -1559,9 +1559,9 @@ mod tests {
         fn api(path: &str, _: Duration) -> Result<Vec<u8>> {
             let body = match path {
                 "/api/session/ses_child" => {
-                    r#"{"id":"ses_child","title":"sub","parentID":"ses_ec3d5c5d4ffeYKYSkmxIUdMuzn"}"#
+                    r#"{"id":"ses_child","title":"sub","parentID":"ses_fixture0002"}"#
                 }
-                _ => r#"{"id":"ses_ec3d5c5d4ffeYKYSkmxIUdMuzn","title":"HEX"}"#,
+                _ => r#"{"id":"ses_fixture0002","title":"HEX"}"#,
             };
             Ok(body.as_bytes().to_vec())
         }
@@ -1610,8 +1610,8 @@ mod tests {
     }
 
     const ONBOARDING: &str = include_str!("fixtures/artifact-server-onboarding.json");
-    const HOME: &str = "ses_efcd8972fffeT5zZbj9YtIl3LU";
-    const KNOBS: &str = "ses_ec91ede28ffeFpn6L7FZtGoka0";
+    const HOME: &str = "ses_fixture0007";
+    const KNOBS: &str = "ses_fixture0005";
 
     /// Windows opens a folder only with `FILE_FLAG_BACKUP_SEMANTICS`, and setting its time needs
     /// write access.
@@ -1670,7 +1670,7 @@ mod tests {
         });
         let mut evidence = replay(saved, &bundle, &[]);
         look_at_page(
-            Some("https://studio.taila8e7c7.ts.net:4660/"),
+            Some("https://studio.example.ts.net:4660/"),
             &mut evidence.clues,
             &mut evidence.candidates,
             &page_senses(),

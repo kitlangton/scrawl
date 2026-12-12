@@ -273,7 +273,7 @@ pub fn hit_test(x: f64, y: f64) -> Option<Hit> {
     crate::win::uia::hit_test(x, y, LOOKUP_BUDGET)
 }
 
-/// `file:///Users/kit/src/main.rs` → `main.rs`.
+/// `file:///Users/dev/src/main.rs` → `main.rs`.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn document_name(url: &str) -> Option<String> {
     let path = url.strip_prefix("file://").unwrap_or(url);

@@ -5,7 +5,7 @@
     "": {
       "name": "scrawl-site",
       "dependencies": {
-        "knobs": "file:/Users/kit/code/open-source/knobs",
+        "knobs": "file:../../knobs",
         "perfect-freehand": "^1.2.3",
         "react": "^19.3.0",
         "react-dom": "^19.3.0",

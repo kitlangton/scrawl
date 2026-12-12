@@ -1785,9 +1785,9 @@ mod tests {
     fn file_uris_are_percent_encoded() {
         assert_eq!(
             file_uri(Path::new(
-                "/Users/kit/Library/Application Support/scrawl/captures/a b#1.scrawl/contact-sheet.png"
+                "/Users/dev/Library/Application Support/scrawl/captures/a b#1.scrawl/contact-sheet.png"
             )),
-            "file:///Users/kit/Library/Application%20Support/scrawl/captures/a%20b%231.scrawl/contact-sheet.png"
+            "file:///Users/dev/Library/Application%20Support/scrawl/captures/a%20b%231.scrawl/contact-sheet.png"
         );
     }
 
