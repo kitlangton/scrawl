@@ -1,5 +1,5 @@
 // scrawl-helper browse: a small WebKit browser for "scrawl browse URL". The toolbar has back,
-// forward, reload, the page's address (editable), Element and Region pickers and Record.
+// forward, reload, light or dark, the page's address (editable), Element and Region pickers and Record.
 // Record films the page (not the toolbar) with ScreenCaptureKit and the microphone; while it
 // runs, clicks and ⇧ ink on the page are reported with the elements under them. Element and
 // Region pick an element or an area, numbered on the page, with what lies under it. When a
@@ -40,6 +40,22 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
     guard let scriptPath = option("--script", in: arguments),
       let script = try? String(contentsOfFile: scriptPath, encoding: .utf8)
     else { fail("browse needs --script FILE") }
+    // One window per origin: a second scrawl browse for the same site brings the open window
+    // forward (and opens the new address there) instead of opening another.
+    if option("--render", in: arguments) == nil, let requested = Browser.url(from: address),
+      let origin = OpenWindows.origin(requested),
+      let pid = OpenWindows.existing(in: URL(filePath: outDir), origin: origin)
+    {
+      DistributedNotificationCenter.default().postNotificationName(
+        OpenWindows.focus, object: String(pid),
+        userInfo: ["url": requested.absoluteString, "background": arguments.contains("--background") ? "1" : "0"],
+        deliverImmediately: true)
+      emitBrowse([
+        "event": "focused",
+        "message": "A Scrawl Browser window for \(origin) is already open; brought it to the front. Its captures still go to the scrawl browse that opened it (and the clipboard).",
+      ])
+      exit(0)
+    }
     let app = NSApplication.shared
     let browser = Browser(
       address: address, outDir: URL(filePath: outDir), script: script,
@@ -66,6 +82,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   var backItem: NSToolbarItem?
   var forwardItem: NSToolbarItem?
   var reloadItem: NSToolbarItem?
+  var themeItem: NSToolbarItem?
   var pickGroup: NSToolbarItemGroup?
   var observations: [NSKeyValueObservation] = []
   let toast = Toast()
@@ -73,7 +90,7 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   /// "browse", "element" or "region".
   var mode = "browse"
   var picks: [[String: Any]] = []
-  var session: RecordingSession?
+  var session: RecordingSession? { didSet { registerWindow() } }
   var recorder: PageRecorder?
   var busy = false
   /// Between pressing Record and the movie's first frame.
@@ -162,12 +179,17 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
       webView.observe(\.canGoBack, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.refreshNavigation() } },
       webView.observe(\.canGoForward, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.refreshNavigation() } },
       webView.observe(\.isLoading, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.refreshNavigation() } },
+      webView.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in DispatchQueue.main.async { self?.themeChanged() } },
     ]
     NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
       self?.flagsChanged(event)
       return event
     }
     readCommands()
+    requested = Browser.url(from: address)
+    registerWindow()
+    DistributedNotificationCenter.default().addObserver(
+      self, selector: #selector(focusRequested(_:)), name: OpenWindows.focus, object: String(getpid()))
     load(address)
     if background {
       // AppKit activates a newly launched app by itself; give focus back to the terminal.
@@ -201,6 +223,30 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { true }
+
+  func applicationWillTerminate(_: Notification) {
+    OpenWindows.unregister(in: outDir)
+  }
+
+  // MARK: One window per origin
+
+  /// The address this window was opened on (or last asked to show), to tell a repeat of the same
+  /// scrawl browse from a request for another page.
+  var requested: URL?
+
+  func registerWindow() {
+    guard renderDir == nil, let origin = OpenWindows.origin(requested) else { return }
+    OpenWindows.register(in: outDir, origin: origin, recording: session != nil)
+  }
+
+  @objc func focusRequested(_ note: Notification) {
+    if let text = note.userInfo?["url"] as? String, text != requested?.absoluteString, let url = URL(string: text) {
+      requested = url
+      webView.load(URLRequest(url: url))
+    }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    if note.userInfo?["background"] as? String == "1" { window.orderFront(nil) } else { bringToFront() }
+  }
 
   func windowShouldClose(_: NSWindow) -> Bool {
     guard session != nil else { return true }
@@ -283,6 +329,9 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
       item("Actual Size", #selector(actualSize), "0"),
       item("Zoom In", #selector(zoomIn), "+"),
       item("Zoom Out", #selector(zoomOut), "-"),
+      .separator(),
+      item("Light or Dark Page", #selector(toggleTheme), "l", [.command, .shift]),
+      item("Follow System Appearance", #selector(followSystemTheme), ""),
     ])
     submenu("History", [
       item("Back", #selector(goBack), "["),
@@ -301,12 +350,13 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   static let backID = NSToolbarItem.Identifier("back")
   static let forwardID = NSToolbarItem.Identifier("forward")
   static let reloadID = NSToolbarItem.Identifier("reload")
+  static let themeID = NSToolbarItem.Identifier("theme")
   static let addressID = NSToolbarItem.Identifier("address")
   static let pickID = NSToolbarItem.Identifier("pick")
   static let recordID = NSToolbarItem.Identifier("record")
 
   func toolbarDefaultItemIdentifiers(_: NSToolbar) -> [NSToolbarItem.Identifier] {
-    [Self.backID, Self.forwardID, Self.reloadID, .flexibleSpace, Self.addressID, .flexibleSpace, Self.pickID, Self.recordID]
+    [Self.backID, Self.forwardID, Self.reloadID, Self.themeID, .flexibleSpace, Self.addressID, .flexibleSpace, Self.pickID, Self.recordID]
   }
 
   func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -333,6 +383,15 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
       item.isNavigational = id != Self.reloadID
       item.autovalidates = false
       if id == Self.backID { backItem = item } else if id == Self.forwardID { forwardItem = item } else { reloadItem = item }
+      return item
+    case Self.themeID:
+      let item = NSToolbarItem(itemIdentifier: id)
+      item.target = self
+      item.action = #selector(toggleTheme)
+      item.isBordered = true
+      item.autovalidates = false
+      themeItem = item
+      refreshThemeItem()
       return item
     case Self.addressID:
       let item = NSToolbarItem(itemIdentifier: id)
@@ -472,6 +531,42 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
   @objc func goForward() { webView.goForward() }
   @objc func reload() { if webView.isLoading { webView.stopLoading() } else { webView.reload() } }
   @objc func actualSize() { webView.pageZoom = 1 }
+
+  // MARK: Light or dark
+
+  /// The color scheme the page sees (`prefers-color-scheme`): the web view's appearance, which is
+  /// the system's until the theme button sets one. Only the page changes, not the toolbar.
+  var pageScheme: String {
+    webView.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? "dark" : "light"
+  }
+
+  /// The theme button set the scheme instead of following the system.
+  var schemeSet: Bool { webView.appearance != nil }
+
+  @objc func toggleTheme() {
+    webView.appearance = NSAppearance(named: pageScheme == "dark" ? .aqua : .darkAqua)
+    themeChanged()
+  }
+
+  @objc func followSystemTheme() {
+    webView.appearance = nil
+    themeChanged()
+  }
+
+  func themeChanged() {
+    refreshThemeItem()
+    session?.schemed(pageScheme, set: schemeSet)
+  }
+
+  func refreshThemeItem() {
+    guard let webView else { return }
+    let dark = pageScheme == "dark"
+    themeItem?.image = NSImage(systemSymbolName: dark ? "moon" : "sun.max", accessibilityDescription: dark ? "Dark" : "Light")
+    themeItem?.label = dark ? "Dark" : "Light"
+    let now = dark ? "The page is dark" : "The page is light"
+    let how = schemeSet ? "" : ", as the system is"
+    themeItem?.toolTip = "\(now)\(how). Click for \(dark ? "light" : "dark") (⇧⌘L)."
+  }
   @objc func zoomIn() { webView.pageZoom = min(3, webView.pageZoom + 0.1) }
   @objc func zoomOut() { webView.pageZoom = max(0.3, webView.pageZoom - 0.1) }
 
@@ -695,7 +790,8 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
         }
         self.session = RecordingSession(
           started: started, movie: movie, viewport: viewport, video: video,
-          url: self.webView.url?.absoluteString ?? "", title: self.webView.title ?? "")
+          url: self.webView.url?.absoluteString ?? "", title: self.webView.title ?? "",
+          scheme: self.pageScheme, schemeSet: self.schemeSet)
         self.busy = false
         // The movie's size is fixed once it starts.
         self.window.styleMask.remove(.resizable)
@@ -835,14 +931,23 @@ final class Browser: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolba
             evaluate(mouse("mousedown", "#card", 0.02, 0.05) + ";" + mouse("mousemove", "#card", 0.98, 0.95) + ";" + mouse("mouseup", "#card", 0.98, 0.95)) {
               self.setMode("browse")
               snapshotPage("page-picked.png") {
-                Task { @MainActor in
-                  let scripts = await self.scriptURLs()
-                  let timeline = await self.sourceMaps.resolved(
-                    ["picks": self.picks], scripts: scripts, cookies: [], deadline: Date().addingTimeInterval(10))
-                  if let data = try? JSONSerialization.data(withJSONObject: timeline, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) {
-                    try? data.write(to: dir.appending(path: "picks.json"))
+                // The theme button: the page in the other color scheme, the toolbar unchanged.
+                self.toggleTheme()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                  if let frameView = self.window.contentView?.superview, let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) {
+                    frameView.cacheDisplay(in: frameView.bounds, to: rep)
+                    png(rep, "window-theme.png")
                   }
-                  NSApp.terminate(nil)
+                  self.followSystemTheme()
+                  Task { @MainActor in
+                    let scripts = await self.scriptURLs()
+                    let timeline = await self.sourceMaps.resolved(
+                      ["picks": self.picks], scripts: scripts, cookies: [], deadline: Date().addingTimeInterval(10))
+                    if let data = try? JSONSerialization.data(withJSONObject: timeline, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) {
+                      try? data.write(to: dir.appending(path: "picks.json"))
+                    }
+                    NSApp.terminate(nil)
+                  }
                 }
               }
             }
@@ -950,13 +1055,21 @@ final class RecordingSession {
   var clicks: [[String: Any]] = []
   var strokes: [[String: Any]] = []
   var errors: [[String: Any]] = []
+  /// The page's color scheme at the start and each time it changed.
+  var schemes: [[String: Any]] = []
 
-  init(started: Int64, movie: URL, viewport: CGSize, video: CGRect, url: String, title: String) {
+  init(started: Int64, movie: URL, viewport: CGSize, video: CGRect, url: String, title: String, scheme: String, schemeSet: Bool) {
     self.started = started
     self.movie = movie
     self.viewport = viewport
     self.video = video
     pages.append(["t": 0, "url": url, "title": title])
+    schemes.append(["t": 0, "scheme": scheme, "set": schemeSet])
+  }
+
+  func schemed(_ scheme: String, set: Bool) {
+    guard schemes.last?["scheme"] as? String != scheme, schemes.count < 100 else { return }
+    schemes.append(["t": at(nil), "scheme": scheme, "set": set])
   }
 
   func at(_ epoch: Any?) -> Int64 {
@@ -1017,6 +1130,7 @@ final class RecordingSession {
       "strokes": strokes,
       "picks": timedPicks,
       "errors": errors,
+      "schemes": schemes,
     ]
   }
 }
@@ -1152,5 +1266,69 @@ final class PageRecorder: NSObject, SCRecordingOutputDelegate, SCStreamDelegate 
   func recordingOutput(_: SCRecordingOutput, didFailWithError error: Error) {
     trace("recording failed: \(error)")
     DispatchQueue.main.async { self.failure = error }
+  }
+}
+
+// MARK: - Open windows
+
+/// Each browser window leaves a note in `out-dir/windows/<pid>.json` (its origin, the scrawl browse
+/// that started it, whether it records), so a second scrawl browse for the same origin can bring
+/// it forward. A window whose scrawl browse is gone (an agent's shell killed it) can no longer
+/// deliver captures: it's closed and replaced, unless it is recording.
+enum OpenWindows {
+  static let focus = Notification.Name("dev.kitlangton.scrawl.browse.focus")
+
+  static func origin(_ url: URL?) -> String? {
+    guard let url else { return nil }
+    if url.isFileURL { return url.path }
+    guard let scheme = url.scheme?.lowercased(), let host = url.host()?.lowercased(), !host.isEmpty else { return nil }
+    return "\(scheme)://\(host)\(url.port.map { ":\($0)" } ?? "")"
+  }
+
+  static func note(in outDir: URL, pid: Int32) -> URL {
+    outDir.appending(path: "windows").appending(path: "\(pid).json")
+  }
+
+  static func register(in outDir: URL, origin: String, recording: Bool) {
+    let file = note(in: outDir, pid: getpid())
+    try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let body: [String: Any] = ["pid": Int(getpid()), "parent": Int(getppid()), "origin": origin, "recording": recording]
+    if let data = try? JSONSerialization.data(withJSONObject: body, options: [.withoutEscapingSlashes]) {
+      try? data.write(to: file, options: .atomic)
+    }
+  }
+
+  static func unregister(in outDir: URL) {
+    try? FileManager.default.removeItem(at: note(in: outDir, pid: getpid()))
+  }
+
+  /// The window showing `origin` that can still deliver captures, if any.
+  static func existing(in outDir: URL, origin: String) -> Int32? {
+    let dir = outDir.appending(path: "windows")
+    let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+    var found: Int32?
+    for file in files where file.pathExtension == "json" {
+      guard let data = try? Data(contentsOf: file),
+        let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let pid = (body["pid"] as? NSNumber)?.int32Value, pid != getpid()
+      else {
+        try? FileManager.default.removeItem(at: file)
+        continue
+      }
+      let helper = NSRunningApplication(processIdentifier: pid)?.executableURL?.lastPathComponent == "scrawl-helper"
+      guard kill(pid, 0) == 0, helper else {
+        try? FileManager.default.removeItem(at: file)
+        continue
+      }
+      guard body["origin"] as? String == origin else { continue }
+      let parent = (body["parent"] as? NSNumber)?.int32Value ?? 0
+      if parent > 1, kill(parent, 0) == 0 {
+        found = found ?? pid
+      } else if body["recording"] as? Bool != true {
+        kill(pid, SIGTERM)
+        try? FileManager.default.removeItem(at: file)
+      }
+    }
+    return found
   }
 }

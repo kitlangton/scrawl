@@ -56,6 +56,7 @@
         { "keys": "⇧⌘R", "does": "Start or stop recording the page" },
         { "keys": "⇧⌘E", "does": "Pick elements: hover to highlight, click to pick" },
         { "keys": "⇧⌘D", "does": "Pick a region: drag over the page" },
+        { "keys": "⇧⌘L", "does": "Show the page light or dark, whatever the system uses" },
         { "keys": "⇧", "does": "While recording, hold to draw on the page" }
       ],
       "docs": ["docs/capture.md#browser-scrawl-browse", "README.md#usage"]

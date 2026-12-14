@@ -30,6 +30,8 @@ const MAX_SELECTOR: usize = 140;
 const MAX_TEXT: usize = 80;
 /// How long after a pick its keyframe is cut, so the pin has appeared.
 const PICK_FRAME_DELAY_MS: u64 = 400;
+/// How long after the page's color scheme changes its keyframe is cut, so the page has repainted.
+const SCHEME_FRAME_DELAY_MS: u64 = 300;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 pub struct Size {
@@ -127,6 +129,17 @@ pub struct PageError {
     pub source: Option<String>,
 }
 
+/// The page's color scheme (`prefers-color-scheme`) from `t` on.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Scheme {
+    pub t: f64,
+    /// `light` or `dark`.
+    pub scheme: String,
+    /// Set with the browser's theme button rather than the system's appearance.
+    pub set: bool,
+}
+
 /// The timeline the helper writes beside each movie: ms from the movie's first frame, points in
 /// the page's CSS pixels.
 #[derive(Debug, Default, Deserialize)]
@@ -142,6 +155,8 @@ pub struct Timeline {
     pub strokes: Vec<PageStroke>,
     pub picks: Vec<Pick>,
     pub errors: Vec<PageError>,
+    /// The scheme at the start, then each change.
+    pub schemes: Vec<Scheme>,
 }
 
 fn ms(t: f64) -> u64 {
@@ -357,6 +372,25 @@ pub fn parts(timeline: &Timeline, fw: u32, fh: u32) -> Parts {
             label: text,
         });
     }
+    for (i, scheme) in timeline.schemes.iter().enumerate() {
+        let name = scheme.scheme.trim();
+        if name.is_empty() {
+            continue;
+        }
+        let how = if scheme.set {
+            "set in the browser"
+        } else {
+            "the system's"
+        };
+        let t = ms(scheme.t);
+        let label = if i == 0 {
+            format!("page in {name} mode (prefers-color-scheme: {name}, {how})")
+        } else {
+            out.flags.push(t + SCHEME_FRAME_DELAY_MS);
+            format!("page switched to {name} mode ({how})")
+        };
+        out.events.push(InteractionEvent::AppEvent { t, label });
+    }
     out.events.sort_by_key(InteractionEvent::timestamp_ms);
     out.flags.sort_unstable();
     out.flags.dedup();
@@ -512,7 +546,7 @@ pub fn run(url: &str, clipboard: bool, background: bool) -> Result<()> {
                 "Browsing {url}. Press Record (⇧⌘R) and talk; hold ⇧ to draw. Element and Region pick parts of the page. Close the window when done."
             ),
             "recording" => eprintln!("Recording…"),
-            "warning" | "error" => {
+            "warning" | "error" | "focused" => {
                 eprintln!("{}", event.message.unwrap_or_default());
             }
             "recorded" => {
@@ -571,7 +605,8 @@ mod tests {
                  "container": {"tag": "section", "selector": "body > section:nth-of-type(2)"},
                  "covers": [{"tag": "img", "selector": "body > section:nth-of-type(2) > img:nth-of-type(1)"}],
                  "text": "Pricing | Plans"}}],
-      "errors": [{"t": 3000, "message": "TypeError: x is undefined", "source": "src/App.tsx:9"}]
+      "errors": [{"t": 3000, "message": "TypeError: x is undefined", "source": "src/App.tsx:9"}],
+      "schemes": [{"t": 0, "scheme": "light", "set": false}, {"t": 6000, "scheme": "dark", "set": true}]
     }"##;
 
     #[test]
@@ -651,7 +686,17 @@ mod tests {
                 .iter()
                 .any(|t| t == "console error: TypeError: x is undefined (src/App.tsx:9)")
         );
-        assert_eq!(parts.flags, vec![400, 5400]);
+        assert!(
+            texts
+                .iter()
+                .any(|t| t == "page in light mode (prefers-color-scheme: light, the system's)")
+        );
+        assert!(
+            texts
+                .iter()
+                .any(|t| t == "page switched to dark mode (set in the browser)")
+        );
+        assert_eq!(parts.flags, vec![400, 5400, 6300]);
         assert_eq!(
             parts.screens,
             vec![
