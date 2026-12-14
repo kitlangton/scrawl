@@ -72,6 +72,10 @@ cargo run -- route --url http://localhost:5173/
 cargo run -- record --iphone --duration 8
 cargo run -- devices
 
+# Open a page in a WebKit window: Record films it with your voice (hold ⇧ to draw), Element and
+# Region pick parts of it; each capture names the elements and their source files
+cargo run -- browse localhost:5173
+
 # Build a bundle from a ScrawlKit in-app recording (newest pair in ~/Downloads by default)
 cargo run -- import
 cargo run -- import ~/Downloads/20261013T164000.mp4 --timeline ~/Downloads/20261013T164000.json
