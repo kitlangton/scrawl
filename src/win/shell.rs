@@ -201,6 +201,41 @@ pub fn release_own_console() {
     }
 }
 
+/// Holds a session-scoped named mutex while the tray app is running, so a second launch exits
+/// instead of installing duplicate input hooks and opening a second recording capsule.
+pub struct InstanceLock(#[allow(dead_code)] Handle);
+
+const INSTANCE_MUTEX: &str = r"Local\dev.kitlangton.scrawl.app";
+
+impl InstanceLock {
+    /// Claims Scrawl's single-instance mutex for the current logon session. Returns `Ok(None)`
+    /// when another copy already holds it.
+    pub fn acquire() -> Result<Option<Self>> {
+        Self::acquire_named(INSTANCE_MUTEX)
+    }
+
+    fn acquire_named(name: &str) -> Result<Option<Self>> {
+        use windows::Win32::Foundation::{
+            ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, GetLastError, SetLastError, WIN32_ERROR,
+        };
+        use windows::Win32::System::Threading::CreateMutexW;
+
+        let wide_name = wide(name);
+        unsafe { SetLastError(WIN32_ERROR(0)) };
+        match unsafe { CreateMutexW(None, false, PCWSTR(wide_name.as_ptr())) } {
+            Ok(handle) => {
+                let lock = Self(Handle(handle));
+                if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+                    return Ok(None);
+                }
+                Ok(Some(lock))
+            }
+            Err(error) if error.code() == ERROR_ACCESS_DENIED.to_hresult() => Ok(None),
+            Err(error) => Err(error).context("Could not create single-instance mutex"),
+        }
+    }
+}
+
 /// Set on a copy started by `onboarding::relaunch`: the process id of the copy that started it.
 pub const RELAUNCHED_BY: &str = "SCRAWL_RELAUNCHED_BY";
 
@@ -263,6 +298,20 @@ pub fn random_bytes(bytes: &mut [u8]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn single_instance_lock_blocks_a_second_copy_until_released() {
+        let name = format!(
+            r"Local\dev.kitlangton.scrawl.test.{}.{}",
+            std::process::id(),
+            crate::now_epoch_ms()
+        );
+        let first = InstanceLock::acquire_named(&name).unwrap();
+        assert!(first.is_some());
+        assert!(InstanceLock::acquire_named(&name).unwrap().is_none());
+        drop(first);
+        assert!(InstanceLock::acquire_named(&name).unwrap().is_some());
+    }
 
     #[test]
     fn a_relaunched_copy_waits_for_the_one_that_started_it() {
