@@ -1591,10 +1591,21 @@ fn main() -> Result<()> {
     match command {
         Command::App { record, iphone } => {
             #[cfg(target_os = "windows")]
-            {
+            let _instance = {
                 win::shell::release_own_console();
                 win::shell::wait_for_relauncher();
-            }
+                match win::shell::InstanceLock::acquire() {
+                    Ok(Some(lock)) => Some(lock),
+                    Ok(None) => {
+                        capture::scrawl_log("another Scrawl instance is already running; exiting");
+                        return Ok(());
+                    }
+                    Err(error) => {
+                        capture::scrawl_log(format!("single-instance check failed: {error:#}"));
+                        None
+                    }
+                }
+            };
             ui::run_app(None, record, iphone, None);
             Ok(())
         }
