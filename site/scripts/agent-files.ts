@@ -55,7 +55,7 @@ const SAYS: Record<string, string> = {
   zoom: "a PNG sheet of frames around a moment, given as M:SS or as a phrase that was said",
   inspect: "print summary.md, or scrawl.json with --json",
   frames: "plain PNGs of a time range; prints their paths",
-  send: "queue the capture into an OpenCode session, or --clipboard to copy the summary",
+  send: "queue the capture into an OpenCode session (--new-session to create one), or --clipboard to copy the summary",
   export: "one .mp4 with the ink and clicks burned in and the audio in sync",
   skill: "print the agent skill without installing anything",
 }

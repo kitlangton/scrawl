@@ -5,7 +5,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
-use crate::model::ScrawlBundle;
+use crate::model::{Destination, ScrawlBundle};
 
 /// Where captures go: `SCRAWL_CAPTURES_DIR`, else `"capturesDir"` in `config.json` (Settings ›
 /// Storage), else `builtin_captures_dir`. Tests never see the config file.
@@ -1106,6 +1106,14 @@ pub(crate) fn query_escape(value: &str) -> String {
 /// One `GET` against OpenCode's API, returning the body. Swapped for a fake in tests.
 pub type ApiGet<'a> = dyn FnMut(&str) -> Result<Vec<u8>> + 'a;
 
+/// One `POST` against OpenCode's API with a JSON body, returning the body. Swapped for a fake in
+/// tests.
+pub type ApiPost<'a> = dyn FnMut(&str, &serde_json::Value) -> Result<Vec<u8>> + 'a;
+
+fn api_post(path: &str, data: &serde_json::Value) -> Result<Vec<u8>> {
+    opencode_api("post", path, Some(data))
+}
+
 pub fn api_get(path: &str) -> Result<Vec<u8>> {
     if agent_host().is_none()
         && let Ok(body) = api_get_within(path, std::time::Duration::from_secs(5))
@@ -1379,17 +1387,82 @@ pub(crate) fn normalize_slug(text: &str) -> String {
         .collect()
 }
 
+/// Refuses `scrawl send` flags that can't be combined.
+pub fn validate_send_flags(
+    session_id: Option<&str>,
+    clipboard: bool,
+    new_session: bool,
+) -> Result<()> {
+    ensure!(
+        !(new_session && session_id.is_some()),
+        "--new-session cannot be combined with --session"
+    );
+    ensure!(
+        !(new_session && clipboard),
+        "--new-session cannot be combined with --clipboard"
+    );
+    Ok(())
+}
+
 /// Sends a bundle to `session_id`, else to the session its recording was addressed to, else the
 /// session the app resolves to. Sending an addressed recording elsewhere needs `reroute`.
+/// `new_session` creates a session in the working directory instead.
 pub fn send_to_opencode(
     bundle_dir: &Path,
     session_id: Option<&str>,
     reroute: bool,
+    new_session: bool,
 ) -> Result<String> {
-    let addressed = recorded_destination(&resolve_bundle_dir(bundle_dir)?);
+    validate_send_flags(session_id, false, new_session)?;
+    let dir = resolve_bundle_dir(bundle_dir)?;
+    if new_session {
+        let cwd = std::env::current_dir().context("Couldn't read the current directory")?;
+        return send_to_new_session(&dir, &cwd, reroute, &mut api_post);
+    }
+    let addressed = recorded_destination(&dir);
     let session_id = choose_destination(session_id, addressed.as_deref(), reroute)?;
-    let (id, _) = send_to_opencode_for_app(bundle_dir, session_id, None)?;
+    let (id, _) = send_to_opencode_for_app(&dir, session_id, None)?;
     Ok(id)
+}
+
+/// Creates a new OpenCode session in `cwd`, sends the bundle to it and records it as the bundle's
+/// destination. A recording addressed to another session needs `reroute`.
+fn send_to_new_session(
+    dir: &Path,
+    cwd: &Path,
+    reroute: bool,
+    post: &mut ApiPost,
+) -> Result<String> {
+    ensure_new_session_destination(dir, reroute)?;
+    let session = create_opencode_session_with(post, &cwd.to_string_lossy())?;
+    send_bundle_to_session_with(dir, &session, post)?;
+    record_new_session_destination(dir, &session, cwd)?;
+    Ok(session)
+}
+
+fn ensure_new_session_destination(dir: &Path, reroute: bool) -> Result<()> {
+    if let Some(addressed) = recorded_destination(dir) {
+        ensure!(
+            reroute,
+            "This recording was addressed to {addressed}; pass --reroute to send it to a new session instead"
+        );
+    }
+    Ok(())
+}
+
+fn record_new_session_destination(dir: &Path, session: &str, cwd: &Path) -> Result<()> {
+    let (_, mut bundle) = load_bundle(dir)?;
+    crate::routing::record_destination(
+        dir,
+        &mut bundle,
+        Destination {
+            session: session.to_owned(),
+            title: String::new(),
+            via: "new".into(),
+            url: None,
+            directory: Some(cwd.to_string_lossy().into_owned()),
+        },
+    )
 }
 
 /// The session a recording was addressed to: a ScrawlKit `timeline.json`'s top-level `session`,
@@ -1495,22 +1568,41 @@ pub fn resolve_opencode_session_with(
                 .filter(OpenCodeSession::is_open_root)
         })
         .or(newest)
-        .context("No root OpenCode session found; pass a session ID")?;
+        .context("No root OpenCode session found; pass a session ID or --new-session")?;
     let title = matched.label().to_owned();
     Ok((matched.id, title))
 }
 
+/// Creates an OpenCode session in `directory` and returns its ID.
+pub fn create_opencode_session_with(post: &mut ApiPost, directory: &str) -> Result<String> {
+    let body = serde_json::json!({ "location": { "directory": directory } });
+    let response: serde_json::Value = serde_json::from_slice(&post("/api/session", &body)?)
+        .context("OpenCode returned an invalid session response")?;
+    let id = response
+        .pointer("/data/id")
+        .and_then(|id| id.as_str())
+        .context("OpenCode didn't return a session ID")?;
+    ensure!(valid_session_id(id), "Invalid OpenCode session ID");
+    Ok(id.to_owned())
+}
+
+fn valid_session_id(session: &str) -> bool {
+    session.starts_with("ses")
+        && session
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
 /// Queues a bundle's summary and pointers into an OpenCode session.
 pub fn send_bundle_to_session(bundle_dir: &Path, session: &str) -> Result<()> {
+    send_bundle_to_session_with(bundle_dir, session, &mut api_post)
+}
+
+/// [`send_bundle_to_session`] with the API passed in.
+fn send_bundle_to_session_with(bundle_dir: &Path, session: &str, post: &mut ApiPost) -> Result<()> {
     let (directory, bundle) = load_bundle(bundle_dir)?;
     let summary = crate::sketch::summary_markdown(&bundle, &directory);
-    ensure!(
-        session.starts_with("ses")
-            && session
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'),
-        "Invalid OpenCode session ID"
-    );
+    ensure!(valid_session_id(session), "Invalid OpenCode session ID");
     if let Some(host) = agent_host() {
         sync_bundle_to(&host, &directory)?;
     }
@@ -1526,10 +1618,9 @@ pub fn send_bundle_to_session(bundle_dir: &Path, session: &str) -> Result<()> {
     );
     // The server reads `file://` attachments from its own disk; the bundle is at the same path
     // there (copied above when the agents run on another Mac).
-    opencode_api(
-        "post",
+    post(
         &format!("/api/session/{session}/prompt"),
-        Some(&serde_json::json!({
+        &serde_json::json!({
             "text": text,
             "files": [{
                 "uri": file_uri(&contact_sheet),
@@ -1537,7 +1628,7 @@ pub fn send_bundle_to_session(bundle_dir: &Path, session: &str) -> Result<()> {
                 "description": "Scrawl contact sheet: the capture's keyframes in order",
             }],
             "delivery": "queue",
-        })),
+        }),
     )?;
     Ok(())
 }
@@ -1713,9 +1804,9 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicU64, Ordering};
 
-    struct Fixture(PathBuf);
+    pub(super) struct Fixture(PathBuf);
     impl Fixture {
-        fn new() -> Self {
+        pub(super) fn new() -> Self {
             static COUNTER: AtomicU64 = AtomicU64::new(0);
             let path = std::env::temp_dir().join(format!(
                 "scrawl-handoff-{}-{}-{}",
@@ -1730,7 +1821,7 @@ mod tests {
             Self(path)
         }
 
-        fn bundle(&self, name: &str, created: u64) -> PathBuf {
+        pub(super) fn bundle(&self, name: &str, created: u64) -> PathBuf {
             let path = self.0.join(format!("{name}.scrawl"));
             fs::create_dir_all(path.join("frames")).unwrap();
             let keyframes: Vec<_> = [0, 1_900, 2_500, 4_000, 5_100, 6_000].into_iter().enumerate().map(|(index, t)| {
@@ -2380,6 +2471,38 @@ pub(crate) mod fake_api {
             &serde_json::json!({ "data": page, "cursor": { "next": next } }),
         )?)
     }
+
+    /// Answers `POST /api/session` and `/api/session/{id}/prompt`, allocating `ses_new_1`,
+    /// `ses_new_2`, … and recording every call.
+    pub struct Poster {
+        next: usize,
+        pub calls: Vec<(String, serde_json::Value)>,
+    }
+
+    impl Poster {
+        pub fn new() -> Self {
+            Self {
+                next: 1,
+                calls: Vec::new(),
+            }
+        }
+
+        pub fn post(&mut self, path: &str, body: &serde_json::Value) -> Result<Vec<u8>> {
+            self.calls.push((path.to_owned(), body.clone()));
+            if path == "/api/session" {
+                let id = format!("ses_new_{}", self.next);
+                self.next += 1;
+                return Ok(serde_json::to_vec(
+                    &serde_json::json!({ "data": { "id": id } }),
+                )?);
+            }
+            ensure!(
+                path.starts_with("/api/session/") && path.ends_with("/prompt"),
+                "unexpected POST {path}"
+            );
+            Ok(serde_json::to_vec(&serde_json::json!({ "data": {} }))?)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -2462,5 +2585,105 @@ mod session_lookup {
             resolve_opencode_session_with(get, None, Some("Nothing"), None).unwrap()
         });
         assert_eq!(result.0, "ses_00000");
+    }
+}
+
+#[cfg(test)]
+mod new_session {
+    use super::fake_api::Poster;
+    use super::tests::Fixture;
+    use super::*;
+
+    fn create_and_send(dir: &Path, cwd: &Path, reroute: bool) -> (Result<String>, Poster) {
+        let mut poster = Poster::new();
+        let result =
+            send_to_new_session(dir, cwd, reroute, &mut |path, body| poster.post(path, body));
+        (result, poster)
+    }
+
+    fn record(path: &Path, session: &str) {
+        let (_, mut bundle) = load_bundle(path).unwrap();
+        crate::routing::record_destination(
+            path,
+            &mut bundle,
+            Destination {
+                session: session.into(),
+                title: "Recorded".into(),
+                via: "sdk".into(),
+                url: None,
+                directory: None,
+            },
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn sends_to_a_new_session_and_records_it() {
+        let fixture = Fixture::new();
+        let path = fixture.bundle("example", 123);
+        let cwd = std::env::current_dir().unwrap();
+        let cwd_text = cwd.to_string_lossy().into_owned();
+        let (result, poster) = create_and_send(&path, &cwd, false);
+        assert_eq!(result.unwrap(), "ses_new_1");
+        assert_eq!(poster.calls.len(), 2);
+        assert_eq!(poster.calls[0].0, "/api/session");
+        assert_eq!(poster.calls[0].1["location"]["directory"], cwd_text);
+        assert_eq!(poster.calls[1].0, "/api/session/ses_new_1/prompt");
+        assert_eq!(poster.calls[1].1["delivery"], "queue");
+        let (_, bundle) = load_bundle(&path).unwrap();
+        let dest = bundle.destination.unwrap();
+        assert_eq!(
+            (
+                dest.session.as_str(),
+                dest.via.as_str(),
+                dest.directory.as_deref()
+            ),
+            ("ses_new_1", "new", Some(cwd_text.as_str()))
+        );
+        assert_eq!(recorded_destination(&path).as_deref(), Some("ses_new_1"));
+    }
+
+    #[test]
+    fn a_recorded_destination_needs_reroute_to_start_a_new_session() {
+        let fixture = Fixture::new();
+        let path = fixture.bundle("addressed", 123);
+        record(&path, "ses_recorded");
+        let cwd = std::env::current_dir().unwrap();
+        let (result, poster) = create_and_send(&path, &cwd, false);
+        assert_eq!(
+            result.unwrap_err().to_string(),
+            "This recording was addressed to ses_recorded; pass --reroute to send it to a new session instead"
+        );
+        assert!(poster.calls.is_empty());
+        let (result, poster) = create_and_send(&path, &cwd, true);
+        assert_eq!(result.unwrap(), "ses_new_1");
+        assert_eq!(poster.calls.len(), 2);
+        let (_, bundle) = load_bundle(&path).unwrap();
+        assert_eq!(bundle.destination.unwrap().session, "ses_new_1");
+    }
+
+    #[test]
+    fn new_session_cannot_be_combined_with_session_or_clipboard() {
+        let fixture = Fixture::new();
+        let path = fixture.bundle("example", 123);
+        let error = send_to_opencode(&path, Some("ses_existing"), false, true).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "--new-session cannot be combined with --session"
+        );
+        let error = validate_send_flags(None, true, true).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            "--new-session cannot be combined with --clipboard"
+        );
+    }
+
+    #[test]
+    fn rejects_an_invalid_created_session_id() {
+        let mut post = |_: &str, _: &serde_json::Value| -> Result<Vec<u8>> {
+            Ok(br#"{"data":{"id":"not a session"}}"#.to_vec())
+        };
+        let error = create_opencode_session_with(&mut post, "/p/new").unwrap_err();
+        assert_eq!(error.to_string(), "Invalid OpenCode session ID");
     }
 }

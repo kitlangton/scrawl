@@ -551,6 +551,10 @@ enum Command {
         /// Copy to the macOS clipboard instead of posting to OpenCode.
         #[arg(long)]
         clipboard: bool,
+        /// Create a new OpenCode session in the current directory and send the capture to it,
+        /// instead of an existing session ID.
+        #[arg(long)]
+        new_session: bool,
     },
     /// Print which OpenCode session a capture of a browser tab would be sent to, without
     /// sending: a page registered through `/sdk.js`, else the project serving a localhost port.
@@ -2355,13 +2359,19 @@ fn main() -> Result<()> {
             session,
             reroute,
             clipboard,
+            new_session,
         } => {
+            handoff::validate_send_flags(session.as_deref(), clipboard, new_session)?;
             let dir = handoff::resolve_bundle_dir(&bundle)?;
             if clipboard {
                 handoff::copy_bundle_to_clipboard(&dir)?;
                 println!("Copied {} to clipboard", dir.display());
             } else {
-                let target_session = handoff::send_to_opencode(&dir, session.as_deref(), reroute)?;
+                let target_session =
+                    handoff::send_to_opencode(&dir, session.as_deref(), reroute, new_session)?;
+                if new_session {
+                    println!("Created new OpenCode session {target_session}");
+                }
                 println!(
                     "Sent {} to OpenCode session {target_session}",
                     dir.display()

@@ -103,8 +103,8 @@ pub struct ScrawlBundle {
     /// the full frames are kept beside them).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub autocrop: Option<AutocropInfo>,
-    /// The OpenCode session a Mac capture of a dev site was sent to (`routing`), so `scrawl send`
-    /// recovers to the same place.
+    /// The OpenCode session a capture was sent to (`routing`, or `scrawl send --new-session`), so
+    /// `scrawl send` recovers to the same place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination: Option<Destination>,
 }
@@ -115,8 +115,8 @@ pub struct Destination {
     pub session: String,
     #[serde(default)]
     pub title: String,
-    /// `"sdk"` (the page registered through `/sdk.js`) or `"localhost"` (matched by the port's
-    /// process directory).
+    /// `"sdk"` (the page registered through `/sdk.js`), `"localhost"` (matched by the port's
+    /// process directory), or `"new"` (created by `scrawl send --new-session`).
     pub via: String,
     /// The browser tab the capture was of.
     #[serde(default, skip_serializing_if = "Option::is_none")]

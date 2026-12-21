@@ -13,7 +13,7 @@ _Avoid_: target (that's what was recorded)
 A destination someone stated outright, either the user's **choice** or the recording's **recorded destination**. Addresses are obeyed, never weighed.
 
 **Choice**:
-A session the user picked for this capture (`scrawl send --session`, a chip on the pill).
+A session the user picked for this capture (`scrawl send --session`, `--new-session` for a fresh one, a chip on the pill).
 
 **Recorded destination**:
 The session a recording carries: a ScrawlKit timeline's top-level `session`, or the destination an earlier routing wrote into `scrawl.json`. The session that was merely on screen (`context.session`, OpenCode Desktop's viewed session) is a clue, not a recorded destination.
