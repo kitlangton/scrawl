@@ -744,7 +744,7 @@
       "id": "cli-send",
       "group": "cli",
       "name": "send and route",
-      "says": "Queue a capture into a session (refusing a different one than recorded without --reroute); see where a URL would route.",
+      "says": "Queue a capture into a session or a new one with --new-session (refusing a different one than recorded without --reroute); see where a URL would route.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "windows", "linux"],
       "docs": ["skills/scrawl/SKILL.md", "README.md#sending-captures-of-a-dev-site-to-its-session"]

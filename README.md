@@ -64,6 +64,7 @@ cargo run -- frames /tmp/demo.scrawl --from 0:02 --to 0:07
 # Copy contact-sheet.png + summary.md to the clipboard or send to OpenCode V2
 cargo run -- send /tmp/demo.scrawl --clipboard
 cargo run -- send /tmp/demo.scrawl --session ses_...
+cargo run -- send /tmp/demo.scrawl --new-session
 
 # Which session a capture of a dev site would go to (without sending)
 cargo run -- route --url http://localhost:5173/
@@ -303,7 +304,7 @@ Scrawl picks the session in this order:
 3. Otherwise the capture is copied to the clipboard only, as before.
 
 The destination is recorded in `scrawl.json` (`destination: {session, title, via: "sdk" |
-"localhost", url, directory}`) and on the second line of `summary.md`
+"localhost" | "new", url, directory}`) and on the second line of `summary.md`
 (`For session: SCRAWL (ses_…) · page http://localhost:5173/`). `scrawl send` without `--session`
 sends to it again, and refuses a different `--session` unless you pass `--reroute`.
 
@@ -542,7 +543,9 @@ destination first; without one, it uses the app/session fallback in `resolve_ope
 
 When recovering a failed delivery, read that original top-level field and check whether the capture
 already arrived before sending again. `scrawl send --session` explicitly overrides the recipient;
-do not fill it from `context.session`. If there is no recorded destination and ownership is unclear,
+do not fill it from `context.session`. `scrawl send --new-session` creates a fresh OpenCode session
+in the current directory (with `--reroute` when a destination is recorded) and records it in
+`scrawl.json` as the destination. If there is no recorded destination and ownership is unclear,
 ask before forwarding. Keep private-project endpoints and recipients unchanged.
 
 #### Sending to an HTTPS endpoint
