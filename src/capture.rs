@@ -744,6 +744,9 @@ pub struct SharedCaptureTelemetry {
     agent_context: AtomicBool,
     /// A ⇧-press inside the target: when, where (global points) and on which frame.
     shift_press: Mutex<Option<(u64, f64, f64, TargetFrame)>>,
+    /// macOS HID poller thread, unparked when a recording starts.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    hid_poller_thread: std::sync::OnceLock<thread::Thread>,
 }
 
 impl SharedCaptureTelemetry {
@@ -791,7 +794,20 @@ impl SharedCaptureTelemetry {
             drag_start: Mutex::new(None),
             agent_context: AtomicBool::new(false),
             shift_press: Mutex::new(None),
+            hid_poller_thread: std::sync::OnceLock::new(),
         })
+    }
+
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub fn set_hid_poller_thread(&self, thread: thread::Thread) {
+        let _ = self.hid_poller_thread.set(thread);
+    }
+
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    fn wake_hid_poller(&self) {
+        if let Some(thread) = self.hid_poller_thread.get() {
+            thread.unpark();
+        }
     }
 
     /// Each source (Carbon or `RegisterHotKey`, the key tap or hook) reports the same press within
@@ -944,6 +960,7 @@ impl SharedCaptureTelemetry {
             crate::ax::Prober::shared().begin();
         }
         self.active.store(true, Ordering::Release);
+        self.wake_hid_poller();
         let clicks = if self.mouse_live.load(Ordering::Acquire) {
             platform::MOUSE_SOURCE
         } else {

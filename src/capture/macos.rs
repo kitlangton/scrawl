@@ -1416,9 +1416,13 @@ pub fn start_global_input_tap(telemetry: Arc<SharedCaptureTelemetry>) {
             "unavailable; polling the mouse buttons"
         }
     ));
-    let _ = thread::Builder::new()
+    let poller_telemetry = Arc::clone(&telemetry);
+    if let Ok(handle) = thread::Builder::new()
         .name("scrawl-hid-poller".into())
-        .spawn(move || run_global_hid_poller(telemetry));
+        .spawn(move || run_global_hid_poller(poller_telemetry))
+    {
+        telemetry.set_hid_poller_thread(handle.thread().clone());
+    }
 }
 
 /// `struct __CGEvent`, so `-[NSEvent CGEvent]` passes objc2's encoding check.
@@ -1737,77 +1741,103 @@ pub fn post_synthetic_click(screen_x: f64, screen_y: f64) {
     }
 }
 
+/// Snapshot of held modifier/button state when a recording begins; what is already held is
+/// treated as old so it cannot fire as a new click or pen stroke.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+struct HidPollerState {
+    prev_shift_ink: bool,
+    await_shift_release: bool,
+    prev_buttons: [bool; 2],
+}
+
+impl HidPollerState {
+    fn at_recording_start(flags: u64, buttons: [bool; 2]) -> Self {
+        Self {
+            prev_shift_ink: false,
+            await_shift_release: (flags & FLAG_SHIFT) != 0,
+            prev_buttons: buttons,
+        }
+    }
+
+    /// Advances one active poll, returning `(prev_buttons, shift_only, pure_shift, prev_shift_ink)`.
+    fn step(&mut self, flags: u64, buttons: [bool; 2]) -> ([bool; 2], bool, bool, bool) {
+        let (cmd, ctrl, alt, shift) = (
+            (flags & FLAG_COMMAND) != 0,
+            (flags & FLAG_CONTROL) != 0,
+            (flags & FLAG_ALTERNATE) != 0,
+            (flags & FLAG_SHIFT) != 0,
+        );
+        if !shift {
+            self.await_shift_release = false;
+        } else if cmd || ctrl || alt {
+            self.await_shift_release = true;
+        }
+        let shift_only = shift && !cmd && !ctrl && !alt;
+        let pure_shift = shift_only && !self.await_shift_release;
+        let prev_shift_ink = std::mem::replace(&mut self.prev_shift_ink, pure_shift);
+        let prev_buttons = std::mem::replace(&mut self.prev_buttons, buttons);
+        (prev_buttons, shift_only, pure_shift, prev_shift_ink)
+    }
+}
+
 /// 120 Hz poller of modifier flags and mouse buttons, neither of which needs a permission, so
 /// Shift-laser (`⇧` + move) and Shift-drag ink (`⇧` + drag) work across all apps (including
 /// Karabiner's virtual HID). Every 500 ms it also keeps the key tap in step with Accessibility.
 /// Key codes are never polled: reading them is Input Monitoring's.
 fn run_global_hid_poller(telemetry: Arc<SharedCaptureTelemetry>) {
-    let mut prev_shift_ink = false;
-    let mut await_shift_release = false;
-    let mut prev_mod_mask = 0_u8;
-    let mut prev_buttons = [false; 2];
+    const IDLE_TAP_CHECK: Duration = Duration::from_millis(500);
+    let mut state = HidPollerState::default();
+    let mut was_active = false;
     let mut last_tap_check: Option<Instant> = None;
     loop {
-        thread::sleep(Duration::from_millis(8));
-        if last_tap_check.is_none_or(|t| t.elapsed() >= Duration::from_millis(500)) {
+        if last_tap_check.is_none_or(|t| t.elapsed() >= IDLE_TAP_CHECK) {
             check_key_tap(&telemetry);
             last_tap_check = Some(Instant::now());
+        }
+        if !telemetry.active.load(Ordering::Acquire) {
+            was_active = false;
+            let wait = last_tap_check
+                .map(|t| IDLE_TAP_CHECK.saturating_sub(t.elapsed()))
+                .unwrap_or(IDLE_TAP_CHECK);
+            thread::park_timeout(wait.max(Duration::from_millis(1)));
+            continue;
         }
 
         // Combine COMBINED_SESSION_STATE (0, includes Karabiner virtual HID) and HID_SYSTEM_STATE (1).
         let flags = unsafe { CGEventSourceFlagsState(0) | CGEventSourceFlagsState(1) };
-        let cmd = (flags & FLAG_COMMAND) != 0;
-        let ctrl = (flags & FLAG_CONTROL) != 0;
-        let alt = (flags & FLAG_ALTERNATE) != 0;
-        let shift = (flags & FLAG_SHIFT) != 0;
-        if !shift {
-            await_shift_release = false;
-        } else if cmd || ctrl || alt {
-            await_shift_release = true;
-        }
-        let mod_mask =
-            (u8::from(cmd) << 3) | (u8::from(ctrl) << 2) | (u8::from(alt) << 1) | u8::from(shift);
-        if mod_mask != prev_mod_mask {
-            scrawl_log(format!(
-                "hid_poller: cmd={cmd} ctrl={ctrl} alt={alt} shift={shift}"
-            ));
-            prev_mod_mask = mod_mask;
-        }
-
         let buttons = unsafe {
             [
                 CGEventSourceButtonState(1, 0) || CGEventSourceButtonState(0, 0),
                 CGEventSourceButtonState(1, 1) || CGEventSourceButtonState(0, 1),
             ]
         };
-        if !telemetry.active.load(Ordering::Acquire) {
-            prev_shift_ink = false;
-            prev_buttons = buttons;
+        if !was_active {
+            state = HidPollerState::at_recording_start(flags, buttons);
+            was_active = true;
+            thread::sleep(Duration::from_millis(8));
             continue;
         }
 
-        let Some(loc) = current_mouse_location() else {
-            continue;
-        };
-        *telemetry
-            .pointer_screen
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = [loc.x as f32, loc.y as f32];
+        let (mut prev_buttons, shift_only, pure_shift, prev_shift_ink) =
+            state.step(flags, buttons);
+        if let Some(loc) = current_mouse_location() {
+            *telemetry
+                .pointer_screen
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = [loc.x as f32, loc.y as f32];
 
-        poll_clicks(
-            &telemetry,
-            &mut prev_buttons,
-            buttons,
-            (loc.x, loc.y),
-            shift && !cmd && !ctrl && !alt,
-            |x, y| telemetry.on_scrawl_window(x, y),
-        );
-
-        let pure_shift = shift && !cmd && !ctrl && !alt && !await_shift_release;
-        // Hold Shift + move cursor inside the capture target = draw a persistent stroke.
-        track_shift_ink(&telemetry, (loc.x, loc.y), pure_shift, prev_shift_ink);
-
-        prev_shift_ink = pure_shift;
+            poll_clicks(
+                &telemetry,
+                &mut prev_buttons,
+                buttons,
+                (loc.x, loc.y),
+                shift_only,
+                |x, y| telemetry.on_scrawl_window(x, y),
+            );
+            // Hold Shift + move cursor inside the capture target = draw a persistent stroke.
+            track_shift_ink(&telemetry, (loc.x, loc.y), pure_shift, prev_shift_ink);
+        }
+        thread::sleep(Duration::from_millis(8));
     }
 }
 
@@ -2094,5 +2124,40 @@ mod tests {
     fn the_mouse_monitor_installs_without_a_permission() {
         let (sender, _receiver) = flume::unbounded();
         assert!(install_mouse_monitor(SharedCaptureTelemetry::new(sender)));
+    }
+
+    #[test]
+    fn hid_start_shift_held_does_not_draw() {
+        // Option already released from ⌥⇧S while Shift is still held when recording starts.
+        let mut s = HidPollerState::at_recording_start(FLAG_SHIFT, [false, false]);
+        assert!(!s.step(FLAG_SHIFT, [false, false]).2);
+        assert!(!s.step(0, [false, false]).2);
+        assert!(s.step(FLAG_SHIFT, [false, false]).2);
+    }
+
+    #[test]
+    fn hid_start_shift_released_draws_on_press() {
+        let mut s = HidPollerState::at_recording_start(0, [false, false]);
+        assert!(s.step(FLAG_SHIFT, [false, false]).2);
+    }
+
+    #[test]
+    fn hid_start_button_held_does_not_click() {
+        let presses = |prev: [bool; 2], now: [bool; 2]| [now[0] && !prev[0], now[1] && !prev[1]];
+        let mut left = HidPollerState::at_recording_start(0, [true, false]);
+        assert_eq!(presses(left.step(0, [true, false]).0, [true, false]), [false, false]);
+        assert_eq!(presses(left.step(0, [false, false]).0, [false, false]), [false, false]);
+        assert_eq!(presses(left.step(0, [true, false]).0, [true, false]), [true, false]);
+
+        let mut right = HidPollerState::at_recording_start(0, [false, true]);
+        assert_eq!(presses(right.step(0, [false, true]).0, [false, true]), [false, false]);
+    }
+
+    #[test]
+    fn hid_start_button_released_clicks_on_press() {
+        let presses = |prev: [bool; 2], now: [bool; 2]| [now[0] && !prev[0], now[1] && !prev[1]];
+        let mut s = HidPollerState::at_recording_start(0, [false, false]);
+        assert_eq!(presses(s.step(0, [true, false]).0, [true, false]), [true, false]);
+        assert_eq!(presses(s.step(0, [false, true]).0, [false, true]), [false, true]);
     }
 }

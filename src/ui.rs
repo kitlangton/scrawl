@@ -1008,6 +1008,18 @@ impl ScrawlCoordinator {
         matches!(self.island_phase, IslandPhase::Selecting { .. })
     }
 
+    fn needs_fast_tick(&self) -> bool {
+        self.is_recording()
+            || self.is_selecting()
+            || self.is_processing()
+            || self.is_island_visible()
+            || self.shortcut.is_pending()
+            || self.launch.is_waiting()
+            || self.gate.is_pending()
+            || self.onboarding.is_some()
+            || self.settings.is_some()
+    }
+
     pub fn open_onboarding(&mut self, flow: crate::onboarding::Flow) {
         // Drop the old window before the new one opens.
         self.onboarding = None;
@@ -5564,12 +5576,33 @@ pub fn run_app(
         let loop_coord = coordinator.clone();
         cx.spawn(async move |cx| {
             let mut shown_status: Option<String> = None;
+            let mut fast_tick = true;
             loop {
-                cx.background_executor()
-                    .timer(Duration::from_millis(8))
-                    .await;
+                let woke = if fast_tick || !cfg!(target_os = "macos") {
+                    cx.background_executor().timer(Duration::from_millis(8)).await;
+                    None
+                } else {
+                    Some(
+                        wait_for_idle_wake(
+                            &ui_receiver,
+                            menu_rx.as_ref(),
+                            &link_receiver,
+                            cx.background_executor().timer(Duration::from_secs(5)),
+                        )
+                        .await,
+                    )
+                };
                 let mut should_quit = false;
+                let mut next_fast = false;
                 let _ = cx.update(|cx| {
+                    if matches!(woke, Some(IdleWake::Ui(_) | IdleWake::Action(_))) {
+                        record_external_frontmost_app();
+                    }
+                    let (woke_menu, woke_ui) = match woke {
+                        Some(IdleWake::Action(a)) => (Some(a), None),
+                        Some(IdleWake::Ui(ev)) => (None, Some(ev)),
+                        Some(IdleWake::Timeout) | None => (None, None),
+                    };
                     let status = EXPORT_STATUS.lock().ok().and_then(|s| s.clone());
                     if status != shown_status {
                         match &status {
@@ -5585,9 +5618,9 @@ pub fn run_app(
                     // A link that launches Scrawl can arrive before the launch's permission read
                     // lands, like `app --record` or an early shortcut press: all three wait for
                     // it (`held_for_launch`).
-                    let actions: Vec<MenuAction> = menu_rx
-                        .iter()
-                        .flat_map(|rx| rx.try_iter())
+                    let actions: Vec<MenuAction> = woke_menu
+                        .into_iter()
+                        .chain(menu_rx.iter().flat_map(|rx| rx.try_iter()))
                         .chain(link_receiver.try_iter())
                         .collect();
                     for action in actions {
@@ -5661,7 +5694,7 @@ pub fn run_app(
                     }
 
                     let mut should_open_pill = false;
-                    while let Ok(ev) = ui_receiver.try_recv() {
+                    for ev in woke_ui.into_iter().chain(ui_receiver.try_iter()) {
                         loop_coord.update(cx, |coord, cx| match ev {
                             LiveOverlayEvent::CaptureShortcut => coord.press_shortcut(cx),
                             LiveOverlayEvent::PasteLatestShortcut => {
@@ -5727,7 +5760,12 @@ pub fn run_app(
                         record_external_frontmost_app();
                         loop_coord.update(cx, |coord, cx| coord.island_tick(cx));
                     }
+                    next_fast = loop_coord.read(cx).needs_fast_tick()
+                        || !cx.windows().is_empty()
+                        || shown_status.is_some()
+                        || EXPORTING.load(std::sync::atomic::Ordering::Acquire);
                 });
+                fast_tick = next_fast;
                 if should_quit {
                     let _ = cx.update(|cx| cx.quit());
                     break;
@@ -5738,9 +5776,95 @@ pub fn run_app(
     });
 }
 
+enum IdleWake {
+    Ui(LiveOverlayEvent),
+    Action(MenuAction),
+    Timeout,
+}
+
+async fn wait_for_idle_wake(
+    ui_rx: &flume::Receiver<LiveOverlayEvent>,
+    menu_rx: Option<&flume::Receiver<MenuAction>>,
+    link_rx: &flume::Receiver<MenuAction>,
+    timer: impl std::future::Future<Output = ()>,
+) -> IdleWake {
+    use std::future::Future;
+    use std::pin::pin;
+    use std::task::Poll;
+
+    let mut ui_fut = pin!(ui_rx.recv_async());
+    let mut link_fut = pin!(link_rx.recv_async());
+    let mut menu_fut = pin!(async {
+        match menu_rx {
+            Some(rx) => rx.recv_async().await,
+            None => std::future::pending().await,
+        }
+    });
+    let mut timer_fut = pin!(timer);
+
+    std::future::poll_fn(|cx| {
+        if let Poll::Ready(Ok(ev)) = ui_fut.as_mut().poll(cx) {
+            return Poll::Ready(IdleWake::Ui(ev));
+        }
+        if let Poll::Ready(Ok(a)) = menu_fut.as_mut().poll(cx) {
+            return Poll::Ready(IdleWake::Action(a));
+        }
+        if let Poll::Ready(Ok(a)) = link_fut.as_mut().poll(cx) {
+            return Poll::Ready(IdleWake::Action(a));
+        }
+        if timer_fut.as_mut().poll(cx).is_ready() {
+            return Poll::Ready(IdleWake::Timeout);
+        }
+        Poll::Pending
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Channel-wake latency test for `wait_for_idle_wake`: parks with a pending timer (does not
+    /// sleep a wall-clock hour or drive macOS Carbon), sends `CaptureShortcut` from another
+    /// thread, and verifies the channel wakes `wait_for_idle_wake` in under 50 ms.
+    #[test]
+    fn idle_wait_wakes_under_50ms_on_shortcut_channel_send() {
+        use std::sync::Arc;
+        use std::task::{Context, Poll, Wake, Waker};
+        struct ThreadWaker(std::thread::Thread);
+        impl Wake for ThreadWaker {
+            fn wake(self: Arc<Self>) { self.0.unpark(); }
+            fn wake_by_ref(self: &Arc<Self>) { self.0.unpark(); }
+        }
+        let (ui_tx, ui_rx) = flume::unbounded::<LiveOverlayEvent>();
+        let (_menu_tx, menu_rx) = flume::unbounded::<MenuAction>();
+        let (_link_tx, link_rx) = flume::unbounded::<MenuAction>();
+        let (sent_tx, sent_rx) = std::sync::mpsc::channel();
+        let sender = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(15));
+            let at = Instant::now();
+            ui_tx.send(LiveOverlayEvent::CaptureShortcut).unwrap();
+            sent_tx.send(at).unwrap();
+        });
+        let waker = Waker::from(Arc::new(ThreadWaker(std::thread::current())));
+        let mut cx = Context::from_waker(&waker);
+        let mut fut = std::pin::pin!(wait_for_idle_wake(
+            &ui_rx,
+            Some(&menu_rx),
+            &link_rx,
+            std::future::pending::<()>(),
+        ));
+        let wake = loop {
+            match fut.as_mut().poll(&mut cx) {
+                Poll::Ready(val) => break val,
+                Poll::Pending => std::thread::park(),
+            }
+        };
+        let latency = Instant::now().saturating_duration_since(sent_rx.recv().unwrap());
+        sender.join().unwrap();
+        assert!(matches!(wake, IdleWake::Ui(LiveOverlayEvent::CaptureShortcut)));
+        assert!(latency < Duration::from_millis(50), "wake took {latency:?}");
+    }
 
     #[test]
     fn links_run_only_with_the_url_scheme_api_on() {
