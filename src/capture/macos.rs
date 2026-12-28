@@ -894,7 +894,7 @@ pub fn list_selectable_windows() -> Vec<TargetInfo> {
     let our_pid = std::process::id() as i32;
     let screens = crate::screens::displays();
 
-    content
+    let mut windows: Vec<_> = content
         .windows()
         .into_iter()
         .filter(|w| {
@@ -925,7 +925,24 @@ pub fn list_selectable_windows() -> Vec<TargetInfo> {
                 frame: crate::screens::with_scale(rect, scale),
             }
         })
-        .collect()
+        .collect();
+    order_for_picker(&mut windows, raw_windows_now().iter().map(|w| w.id));
+    windows
+}
+
+/// Use CGWindowList's front-to-back order. ScreenCaptureKit can list
+/// the back window first.
+fn order_for_picker(windows: &mut [TargetInfo], front_to_back: impl Iterator<Item = u32>) {
+    let rank: std::collections::HashMap<_, _> = front_to_back
+        .enumerate()
+        .map(|(index, id)| (id, index))
+        .collect();
+    // Windows missing from CGWindowList go last, in their original order.
+    windows.sort_by_key(|w| {
+        w.window_id
+            .and_then(|id| rank.get(&id).copied())
+            .unwrap_or(usize::MAX)
+    });
 }
 
 static LAST_EXTERNAL_APP_PID: AtomicI32 = AtomicI32::new(0);
@@ -1870,6 +1887,41 @@ fn ansi_key_char(keycode: u16) -> Option<char> {
 mod tests {
     use super::*;
     use crate::model::TargetFrame;
+
+    fn window(id: u32, x: f64) -> TargetInfo {
+        TargetInfo {
+            mode: CaptureMode::Window,
+            app: Some("Editor".into()),
+            bundle_id: Some("test.editor".into()),
+            window_title: Some("Untitled".into()),
+            window_id: Some(id),
+            display_id: 4,
+            frame: crate::screens::with_scale([x, -200.0, 300.0, 200.0], 2.0),
+        }
+    }
+
+    #[test]
+    fn picker_selects_the_front_window_where_windows_overlap() {
+        let mut windows = [window(7, -100.0), window(9, 0.0)];
+        let hit = |windows: &[TargetInfo], x| {
+            crate::capture::selectable_window_at(windows, x, -50.0)
+                .unwrap()
+                .window_id
+        };
+        order_for_picker(&mut windows, [99, 9, 7].into_iter());
+        assert_eq!(hit(&windows, 50.0), Some(9));
+        assert_eq!(hit(&windows, -50.0), Some(7));
+        order_for_picker(&mut windows, [7, 9].into_iter());
+        assert_eq!(hit(&windows, 50.0), Some(7));
+    }
+
+    #[test]
+    fn picker_keeps_unranked_targets_stable_and_behind_ranked_ones() {
+        let mut windows = [window(3, 0.0), window(2, 0.0), window(5, 0.0)];
+        order_for_picker(&mut windows, [5].into_iter());
+        order_for_picker(&mut windows, std::iter::empty());
+        assert_eq!(windows.map(|w| w.window_id), [Some(5), Some(3), Some(2)]);
+    }
 
     #[test]
     fn shortcut_keys_are_named_by_the_layout_not_their_qwerty_position() {
