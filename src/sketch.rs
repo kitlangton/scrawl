@@ -937,19 +937,16 @@ pub fn summary_markdown_with(
     out
 }
 
-/// A ⇧-click pin shows live only as a brief ring at the click, gone in this long; the pin itself
-/// stays data (keyframes, summary). Ordinary clicks draw nothing live.
-pub const PIN_PULSE_MS: u64 = 350;
+/// A ⇧-click pin shows live, number and all, for this long, then is gone; the pin itself stays
+/// data (keyframes, summary). Ordinary clicks draw nothing live.
+pub const PIN_SHOW_MS: u64 = 3_000;
+/// The end of `PIN_SHOW_MS` spent fading, as long as ink's fade.
+pub const PIN_FADE_MS: u64 = 650;
 
-/// The live pulse for a pin dropped `age_ms` ago: a thin ring's radius (points) and opacity. It
-/// grows out fast and slows (ease-out cubic) while it fades to nothing.
-pub fn pin_pulse(age_ms: u64) -> Option<(f32, f32)> {
-    if age_ms >= PIN_PULSE_MS {
-        return None;
-    }
-    let p = age_ms as f32 / PIN_PULSE_MS as f32;
-    let grow = 1.0 - (1.0 - p).powi(3);
-    Some((4.0 + 10.0 * grow, 0.55 * (1.0 - p) * (1.0 - p)))
+/// The live opacity of a pin dropped `age_ms` ago: solid, then ink's fade, then `None`.
+pub fn pin_alpha(age_ms: u64) -> Option<f32> {
+    let left = PIN_SHOW_MS.checked_sub(age_ms).filter(|&ms| ms > 0)?;
+    Some((left as f32 / PIN_FADE_MS as f32).min(1.0).powi(2))
 }
 
 /// Extracts the active `[now_ms - tail_ms, now_ms]` window of a timed laser stroke,
@@ -1448,16 +1445,17 @@ fn smooth_closed_polygon(poly: &[[f32; 2]]) -> Vec<[f32; 2]> {
 mod tests {
     use super::*;
 
-    /// A pin pulses once and is gone: nothing click-related stays on screen while recording.
+    /// A pin holds long enough to read its number, fades and is gone: nothing click-related
+    /// stays on screen while recording.
     #[test]
-    fn a_pin_pulse_grows_fades_and_ends() {
-        let (r0, a0) = pin_pulse(0).unwrap();
-        let (r1, a1) = pin_pulse(PIN_PULSE_MS / 2).unwrap();
-        let (r2, a2) = pin_pulse(PIN_PULSE_MS - 1).unwrap();
-        assert!(r0 < r1 && r1 < r2 && r2 <= 14.0);
-        assert!(a0 > a1 && a1 > a2 && a2 < 0.01 && a0 <= 0.55);
-        assert_eq!(pin_pulse(PIN_PULSE_MS), None);
-        assert_eq!(pin_pulse(60_000), None);
+    fn a_live_pin_holds_fades_and_ends() {
+        assert_eq!(pin_alpha(0), Some(1.0));
+        assert_eq!(pin_alpha(2_350), Some(1.0));
+        let fade: Vec<f32> = (2_351..3_000).map(|age| pin_alpha(age).unwrap()).collect();
+        assert!(fade[0] < 1.0 && fade.windows(2).all(|w| w[0] > w[1]));
+        assert!(fade.iter().all(|&a| a > 0.0) && fade[648] < 0.01);
+        assert_eq!(pin_alpha(3_000), None);
+        assert_eq!(pin_alpha(60_000), None);
     }
 
     fn stroke(points: &[[f32; 2]], t: u64) -> Stroke {

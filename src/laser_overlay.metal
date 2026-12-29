@@ -18,7 +18,7 @@ struct LaserUniforms {
     uint tile_cols;
     uint tile_rows;
     float tile_size;
-    float _pad2;
+    uint pin_side;
 };
 
 // Each segment connects A -> B in logical screen points.
@@ -33,10 +33,10 @@ struct PathSegment {
     float width;
 };
 
-// A pin's brief live pulse: a thin ring at `radius`, `alpha` opaque.
+// A live pin: its disc is the square of `pin_art` at its index, centred on `pos`, `alpha` opaque.
 struct PinMarker {
     float2 pos;
-    float radius;
+    uint number;
     float alpha;
 };
 
@@ -70,7 +70,9 @@ fragment float4 laser_fragment(
     const device PathSegment *segments [[buffer(1)]],
     const device PinMarker *pins [[buffer(2)]],
     // `tile_cols * tile_rows + 1` offsets, then each tile's segment indices (`bin_segments`).
-    const device uint *tiles [[buffer(3)]]
+    const device uint *tiles [[buffer(3)]],
+    // Each pin's disc in straight-alpha RGBA, `pin_side` pixels square (`render::pin_art`).
+    const device uchar4 *pin_art [[buffer(4)]]
 ) {
     // Pixel position in logical screen points (top-left origin).
     float2 p = (in.uv * u.resolution) / max(u.scale, 1.0);
@@ -124,17 +126,6 @@ fragment float4 laser_fragment(
                 float fill = smoothstep(r + 0.70, max(0.0, r - 0.70), d) * clamp(seg.width, 0.0, 1.0);
                 ink_red_cov = max(ink_red_cov, fill);
             }
-        }
-    }
-
-    // Pin pulses: a 1.5 pt ring, no fill, so nothing under it is hidden.
-    uint pcount = min(u.pin_count, 64u);
-    for (uint i = 0; i < pcount; ++i) {
-        PinMarker pin = pins[i];
-        float off = abs(length(p - pin.pos) - pin.radius);
-        if (off < 2.0) {
-            float ring = smoothstep(1.25, 0.25, off) * pin.alpha;
-            ink_red_cov = max(ink_red_cov, ring);
         }
     }
 
@@ -237,5 +228,17 @@ fragment float4 laser_fragment(
         out.a = laser_alpha + out.a * (1.0 - laser_alpha);
     }
 
-    return float4(out.rgb * out.a, out.a);
+    float4 color = float4(out.rgb * out.a, out.a);
+
+    // 3. Composite live pins, snapped to whole pixels so the number stays sharp
+    int side = int(u.pin_side);
+    for (uint i = 0; i < min(u.pin_count, 64u); ++i) {
+        int2 at = int2(in.position.xy) - int2(round(pins[i].pos * u.scale)) + side / 2;
+        if (all(at >= 0) && all(at < side)) {
+            float4 art = float4(pin_art[(int(i) * side + at.y) * side + at.x]) / 255.0;
+            float a = art.a * pins[i].alpha;
+            color = float4(art.rgb * a, a) + color * (1.0 - a);
+        }
+    }
+    return color;
 }

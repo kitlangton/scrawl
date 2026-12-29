@@ -130,7 +130,7 @@
       "id": "pins",
       "group": "record",
       "name": "Pins",
-      "says": "⇧-click drops a numbered pin: a brief pulse on screen, a mark on the keyframe.",
+      "says": "⇧-click drops a numbered pin: on screen for 3 s, then a mark on the keyframe.",
       "status": "stable@0.3.4",
       "platforms": ["mac", "windows", "linux"],
       "shortcuts": [{ "keys": "⇧ click", "does": "Drop a numbered pin" }],
