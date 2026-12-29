@@ -21,7 +21,7 @@ use objc2_foundation::{NSPoint, NSRect};
 use objc2_quartz_core::CALayer;
 
 use crate::capture::SharedCaptureTelemetry;
-use crate::sketch::{pin_pulse, slice_laser_window, smooth_ink_points, smooth_laser_points};
+use crate::sketch::{pin_alpha, slice_laser_window, smooth_ink_points, smooth_laser_points};
 
 const TAIL_DURATION_SEC: f32 = 0.42;
 const MAX_SEGMENTS: usize = 16_384;
@@ -52,7 +52,8 @@ struct LaserUniforms {
     tile_cols: u32,
     tile_rows: u32,
     tile_size: f32,
-    _pad2: f32,
+    /// Set by `encode_overlay`, which draws the pins' art.
+    pin_side: u32,
 }
 
 #[repr(C)]
@@ -70,7 +71,7 @@ struct PathSegment {
 #[derive(Clone, Copy, Default, PartialEq)]
 struct PinMarker {
     pos: [f32; 2],
-    radius: f32,
+    number: u32,
     alpha: f32,
 }
 
@@ -457,14 +458,14 @@ impl SharedMetalOverlay {
         let mut pins = Vec::new();
 
         for (stroke, is_live) in &strokes {
-            if stroke.pin.is_some() {
+            if let Some(number) = stroke.pin {
                 if let Some([nx, ny]) = stroke.normalized_points().first().copied()
-                    && let Some((radius, alpha)) = pin_pulse(now_ms.saturating_sub(stroke.t1))
+                    && let Some(alpha) = pin_alpha(now_ms.saturating_sub(stroke.t1))
                     && pins.len() < MAX_PINS
                 {
                     pins.push(PinMarker {
                         pos: to_screen(nx, ny),
-                        radius,
+                        number,
                         alpha,
                     });
                 }
@@ -568,7 +569,7 @@ impl SharedMetalOverlay {
                 tip_active: if is_active && shift_held { 1.0 } else { 0.0 },
                 tip_pos: pointer,
                 segment_count: segment_count as u32,
-                pin_count: if !is_active || (pins.len() == 1 && pins[0].radius == 0.0) {
+                pin_count: if !is_active || (pins.len() == 1 && pins[0].alpha == 0.0) {
                     0
                 } else {
                     pins.len().min(MAX_PINS) as u32
@@ -587,7 +588,7 @@ impl SharedMetalOverlay {
                 tile_cols,
                 tile_rows,
                 tile_size: TILE_PT,
-                _pad2: 0.0,
+                pin_side: 0,
             };
             let frame = ShownFrame::new(uniforms, &segments, &pins);
             if renderer.shown.as_ref() == Some(&frame) {
@@ -792,6 +793,12 @@ fn encode_overlay(
     segments: &[PathSegment],
     pins: &[PinMarker],
 ) {
+    let shown_pins = &pins[..uniforms.pin_count as usize];
+    let art = crate::render::pin_art(shown_pins.iter().map(|pin| pin.number), uniforms.scale);
+    let uniforms = &LaserUniforms {
+        pin_side: art.width,
+        ..*uniforms
+    };
     let enc = cmd.new_render_command_encoder(pass);
     enc.set_render_pipeline_state(pipeline);
     enc.set_fragment_bytes(
@@ -825,6 +832,13 @@ fn encode_overlay(
         MTLResourceOptions::StorageModeShared,
     );
     enc.set_fragment_buffer(3, Some(&tile_buffer), 0);
+    // Past the 4 KB `set_fragment_bytes` limit from the first pin on.
+    let art_buffer = device.new_buffer_with_data(
+        art.rgba.as_ptr().cast(),
+        art.rgba.len() as u64,
+        MTLResourceOptions::StorageModeShared,
+    );
+    enc.set_fragment_buffer(4, Some(&art_buffer), 0);
     enc.draw_primitives(MTLPrimitiveType::Triangle, 0, 3);
     enc.end_encoding();
 }
@@ -832,6 +846,7 @@ fn encode_overlay(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sketch::{PIN_FADE_MS, PIN_SHOW_MS};
 
     /// `setFragmentBytes` aborts in the driver past 4 KB.
     const SET_BYTES_LIMIT: usize = 4096;
@@ -952,50 +967,49 @@ mod tests {
         assert_eq!(bgra(32, 4)[3], 0, "nothing drawn away from the stroke");
     }
 
-    /// The real shader draws a pin's pulse as a faint ring with nothing inside it, and draws
-    /// nothing once the pulse is over.
+    /// Live pins are the discs the saved keyframes show, number included, each at its own click
+    /// and opacity, on 1x and Retina displays.
     #[test]
-    fn a_pin_pulse_is_a_faint_ring_then_nothing() {
-        let (size, scale) = (80_u64, 2.0_f32);
-        let points = size as f32 / scale;
-        let centre = points / 2.0;
-        for age in [0, 40, 90, 150, 220, 300, crate::sketch::PIN_PULSE_MS] {
-            let pin = pin_pulse(age).map_or(PinMarker::default(), |(radius, alpha)| PinMarker {
-                pos: [centre, centre],
-                radius,
+    fn live_pins_match_the_saved_ones() {
+        for scale in [1.0_f32, 2.0] {
+            let pins = [(1, 1.0), (10, 1.0), (128, 0.5)].map(|(number, alpha)| PinMarker {
+                pos: [30.0 + 40.0 * (number % 7) as f32, 40.0],
+                number,
                 alpha,
             });
             let uniforms = LaserUniforms {
-                resolution: [size as f32, size as f32],
-                scale,
-                now_sec: 1.0,
-                tail_duration: 1.0,
-                pin_count: u32::from(pin.radius > 0.0),
-                target_rect: [0.0, 0.0, points, points],
-                tile_cols: 1,
-                tile_rows: 1,
-                tile_size: TILE_PT,
-                ..Default::default()
+                pin_count: pins.len() as u32,
+                ..recording_uniforms(256.0, 80.0, scale)
             };
-            let Some(pixels) =
-                render_offscreen(Shader::Picked, &uniforms, &[PathSegment::default()], &[pin])
+            let Some(live) =
+                render_offscreen(Shader::Picked, &uniforms, &[PathSegment::default()], &pins)
             else {
                 return;
             };
-            let max_alpha = pixels.chunks_exact(4).map(|p| p[3]).max().unwrap_or(0);
-            let mid = ((size / 2 * size + size / 2) * 4 + 3) as usize;
-            if age >= crate::sketch::PIN_PULSE_MS {
-                assert_eq!(max_alpha, 0, "pulse still showing at {age} ms");
-            } else {
-                assert!(max_alpha > 0, "no pulse at {age} ms");
-                assert!(
-                    max_alpha <= 141,
-                    "pulse too strong at {age} ms: {max_alpha}"
+            let width = uniforms.resolution[0] as usize;
+            let mut expected = vec![0.0; live.len()];
+            for pin in pins {
+                let mut saved = crate::model::RgbaFrame::new(
+                    0,
+                    width as u32,
+                    uniforms.resolution[1] as u32,
+                    vec![0; live.len()],
                 );
-                if pin.radius > 2.0 {
-                    assert_eq!(pixels[mid], 0, "pulse fills its centre at {age} ms");
+                let at = pin.pos.map(|v| v * scale);
+                crate::render::draw_pin(&mut saved, at, pin.number, scale);
+                for (out, rgba) in expected.chunks_mut(4).zip(saved.rgba.chunks(4)) {
+                    let a = f32::from(rgba[3]) / 255.0 * pin.alpha;
+                    for (o, c) in out.iter_mut().zip([rgba[2], rgba[1], rgba[0], 255]) {
+                        *o += f32::from(c) * a;
+                    }
                 }
             }
+            let off = live
+                .iter()
+                .zip(&expected)
+                .map(|(&l, e)| (f32::from(l) - e).abs())
+                .fold(0.0, f32::max);
+            assert!(off <= 1.0, "@{scale}x a channel is off by {off}");
         }
     }
 
@@ -1260,11 +1274,10 @@ mod tests {
             height * 0.15,
             1.05,
         );
-        let (radius, alpha) = pin_pulse(40).expect("pulse showing");
         let pin = vec![PinMarker {
             pos: [width * 0.7, height * 0.3],
-            radius,
-            alpha,
+            number: 1,
+            alpha: 0.5,
         }];
         let none = vec![PathSegment::default()];
         let no_pin = vec![PinMarker::default()];
@@ -1275,7 +1288,7 @@ mod tests {
                 } else {
                     segments.len() as u32
                 },
-                pin_count: if pins[0].radius == 0.0 {
+                pin_count: if pins[0].alpha == 0.0 {
                     0
                 } else {
                     pins.len() as u32
@@ -1429,15 +1442,15 @@ mod tests {
         );
     }
 
-    /// A pin's pulse redraws at every refresh while it animates, and the first frame after it
-    /// ends is drawn too, clearing its last ring, before identical frames are skipped.
+    /// A pin draws once and rests while it holds, redraws at every refresh while it fades, and
+    /// the first frame after it ends is drawn too, clearing it. Then nothing draws.
     #[test]
-    fn a_pin_pulse_animates_then_clears_before_frames_are_skipped() {
+    fn a_pin_draws_only_while_it_fades_then_clears() {
         let base = recording_uniforms(256.0, 192.0, 2.0);
         let frame_at = |age_ms: u64| {
-            let pin = pin_pulse(age_ms).map(|(radius, alpha)| PinMarker {
+            let pin = pin_alpha(age_ms).map(|alpha| PinMarker {
                 pos: [128.0, 96.0],
-                radius,
+                number: 1,
                 alpha,
             });
             let uniforms = LaserUniforms {
@@ -1455,24 +1468,19 @@ mod tests {
         let refresh_ms = 8;
         let mut shown = frame_at(0).0;
         let mut drawn = Vec::new();
-        for age in (refresh_ms..crate::sketch::PIN_PULSE_MS + 200).step_by(refresh_ms as usize) {
+        for age in (refresh_ms..PIN_SHOW_MS + 1_000).step_by(refresh_ms as usize) {
             let frame = frame_at(age).0;
             if frame != shown {
                 drawn.push(age);
                 shown = frame;
             }
         }
-        let pulse_frames = (crate::sketch::PIN_PULSE_MS - 1) / refresh_ms;
-        let last = *drawn.last().expect("the pulse draws");
-        assert_eq!(drawn.len() as u64, pulse_frames + 1, "drawn at {drawn:?}");
-        assert!(
-            last >= crate::sketch::PIN_PULSE_MS,
-            "the frame after the pulse is drawn"
-        );
-        assert!(
-            last < crate::sketch::PIN_PULSE_MS + refresh_ms,
-            "nothing drawn once it's cleared: {drawn:?}"
-        );
+        let last = PIN_SHOW_MS.next_multiple_of(refresh_ms);
+        let fade: Vec<u64> = (refresh_ms..=last)
+            .step_by(refresh_ms as usize)
+            .filter(|age| *age > PIN_SHOW_MS - PIN_FADE_MS)
+            .collect();
+        assert_eq!(drawn, fade, "every refresh of the fade, and one to clear");
 
         let (_, uniforms, pins) = frame_at(last);
         let Some(pixels) =
@@ -1482,7 +1490,7 @@ mod tests {
         };
         assert!(
             pixels.iter().all(|&b| b == 0),
-            "the frame after the pulse is clear"
+            "the frame after the fade is clear"
         );
     }
 

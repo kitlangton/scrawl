@@ -1,7 +1,7 @@
 //! The ink overlay on Windows: a click-through GPUI window over the display being recorded
 //! that paints what `laser_overlay.metal` paints on macOS, from the same telemetry: the
 //! picker's dim and cutout, the target's inset border, the start glow, Shift ink with its fade,
-//! a ⇧-click pin's brief pulse and the Shift tip dot. It is left out of the recording
+//! a ⇧-click pin with its fade and the Shift tip dot. It is left out of the recording
 //! (`WDA_EXCLUDEFROMCAPTURE`).
 //!
 //! Also the Win32 window helpers Scrawl's other popups use.
@@ -37,7 +37,7 @@ use windows::core::{PCSTR, w};
 
 use crate::capture::SharedCaptureTelemetry;
 use crate::model::RgbaFrame;
-use crate::sketch::{pin_pulse, slice_laser_window, smooth_ink_points, smooth_laser_points};
+use crate::sketch::{pin_alpha, slice_laser_window, smooth_ink_points, smooth_laser_points};
 
 const TAIL_MS: u64 = 420;
 
@@ -360,8 +360,8 @@ struct Scene {
     glow: bool,
     ink: Vec<(Vec<[f32; 2]>, f32)>,
     laser: Vec<Vec<([f32; 2], f32)>>,
-    /// Pin pulses: centre, ring radius and opacity.
-    pins: Vec<([f32; 2], f32, f32)>,
+    /// Live pins: centre, number and opacity.
+    pins: Vec<([f32; 2], u32, f32)>,
     tip: Option<[f32; 2]>,
     screen: [f32; 2],
 }
@@ -483,11 +483,11 @@ impl OverlayView {
         let mut pins = Vec::new();
         if active {
             for (stroke, live) in &strokes {
-                if stroke.pin.is_some() {
+                if let Some(number) = stroke.pin {
                     if let Some([nx, ny]) = stroke.normalized_points().first().copied()
-                        && let Some((radius, alpha)) = pin_pulse(now_ms.saturating_sub(stroke.t1))
+                        && let Some(alpha) = pin_alpha(now_ms.saturating_sub(stroke.t1))
                     {
-                        pins.push((to_screen(nx, ny), radius, alpha));
+                        pins.push((to_screen(nx, ny), number, alpha));
                     }
                     continue;
                 }
@@ -631,7 +631,51 @@ fn paint_dot(window: &mut Window, p: [f32; 2], radius: f32, color: Hsla, o: Poin
     ));
 }
 
-fn paint_scene(scene: &Scene, bounds: Bounds<Pixels>, window: &mut Window) {
+/// A pin as `render::draw_pin` draws it at scale 1: a red disc, white edge and number.
+fn paint_pin(
+    window: &mut Window,
+    cx: &mut App,
+    p: [f32; 2],
+    number: u32,
+    alpha: f32,
+    o: Point<Pixels>,
+) {
+    let (radius, outer) = (13.0, 15.5);
+    window.paint_quad(gpui::quad(
+        rect_bounds([p[0] - outer, p[1] - outer, outer * 2.0, outer * 2.0], o),
+        Corners::all(px(outer)),
+        ink_color(alpha),
+        Edges::all(px(outer - radius)),
+        rgba(1.0, 1.0, 1.0, alpha),
+        gpui::BorderStyle::Solid,
+    ));
+    let label = number.to_string();
+    let run = gpui::TextRun {
+        len: label.len(),
+        font: gpui::font("Arial").bold(),
+        color: rgba(1.0, 1.0, 1.0, alpha),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let shape = |size: f32| {
+        window.text_system().shape_line(
+            label.clone().into(),
+            px(size),
+            std::slice::from_ref(&run),
+            None,
+        )
+    };
+    let mut line = shape(16.0);
+    let fit = radius * 1.65 / f32::from(line.width);
+    if fit < 1.0 {
+        line = shape(16.0 * fit);
+    }
+    let left = p[0] - f32::from(line.width) / 2.0;
+    let _ = line.paint(pt([left, p[1] - outer], o), px(outer * 2.0), window, cx);
+}
+
+fn paint_scene(scene: &Scene, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     let o = bounds.origin;
     let [sw, sh] = scene.screen;
     let intro = 1.0 - (1.0 - (scene.now_sec / 0.24).clamp(0.0, 1.0)).powi(3);
@@ -721,18 +765,6 @@ fn paint_scene(scene: &Scene, bounds: Bounds<Pixels>, window: &mut Window) {
         window.paint_quad(gpui::fill(bounds, rgba(0.0, 0.0, 0.0, 0.32 * intro_fade)));
     }
 
-    // A pin is a 1.5 pt ring centred on its radius, no fill, as `laser_overlay.metal` draws it.
-    for &(p, radius, alpha) in &scene.pins {
-        let outer = radius + 0.75;
-        window.paint_quad(gpui::quad(
-            rect_bounds([p[0] - outer, p[1] - outer, outer * 2.0, outer * 2.0], o),
-            Corners::all(px(outer)),
-            gpui::transparent_black(),
-            Edges::all(px(1.5)),
-            ink_color(alpha),
-            gpui::BorderStyle::Solid,
-        ));
-    }
     for (points, alpha) in &scene.ink {
         paint_polyline(window, points, 4.5, ink_color(*alpha), o);
     }
@@ -769,6 +801,9 @@ fn paint_scene(scene: &Scene, bounds: Bounds<Pixels>, window: &mut Window) {
     if let Some(tip) = scene.tip {
         paint_dot(window, tip, 2.0, ink_color(1.0), o);
     }
+    for &(p, number, alpha) in &scene.pins {
+        paint_pin(window, cx, p, number, alpha, o);
+    }
 }
 
 impl Render for OverlayView {
@@ -779,9 +814,9 @@ impl Render for OverlayView {
         window.request_animation_frame();
         canvas(
             |_, _, _| {},
-            move |bounds, (), window: &mut Window, _: &mut App| {
+            move |bounds, (), window: &mut Window, cx: &mut App| {
                 if let Some(scene) = scene {
-                    paint_scene(&scene, bounds, window);
+                    paint_scene(&scene, bounds, window, cx);
                 }
             },
         )

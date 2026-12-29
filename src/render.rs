@@ -544,7 +544,26 @@ const CHIP_RING: Color = [16, 17, 20, 230];
 const CHIP_FILL: Color = [250, 250, 252, 255];
 const CHIP_INK: Color = [16, 17, 20, 255];
 
-fn draw_pin(frame: &mut RgbaFrame, point: [f32; 2], number: u32, scale: f32) {
+/// The pins `numbers` as keyframes show them, on clear squares stacked top to bottom, for the
+/// live overlay to place and fade. A disc is 31 px across at `scale` 1.
+#[cfg(target_os = "macos")]
+pub(crate) fn pin_art(numbers: impl ExactSizeIterator<Item = u32>, scale: f32) -> RgbaFrame {
+    let half = (15.5 * scale).ceil() + 1.0;
+    let side = 2 * half as u32;
+    // At least one square: Metal takes no empty buffer.
+    let mut art = solid(side, side * numbers.len().max(1) as u32, [0; 4]);
+    for (i, number) in numbers.enumerate() {
+        draw_pin(
+            &mut art,
+            [half, half + (i as u32 * side) as f32],
+            number,
+            scale,
+        );
+    }
+    art
+}
+
+pub(crate) fn draw_pin(frame: &mut RgbaFrame, point: [f32; 2], number: u32, scale: f32) {
     let label = number.to_string();
     let radius = 13.0 * scale;
     circle(frame, point, radius + 2.5 * scale, WHITE);
